@@ -77,6 +77,16 @@
             @endif
         </div>
 
+        @if($user->canSeeRevenue())
+            @php $revenueWaiting = app(\App\Services\Revenue\ReturnService::class)->waitingFor($user)->count(); @endphp
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Revenue</p>
+                <x-sidebar-link route="revenue.index" :match="['revenue.index', 'revenue.returns.*']" icon="banknotes" label="Monthly returns" :count="$revenueWaiting ?: null" />
+                <x-sidebar-link route="revenue.targets.index" match="revenue.targets.*" icon="calendar" label="Targets" />
+                <x-sidebar-link route="revenue.reports" match="revenue.reports" icon="chart" label="Revenue reports" />
+            </div>
+        @endif
+
         @if($user->canSeeStores())
             @php
                 $storePending = \App\Models\StockVoucher::where('status', 'pending')->whereIn('store_id', $user->isEc() ? \App\Models\Store::pluck('id') : $user->approvesStores())->where('recorded_by', '!=', $user->id)->count();

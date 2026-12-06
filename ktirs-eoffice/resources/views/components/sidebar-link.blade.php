@@ -1,5 +1,5 @@
 @props(['route', 'icon', 'label', 'match' => null, 'soon' => false, 'count' => null])
-@php $active = request()->routeIs($match ?? $route); @endphp
+@php $active = request()->routeIs(...(array) ($match ?? $route)); @endphp
 <a href="{{ route($route) }}"
    @class([
        'group flex items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium transition',

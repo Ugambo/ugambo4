@@ -31,6 +31,10 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Registry\DispatchController;
 use App\Http\Controllers\Registry\IncomingController;
 use App\Http\Controllers\Reports\ReportController;
+use App\Http\Controllers\Revenue\ReturnController;
+use App\Http\Controllers\Revenue\RevenueReportController;
+use App\Http\Controllers\Revenue\RevenueSetupController;
+use App\Http\Controllers\Revenue\TargetController;
 use App\Http\Controllers\SignatureController;
 use App\Http\Controllers\Stores\RequisitionController;
 use App\Http\Controllers\Stores\StockCountController;
@@ -39,6 +43,7 @@ use App\Http\Controllers\Stores\StoreController;
 use App\Http\Controllers\Stores\StoreReportController;
 use App\Http\Controllers\Stores\VoucherController;
 use App\Http\Controllers\VerifyController;
+use App\Services\Revenue\RevenueReportService;
 use App\Services\Stores\StoreReportService;
 use App\Support\Roles;
 use Illuminate\Support\Facades\Route;
@@ -223,6 +228,37 @@ Route::middleware('auth')->group(function () {
 
         Route::get('reports/{report?}', [StoreReportController::class, 'show'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(StoreReportService::REPORTS))->name('reports');
+    });
+
+    // Revenue: monthly collection returns, targets and performance (access checked in the controllers)
+    Route::prefix('revenue')->name('revenue.')->group(function () {
+        Route::get('/', [ReturnController::class, 'index'])->name('index');
+        Route::post('returns', [ReturnController::class, 'store'])->name('returns.store');
+        Route::get('returns/{revenueReturn}', [ReturnController::class, 'show'])->name('returns.show');
+        Route::get('returns/{revenueReturn}/edit', [ReturnController::class, 'edit'])->name('returns.edit');
+        Route::put('returns/{revenueReturn}', [ReturnController::class, 'update'])->name('returns.update');
+        Route::post('returns/{revenueReturn}/submit', [ReturnController::class, 'submit'])->name('returns.submit');
+        Route::post('returns/{revenueReturn}/verify', [ReturnController::class, 'verify'])->name('returns.verify');
+        Route::post('returns/{revenueReturn}/query', [ReturnController::class, 'query'])->name('returns.query');
+        Route::post('returns/{revenueReturn}/accept', [ReturnController::class, 'accept'])->name('returns.accept');
+        Route::post('returns/{revenueReturn}/reopen', [ReturnController::class, 'reopen'])->name('returns.reopen');
+        Route::get('returns/{revenueReturn}/pdf', [ReturnController::class, 'pdf'])->middleware('throttle:60,1')->name('returns.pdf');
+        Route::get('returns/{revenueReturn}/attachments/{attachment}', [ReturnController::class, 'attachment'])->name('returns.attachment');
+
+        Route::get('targets', [TargetController::class, 'index'])->name('targets.index');
+        Route::put('targets', [TargetController::class, 'update'])->name('targets.update');
+        Route::get('targets/import', [TargetController::class, 'importForm'])->name('targets.import');
+        Route::get('targets/import/template', [TargetController::class, 'template'])->name('targets.template');
+        Route::post('targets/import', [TargetController::class, 'import'])->middleware('throttle:10,1')->name('targets.import.store');
+
+        Route::get('reports/{report?}', [RevenueReportController::class, 'show'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(RevenueReportService::REPORTS))->name('reports');
+
+        Route::get('setup', [RevenueSetupController::class, 'index'])->name('setup');
+        Route::post('setup/tax-heads', [RevenueSetupController::class, 'storeHead'])->name('setup.heads.store');
+        Route::put('setup/tax-heads/{taxHead}', [RevenueSetupController::class, 'updateHead'])->name('setup.heads.update');
+        Route::post('setup/offices', [RevenueSetupController::class, 'storeCentre'])->name('setup.centres.store');
+        Route::put('setup/offices/{centre}', [RevenueSetupController::class, 'updateCentre'])->name('setup.centres.update');
     });
 
     Route::prefix('admin')->name('admin.')->group(function () {

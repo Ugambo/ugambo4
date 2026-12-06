@@ -9,7 +9,7 @@
                     <tr>
                         @foreach($row as $i => $cell)
                             <td @class(['text-right tabular-nums' => ($table['columns'][$i][1] ?? 'left') === 'right', 'whitespace-nowrap' => $i === 0])>
-                                @if(is_array($cell))<a href="{{ $cell['url'] }}" class="font-mono text-xs text-brand-700 hover:underline">{{ $cell['text'] }}</a>@else{{ $cell }}@endif
+                                @if(is_array($cell))<a href="{{ $cell['url'] }}" @class(['text-brand-700 hover:underline', 'font-mono text-xs' => ! ($cell['plain'] ?? false)])>{{ $cell['text'] }}</a>@else{{ $cell }}@endif
                             </td>
                         @endforeach
                     </tr>

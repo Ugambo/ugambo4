@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Rank;
+use App\Support\RevenueAccess;
 use App\Support\Roles;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -183,6 +184,19 @@ class User extends Authenticatable
     public function canSeeStores(): bool
     {
         return $this->canManageStores() || $this->can(Roles::VIEW_STORES) || $this->isEc() || $this->approvesStores() !== [];
+    }
+
+    /** May open the Revenue pages (returns, targets, reports) for at least one office. */
+    public function canSeeRevenue(): bool
+    {
+        return $this->canSeeRevenueCache ??= RevenueAccess::hasAny($this);
+    }
+
+    private ?bool $canSeeRevenueCache = null;
+
+    public function canManageRevenue(): bool
+    {
+        return $this->can(Roles::MANAGE_REVENUE);
     }
 
     /** May open the incoming and dispatch registers (Registry, P.A.s, the EC, auditors). */

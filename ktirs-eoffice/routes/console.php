@@ -26,3 +26,6 @@ Schedule::command('hr:retirement-reminders')->monthlyOn(1, '08:00');
 
 // Files kept past their return date
 Schedule::command('files:overdue-reminders')->weekdays()->at('07:40');
+
+// Revenue: offices whose monthly collection return is past its due date
+Schedule::command('revenue:late-reminders')->weekdays()->at('07:50');

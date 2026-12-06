@@ -20,6 +20,8 @@ final class Roles
 
     public const STOREKEEPER = 'storekeeper';
 
+    public const REVENUE_ACCOUNTING = 'revenue_accounting';
+
     // Permissions
     public const MANAGE_USERS = 'manage users';
 
@@ -51,6 +53,12 @@ final class Roles
     /** Read stock, vouchers and stores reports (without changing anything). */
     public const VIEW_STORES = 'view stores';
 
+    /** Accept or query monthly collection returns; set targets, tax heads and revenue offices. */
+    public const MANAGE_REVENUE = 'manage revenue';
+
+    /** Read every office's returns and the revenue reports. */
+    public const VIEW_REVENUE = 'view revenue';
+
     /** Read the full nominal roll (without editing). */
     public const VIEW_STAFF = 'view staff records';
 
@@ -63,6 +71,7 @@ final class Roles
             self::SECRETARY => 'Secretary/PA',
             self::AUDITOR => 'Auditor (document audit rights)',
             self::STOREKEEPER => 'Storekeeper',
+            self::REVENUE_ACCOUNTING => 'Revenue Accounting officer',
         ];
     }
 
@@ -87,8 +96,9 @@ final class Roles
             self::SECRETARY => [],
             // Explicit audit rights over non-confidential documents. Confidential
             // access is a separate permission granted directly to a named user.
-            self::AUDITOR => [self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG, self::VIEW_STAFF, self::VIEW_STORES],
+            self::AUDITOR => [self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG, self::VIEW_STAFF, self::VIEW_STORES, self::VIEW_REVENUE],
             self::STOREKEEPER => [self::MANAGE_STORES, self::VIEW_STORES],
+            self::REVENUE_ACCOUNTING => [self::MANAGE_REVENUE, self::VIEW_REVENUE],
         ];
     }
 

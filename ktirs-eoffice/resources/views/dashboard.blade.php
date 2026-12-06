@@ -163,6 +163,21 @@
         </section>
     @endif
 
+    @if($revenuePanel)
+        @php $rp = $revenuePanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Revenue</h3><a href="{{ route('revenue.index') }}" class="text-sm text-brand-700 hover:underline">Monthly returns</a></div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-4">
+                <div><dt class="text-gray-500">Returns for {{ $rp['month'] }} received</dt><dd class="text-2xl font-bold"><a href="{{ route('revenue.index') }}" class="hover:underline">{{ $rp['received'] }} <span class="text-base font-normal text-gray-500">of {{ $rp['offices'] }}</span></a></dd></div>
+                <div><dt class="text-gray-500">Late, not yet sent</dt><dd class="text-2xl font-bold {{ $rp['late'] ? 'text-red-700' : '' }}"><a href="{{ route('revenue.reports', ['report' => 'status']) }}" class="hover:underline">{{ $rp['late'] }}</a></dd></div>
+                <div><dt class="text-gray-500">Waiting for you</dt><dd class="text-2xl font-bold {{ $rp['waiting'] ? 'text-gold-800' : '' }}"><a href="{{ route('revenue.index') }}" class="hover:underline">{{ $rp['waiting'] }}</a></dd></div>
+                <div><dt class="text-gray-500">{{ $rp['year'] }} to date against target</dt>
+                    <dd class="text-2xl font-bold"><a href="{{ route('revenue.reports') }}" class="hover:underline">{{ \App\Services\Revenue\RevenueReportService::percent($rp['collected'], $rp['target']) }}</a></dd>
+                    <dd class="text-xs text-gray-500">₦{{ number_format($rp['collected']) }} of ₦{{ number_format($rp['target']) }} (accepted returns)</dd></div>
+            </dl>
+        </section>
+    @endif
+
     @if($storesPanel)
         <section class="card mt-6">
             <div class="card-header"><h3 class="font-semibold">Stores</h3><a href="{{ route('stores.index') }}" class="text-sm text-brand-700 hover:underline">Stores overview</a></div>

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Rank;
+use App\Enums\ReturnStatus;
 use App\Models\Circular;
 use App\Models\Delegation;
 use App\Models\Department;
@@ -16,11 +17,15 @@ use App\Models\LeaveRecord;
 use App\Models\LeaveType;
 use App\Models\OfficeFile;
 use App\Models\Posting;
+use App\Models\RevenueCentre;
+use App\Models\RevenueReturn;
+use App\Models\RevenueTarget;
 use App\Models\StaffRecord;
 use App\Models\StockItem;
 use App\Models\StockLevel;
 use App\Models\StockVoucher;
 use App\Models\Store;
+use App\Models\TaxHead;
 use App\Models\User;
 use App\Support\Roles;
 use Database\Seeders\DatabaseSeeder;
@@ -33,6 +38,7 @@ class SeederTest extends TestCase
 
     public function test_seeder_builds_the_demo_organisation(): void
     {
+        $this->travelTo('2026-12-06 09:00'); // the revenue samples run from January to last month
         $this->seed(DatabaseSeeder::class);
 
         // The KTIRS structure: 4 Directorates, 13 departments + 4 units of the EC's office, 18 Area Revenue Offices with 4 desks each
@@ -116,6 +122,21 @@ class SeederTest extends TestCase
         $this->assertSame(User::where('is_active', true)->count() - 1, $allStaff->reads()->count(), 'everyone but the ICT admin login');
         $this->assertSame(9, $allStaff->reads()->whereNotNull('acknowledged_at')->count(), 'eight staff and the EC');
         $this->assertSame(2, FileItem::whereNotNull('circular_id')->count());
+
+        // Revenue: 9 tax heads, 21 offices (3 at headquarters, 18 area offices), targets for the year, returns to November
+        $this->assertSame(1, User::role(Roles::REVENUE_ACCOUNTING)->count());
+        $this->assertSame(9, TaxHead::count());
+        $this->assertSame(21, RevenueCentre::count());
+        $this->assertSame(18, RevenueCentre::whereNotNull('department_id')->count());
+        $this->assertSame(1836, RevenueTarget::where('year', 2026)->count());
+        $this->assertSame(20, RevenueReturn::where('month', 10)->count(), 'one office never sent October');
+        $this->assertSame(2, RevenueReturn::where('month', 10)->get()->filter(fn ($r) => $r->daysLate() > 0)->count());
+        $november = RevenueReturn::where('month', 11)->get()->countBy(fn ($r) => $r->status->value)->all();
+        $this->assertEquals(['accepted' => 9, 'verified' => 4, 'queried' => 3, 'submitted' => 1], $november);
+        $funtua = RevenueReturn::where('reference', 'KTIRS/REV/ARO-FUN/2026-11')->sole();
+        $this->assertSame([ReturnStatus::Submitted, 'DEMO-0041', 'DEMO-0040'], [$funtua->status, $funtua->preparer->staff_id, $funtua->submitter->staff_id]);
+        $this->assertTrue(User::where('staff_id', 'DEMO-0010')->sole()->notifications()->where('data->headline', 'Collection return submitted: Funtua Area Revenue Office')->exists());
+        $this->assertSame(0, RevenueReturn::whereColumn('total_collected', '!=', 'total_banked')->count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -131,5 +152,6 @@ class SeederTest extends TestCase
         $this->assertSame(7, OfficeFile::count());
         $this->assertSame(17, Directorate::count());
         $this->assertSame(90, Department::count());
+        $this->assertSame(21, RevenueCentre::count());
     }
 }

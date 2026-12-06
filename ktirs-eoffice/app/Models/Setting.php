@@ -55,6 +55,9 @@ class Setting extends Model
             'senior_grade_level' => ['Senior staff from grade level', 'int', ['required', 'integer', 'min:2', 'max:17'], 'HR',
                 'Used for leave entitlement (e.g. annual leave for junior and senior staff).'],
 
+            'revenue_return_due_day' => ['Monthly collection returns due by day', 'int', ['required', 'integer', 'min:1', 'max:28'], 'Revenue',
+                'Each office\'s return for a month is due by this day of the following month. Offices that have not sent it are reminded the next day.'],
+
             'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
             'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',
                 'public: anyone with the code sees reference, date, signatories and status. login: staff must sign in.',

@@ -42,6 +42,7 @@ return [
     'retirement_age' => 60,
     'max_service_years' => 35,
     'senior_grade_level' => 7,
+    'revenue_return_due_day' => 10,
 
     /*
     | Directorate registers: besides the people in a document's trail, these may

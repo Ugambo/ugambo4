@@ -7,6 +7,7 @@ use App\Enums\DispatchStatus;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\FileRequestStatus;
+use App\Enums\ReturnStatus;
 use App\Models\Circular;
 use App\Models\Delegation;
 use App\Models\Directorate;
@@ -14,12 +15,17 @@ use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\FileRequest;
 use App\Models\OfficeFile;
+use App\Models\RevenueCentre;
+use App\Models\RevenueReturn;
+use App\Models\RevenueTarget;
 use App\Models\Setting;
 use App\Models\StockLevel;
 use App\Models\StockVoucher;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\Revenue\ReturnService;
 use App\Support\Office;
+use App\Support\RevenueAccess;
 use App\Support\WorkingDays;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -115,7 +121,27 @@ class DashboardController extends Controller
             ->where(fn ($q) => $q->where('party_user_id', $user->id)->orWhereHas('document', fn ($d) => $d->where('created_by', $user->id)))
             ->with('document')->latest('id')->limit(5)->get();
 
+        // Revenue: last month's returns and the year to date against target, over the offices in view
+        $revenuePanel = null;
+        if ($user->canSeeRevenue()) {
+            $last = now()->subMonthNoOverflow();
+            $ids = RevenueAccess::centreIds($user) ?? RevenueCentre::active()->pluck('id')->all();
+            $received = RevenueReturn::where('year', $last->year)->where('month', $last->month)->whereIn('revenue_centre_id', $ids ?: [0])
+                ->whereNotIn('status', [ReturnStatus::Draft->value, ReturnStatus::Queried->value])->count();
+            $year = now()->year;
+            $toMonth = $last->year === $year ? $last->month : 0;
+            $target = (float) RevenueTarget::where('year', $year)->where('month', '<=', $toMonth)->whereIn('revenue_centre_id', $ids ?: [0])->sum('amount');
+            $collected = (float) RevenueReturn::accepted()->where('year', $year)->where('month', '<=', $toMonth)->whereIn('revenue_centre_id', $ids ?: [0])->sum('total_collected');
+            $revenuePanel = [
+                'month' => $last->format('F Y'), 'offices' => count($ids), 'received' => $received,
+                'late' => now()->gt(RevenueReturn::dueDate($last->year, $last->month)) ? count($ids) - $received : 0,
+                'waiting' => app(ReturnService::class)->waitingFor($user)->count(),
+                'target' => $target, 'collected' => $collected, 'year' => $year, 'to' => $toMonth,
+            ];
+        }
+
         return view('dashboard', [
+            'revenuePanel' => $revenuePanel,
             'storesPanel' => $storesPanel,
             'toConfirm' => $toConfirm,
             'circulars' => $circulars,

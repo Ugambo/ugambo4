@@ -21,7 +21,8 @@ files and approvals moving online between directorates.
 | 7 | Circulars, reports, full audit log with exports | **Done** |
 | 8 | Stores: stores and catalogue, receipts, issues against approved store requisitions, returns, transfers, adjustments and write-offs with approval, stock counts, bin cards, stores reports | **Done** |
 | — | The real KTIRS structure: Directorates under EDs, Departments under Directors, the EC's units, Area Revenue Offices (18 of 21 so far) with their desks; organisation chart; structure import | **Done** |
-| 9 | Department modules: Accounts/Finance, ICT, Transport, Legal, Tax Audit and Compliance, Road Taxes, Revenue Administration, Taxpayer Service (revenue figures imported from Excel/CSV, taxpayers from the TMS; no money is handled here) | Next |
+| 9a | Revenue: monthly collection returns from every office (controller → Director Field Operations → Revenue Accounting), targets per office and tax head, performance reports, late returns | **Done** |
+| 9 | Other department modules: Accounts/Finance, ICT, Transport, Legal, Tax Audit and Compliance, Taxpayer Service (taxpayers from the TMS later; no money is handled here) | Next |
 | 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
 
 ## Run it locally
@@ -50,6 +51,7 @@ Sign in with an **email or staff ID**:
 | Area Revenue Controller, Funtua · officer on the Funtua collections desk | `DEMO-0040` · `DEMO-0041` |
 | HR officer · Registry officer · Secretary to the EC | `DEMO-0030` · `DEMO-0031` · `DEMO-0032` |
 | Storekeeper (Main Store) | `DEMO-0035` |
+| Revenue Accountant (Revenue Accounting) | `DEMO-0036` |
 
 All `DEMO-` users share the demo password printed by the seeder. Demo users are only seeded outside
 production (or with `EOFFICE_SEED_DEMO=true`). Deactivate them before go-live.
@@ -430,6 +432,57 @@ php artisan db:seed --class=OrganisationSeeder       # adds the KTIRS structure 
 Then set each Directorate's ED (*Admin → Directorates*), and move staff from the old placeholder directorates to the
 real departments (*Human Resources → staff record → Post / redeploy*) before marking the placeholders inactive.
 
+## What Phase 9a contains
+
+**Revenue** (sidebar → *Revenue*; for each office's staff, their Controller and Director, the EDs over them,
+Revenue Accounting, revenue auditors and the EC). No money is handled here: offices report what they collected
+and banked, and headquarters checks it against target. The TMS is not connected yet.
+
+- **Offices that send returns:** all 18 Area Revenue Offices, and the revenue departments at headquarters that
+  collect directly (Personal Income Tax, Non-Tax Revenue, Road Taxes). Revenue Accounting keeps the list and the
+  **tax heads** (PAYE, Direct Assessment, Withholding Tax, Capital Gains Tax, Stamp Duties, Development Levy,
+  Business Premises Levy, Road Taxes, other non-tax revenue) in *Revenue → Tax heads and offices*.
+- **Monthly collection return** (`KTIRS/REV/{office}/{YYYY-MM}`): for each tax head, the amount collected, the
+  amount paid into the bank, the number of receipts and a note, with remarks and the bank statements or pay-in
+  slips attached. Any officer of the office (desks included) can prepare it; the screen shows the target beside
+  each line, the running totals and anything not yet banked.
+- **The return's journey:** the **Area Revenue Controller** submits it (or the Director, when the Controller's post
+  is vacant, and for headquarters departments) → the **Director of Field Operations verifies** it → **Revenue
+  Accounting accepts** it, or queries it back to the office with what to correct. Each step is recorded on the
+  return and in the audit log, and the next person is notified. Nobody verifies or accepts a return they
+  submitted. Revenue Accounting can reopen an accepted return, with a reason.
+- **Due date and late returns:** a month's return is due by the 10th of the following month (*Admin → Settings →
+  Revenue*). The returns board flags offices that are late, and from the due date the Controller (or Director)
+  of each office that has not sent it is reminded every working morning.
+- **Targets** for each office, tax head and month (*Revenue → Targets*): set them on a grid (with a helper that
+  spreads an annual amount over the twelve months) or import them for every office from Excel (CSV): monthly
+  amounts, or an annual amount spread evenly. The template lists every office and tax head with this year's
+  targets. If any row has a problem, nothing is imported and every problem is listed.
+- **Reports** (Excel (CSV) or PDF; exports are recorded): performance against target by office, ranked; collections
+  by tax head with each head's share; the monthly trend with the running total; and the status of every office's
+  return for a month, with late returns. Collections count accepted returns only, or optionally every return
+  received.
+- **Dashboard:** last month's returns received and late, returns waiting for you, and the year to date against
+  target, over the offices you see. The sidebar shows how many returns are waiting for you.
+- **Roles:** the new *Revenue Accounting officer* role keeps targets, tax heads and offices and accepts returns.
+  Auditors can view all revenue. Staff see their own office; Directors and EDs see the offices under them.
+
+Demo data: targets for this year for every office, and returns from January to last month. The month before last
+has two late returns and one office that never sent; last month is mixed: Funtua's was prepared by DEMO-0041 and
+submitted by DEMO-0040 and is waiting for the Director of Field Operations (DEMO-0010) to verify; others are waiting
+for the Revenue Accountant (DEMO-0036), queried, accepted or not started. All figures are fictitious.
+
+### Upgrading an existing install to Phase 9a
+
+```bash
+php artisan migrate                                      # tax heads, offices, targets, returns
+php artisan db:seed --class=RolesAndPermissionsSeeder    # the Revenue Accounting role and the revenue permissions
+php artisan db:seed --class=RevenueSeeder                # tax heads, and an office for every Area Revenue Office (only what is missing)
+```
+
+Then give the Revenue Accounting officer role to the Revenue Accounting staff (*Admin → Users*), check the tax heads
+and offices (*Revenue → Tax heads and offices*), and import this year's targets (*Revenue → Targets → Import*).
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -440,7 +493,8 @@ The queue and the daily reminders run from one cron entry (no long-running worke
 
 Locally, `php artisan schedule:work` does the same. Scheduled jobs: the queue (every minute), overdue reminders
 (daily), `hr:apply-postings` (daily, 00:15: postings that take effect today) and `hr:retirement-reminders`
-(monthly, on the 1st at 08:00) and `files:overdue-reminders` (weekdays, 07:40).
+(monthly, on the 1st at 08:00) `files:overdue-reminders` (weekdays, 07:40) and `revenue:late-reminders` (weekdays, 07:50: offices whose
+monthly collection return is past its due date).
 
 ## Code map
 
@@ -496,6 +550,13 @@ app/Enums/{StockCategory,StockVoucherKind,StockVoucherStatus,AdjustmentReason,St
 app/Services/Stores/StoreService.php   posting vouchers, average cost, issues against requisitions, approvals
 app/Services/Stores/StoreReportService.php   the six stores reports
 app/Http/Controllers/Stores/           stores, items, requisitions to issue, vouchers, counts, reports and bin cards
+app/Models/{TaxHead,RevenueCentre,RevenueTarget,RevenueReturn,RevenueReturnLine,RevenueReturnStep}.php   revenue
+app/Enums/{TaxCategory,ReturnStatus}.php
+app/Support/RevenueAccess.php          which offices a person sees
+app/Services/Revenue/ReturnService.php preparing, submitting, verifying, querying and accepting returns; late reminders
+app/Services/Revenue/RevenueReportService.php   the four revenue reports
+app/Http/Controllers/Revenue/          returns board and returns, targets and import, reports, tax heads and offices
+app/Console/Commands/RevenueLateReminders.php
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```
