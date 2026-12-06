@@ -44,6 +44,12 @@ class Setting extends Model
             'max_upload_mb' => ['Maximum size per attachment (MB)', 'int', ['required', 'integer', 'min:1', 'max:100'], 'Uploads'],
             'allowed_extensions' => ['Allowed file types (comma-separated)', 'text', ['required', 'string', 'max:200', 'regex:/^\s*[a-z0-9]+(\s*,\s*[a-z0-9]+)*\s*$/i'], 'Uploads'],
 
+            'retirement_age' => ['Retirement age (years)', 'int', ['required', 'integer', 'min:50', 'max:75'], 'HR'],
+            'max_service_years' => ['Maximum years of service', 'int', ['required', 'integer', 'min:20', 'max:45'], 'HR',
+                'Retirement falls on whichever comes first: the retirement age or this many years after first appointment.'],
+            'senior_grade_level' => ['Senior staff from grade level', 'int', ['required', 'integer', 'min:2', 'max:17'], 'HR',
+                'Used for leave entitlement (e.g. annual leave for junior and senior staff).'],
+
             'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
             'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',
                 'public: anyone with the code sees reference, date, signatories and status. login: staff must sign in.',

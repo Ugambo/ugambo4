@@ -34,6 +34,30 @@
         @elseif($document->type === \App\Enums\DocumentType::StoreRequisition)
             <p class="text-sm"><span class="text-gray-500">Store:</span> <span class="font-medium">{{ $meta['store'] ?? '—' }}</span>
                 @if(!empty($meta['needed_by']))· <span class="text-gray-500">Needed by:</span> <span class="font-medium">{{ \Illuminate\Support\Carbon::parse($meta['needed_by'])->format('j M Y') }}</span>@endif</p>
+        @elseif($document->type === \App\Enums\DocumentType::LeaveApplication && ($leave ?? null))
+            @php $d = fn ($k) => ! empty($meta[$k]) ? \Illuminate\Support\Carbon::parse($meta[$k]) : null; @endphp
+            <dl class="grid grid-cols-2 gap-2 rounded-md bg-teal-50 p-3 text-sm sm:grid-cols-4">
+                <div class="col-span-2"><dt class="text-gray-500">Leave applied for</dt><dd class="font-medium">{{ $leave['type']?->name ?? '—' }}</dd></div>
+                <div><dt class="text-gray-500">Days</dt><dd class="font-medium">{{ $leave['days'] ?? '—' }}</dd></div>
+                <div><dt class="text-gray-500">Balance before</dt><dd class="font-medium">{{ $leave['record'] ? '—' : ($leave['balance'] ?? 'As approved') }}</dd></div>
+                <div><dt class="text-gray-500">From</dt><dd class="font-medium">{{ $d('start_date')?->format('D j M Y') ?? '—' }}</dd></div>
+                <div><dt class="text-gray-500">To</dt><dd class="font-medium">{{ $d('end_date')?->format('D j M Y') ?? '—' }}</dd></div>
+                <div class="col-span-2"><dt class="text-gray-500">Relief officer</dt><dd class="font-medium">{{ $leave['relief']?->name ?? '—' }}</dd></div>
+                @if(! empty($meta['contact_address']) || ! empty($meta['contact_phone']))
+                    <div class="col-span-2 sm:col-span-4"><dt class="text-gray-500">Contact while away</dt><dd>{{ collect([$meta['contact_address'] ?? null, $meta['contact_phone'] ?? null])->filter()->join(' · ') }}</dd></div>
+                @endif
+            </dl>
+            @if($leave['record'])
+                @php $r = $leave['record']; @endphp
+                <div @class(['rounded-md border-2 p-3 text-sm', 'border-brand-600 bg-brand-50' => $r->status === 'granted', 'border-gray-300 bg-gray-50' => $r->status !== 'granted'])>
+                    <p class="font-semibold {{ $r->status === 'granted' ? 'text-brand-900' : 'text-gray-700' }}">{{ $r->status === 'granted' ? 'LEAVE GRANTED' : 'LEAVE CANCELLED' }}</p>
+                    <p>{{ $r->type->name }}: {{ $r->days }} day(s), {{ $r->start_date->format('j M') }} to {{ $r->end_date->format('j M Y') }}. Resume duty on <strong>{{ $r->resumption_date->format('l j F Y') }}</strong>.</p>
+                    @if($r->note)<p class="text-xs text-gray-600">{{ $r->note }}</p>@endif
+                </div>
+            @endif
+        @elseif($document->type === \App\Enums\DocumentType::HrRequest)
+            <p class="text-sm"><span class="text-gray-500">Request:</span> <span class="font-medium">{{ \App\Http\Controllers\DocumentController::HR_REQUEST_KINDS[$meta['request_kind'] ?? ''] ?? '—' }}</span>
+                @if(! empty($meta['period_from']))· <span class="text-gray-500">Dates:</span> <span class="font-medium">{{ \Illuminate\Support\Carbon::parse($meta['period_from'])->format('j M Y') }}@if(! empty($meta['period_to'])) – {{ \Illuminate\Support\Carbon::parse($meta['period_to'])->format('j M Y') }}@endif</span>@endif</p>
         @elseif($document->type === \App\Enums\DocumentType::Report && (! empty($meta['period_from']) || ! empty($meta['period_to'])))
             <p class="text-sm"><span class="text-gray-500">Reporting period:</span> <span class="font-medium">
                 {{ ! empty($meta['period_from']) ? \Illuminate\Support\Carbon::parse($meta['period_from'])->format('j M Y') : '…' }} –

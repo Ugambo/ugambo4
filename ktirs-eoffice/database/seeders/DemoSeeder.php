@@ -100,13 +100,13 @@ class DemoSeeder extends Seeder
             $u, SignatureImage::normalise(DemoSignature::png($u->name), removeWhite: false)
         ));
 
-        $this->call(DemoDocumentsSeeder::class);
+        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class]);
 
         $this->command?->newLine();
         $this->command?->warn('  DEMO USERS (sample data, shown once)');
         $this->command?->line('  Sign in with a staff ID, e.g. DEMO-0001 (EC), DEMO-0010 (Director, Directorate A), DEMO-0011 (staff)');
         $this->command?->line("  Shared demo password: {$password}");
-        $this->command?->line('  Deactivate all DEMO- users before go-live (Admin → Users, filter "DEMO").');
+        $this->command?->line('  HR officer: DEMO-0030. Deactivate all DEMO- users and retire their HR records before go-live.');
         $this->command?->newLine();
     }
 }

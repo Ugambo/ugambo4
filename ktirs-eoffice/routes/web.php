@@ -1,18 +1,26 @@
 <?php
 
+use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\DelegationController;
 use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\DirectorateController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Admin\UserImportController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\ComingSoonController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentPdfController;
+use App\Http\Controllers\Hr\HrController;
+use App\Http\Controllers\Hr\LeaveController;
+use App\Http\Controllers\Hr\LeaveTypeController;
+use App\Http\Controllers\Hr\MyRecordController;
+use App\Http\Controllers\Hr\PostingController;
+use App\Http\Controllers\Hr\StaffController;
+use App\Http\Controllers\Hr\StaffDetailsController;
+use App\Http\Controllers\Hr\StaffImportController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SignatureController;
@@ -63,10 +71,47 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
 
+    // HR department: personnel records, postings, leave (access checked by StaffRecordPolicy)
+    Route::get('/my-hr-record', MyRecordController::class)->name('hr.my-record');
+    Route::post('/documents/{document}/grant-leave', [LeaveController::class, 'grant'])->middleware('throttle:10,1')->name('documents.grant-leave');
+    Route::prefix('hr')->name('hr.')->group(function () {
+        Route::get('/', [HrController::class, 'dashboard'])->name('dashboard');
+        Route::get('staff/import', [StaffImportController::class, 'create'])->name('staff.import');
+        Route::post('staff/import', [StaffImportController::class, 'store'])->name('staff.import.store');
+        Route::get('staff/import/template', [StaffImportController::class, 'template'])->name('staff.import.template');
+        Route::resource('staff', StaffController::class)->except(['destroy'])->parameters(['staff' => 'staff']);
+        Route::get('staff/{staff}/photo', [StaffController::class, 'photo'])->name('staff.photo');
+        Route::patch('staff/{staff}/status', [StaffController::class, 'updateStatus'])->name('staff.status');
+        Route::post('staff/{staff}/kin', [StaffDetailsController::class, 'storeKin'])->name('staff.kin.store');
+        Route::delete('staff/{staff}/kin/{kin}', [StaffDetailsController::class, 'destroyKin'])->name('staff.kin.destroy');
+        Route::post('staff/{staff}/qualifications', [StaffDetailsController::class, 'storeQualification'])->name('staff.qualifications.store');
+        Route::delete('staff/{staff}/qualifications/{qualification}', [StaffDetailsController::class, 'destroyQualification'])->name('staff.qualifications.destroy');
+        Route::post('staff/{staff}/history', [StaffDetailsController::class, 'storeHistory'])->name('staff.history.store');
+        Route::delete('staff/{staff}/history/{history}', [StaffDetailsController::class, 'destroyHistory'])->name('staff.history.destroy');
+        Route::post('staff/{staff}/documents', [StaffDetailsController::class, 'storeDocument'])->name('staff.documents.store');
+        Route::get('staff/{staff}/documents/{attachment}', [StaffDetailsController::class, 'showDocument'])->name('staff.documents.show');
+        Route::delete('staff/{staff}/documents/{attachment}', [StaffDetailsController::class, 'destroyDocument'])->name('staff.documents.destroy');
+        Route::post('staff/{staff}/postings', [PostingController::class, 'store'])->name('staff.postings.store');
+        Route::post('staff/{staff}/leave', [LeaveController::class, 'store'])->name('staff.leave.store');
+
+        Route::get('postings', [PostingController::class, 'index'])->name('postings.index');
+        Route::post('postings/{posting}/apply', [PostingController::class, 'apply'])->name('postings.apply');
+        Route::post('postings/{posting}/cancel', [PostingController::class, 'cancel'])->name('postings.cancel');
+
+        Route::get('leave', [LeaveController::class, 'index'])->name('leave.index');
+        Route::get('leave/calendar', [LeaveController::class, 'calendar'])->name('leave.calendar');
+        Route::post('leave/{leave}/cancel', [LeaveController::class, 'cancel'])->name('leave.cancel');
+        Route::get('leave-types', [LeaveTypeController::class, 'index'])->name('leave-types.index');
+        Route::post('leave-types', [LeaveTypeController::class, 'store'])->name('leave-types.store');
+        Route::put('leave-types/{leaveType}', [LeaveTypeController::class, 'update'])->name('leave-types.update');
+
+        Route::get('reports/strength', [HrController::class, 'strength'])->name('reports.strength');
+        Route::get('reports/retirements', [HrController::class, 'retirementsReport'])->name('reports.retirements');
+    });
+
     $upcoming = [
-        'incoming' => ['Incoming Letters', 4], 'dispatch' => ['Outgoing Dispatch', 4],
-        'files' => ['File Registry', 5], 'circulars' => ['Circulars', 6],
-        'hr-requests' => ['HR Requests', 6], 'reports' => ['Reports', 6],
+        'incoming' => ['Incoming Letters', 5], 'dispatch' => ['Outgoing Dispatch', 5],
+        'files' => ['File Registry', 6], 'circulars' => ['Circulars', 7], 'reports' => ['Reports', 7],
     ];
     foreach ($upcoming as $uri => [$title, $phase]) {
         Route::get('/'.$uri, ComingSoonController::class)
@@ -76,9 +121,9 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('permission:'.Roles::MANAGE_USERS)->group(function () {
-            Route::get('users/import', [UserImportController::class, 'create'])->name('users.import');
-            Route::post('users/import', [UserImportController::class, 'store'])->name('users.import.store');
-            Route::get('users/import/template', [UserImportController::class, 'template'])->name('users.import.template');
+            Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
+            Route::post('accounts', [AccountController::class, 'store'])->name('accounts.store');
+            Route::post('users/{user}/link-staff', [UserController::class, 'linkStaff'])->name('users.link-staff');
             Route::patch('users/{user}/toggle-active', [UserController::class, 'toggleActive'])->name('users.toggle-active');
             Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
             Route::resource('users', UserController::class)->except(['destroy']);

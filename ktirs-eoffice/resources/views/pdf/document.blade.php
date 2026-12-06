@@ -100,6 +100,25 @@
 @elseif($document->type === DocumentType::StoreRequisition)
     <div class="box">Store: <strong>{{ $meta['store'] ?? '—' }}</strong>
         @if(! empty($meta['needed_by'])) &nbsp;·&nbsp; Needed by: <strong>{{ \Illuminate\Support\Carbon::parse($meta['needed_by'])->format('j M Y') }}</strong>@endif</div>
+@elseif($document->type === DocumentType::LeaveApplication)
+    @php
+        $leaveType = \App\Models\LeaveType::find($meta['leave_type_id'] ?? 0);
+        $relief = ! empty($meta['relief_user_id']) ? \App\Models\User::find($meta['relief_user_id']) : null;
+        $pd = fn ($k) => ! empty($meta[$k]) ? \Illuminate\Support\Carbon::parse($meta[$k])->format('D j M Y') : '—';
+    @endphp
+    <div class="box">
+        <table>
+            <tr><td style="width:50%"><span class="small">Leave applied for</span><br><strong>{{ $leaveType?->name ?? '—' }}</strong></td>
+                <td><span class="small">Relief officer</span><br>{{ $relief?->name ?? '—' }}</td></tr>
+            <tr><td><span class="small">From</span><br>{{ $pd('start_date') }}</td><td><span class="small">To</span><br>{{ $pd('end_date') }}</td></tr>
+            @if(! empty($meta['contact_address']) || ! empty($meta['contact_phone']))
+                <tr><td colspan="2"><span class="small">Contact while away</span><br>{{ collect([$meta['contact_address'] ?? null, $meta['contact_phone'] ?? null])->filter()->join(' · ') }}</td></tr>
+            @endif
+        </table>
+    </div>
+@elseif($document->type === DocumentType::HrRequest)
+    <div class="box">Request: <strong>{{ \App\Http\Controllers\DocumentController::HR_REQUEST_KINDS[$meta['request_kind'] ?? ''] ?? '—' }}</strong>
+        @if(! empty($meta['period_from'])) &nbsp;·&nbsp; {{ \Illuminate\Support\Carbon::parse($meta['period_from'])->format('j M Y') }}@if(! empty($meta['period_to'])) – {{ \Illuminate\Support\Carbon::parse($meta['period_to'])->format('j M Y') }}@endif @endif</div>
 @elseif($document->type === DocumentType::Report && (! empty($meta['period_from']) || ! empty($meta['period_to'])))
     <div class="box">Reporting period:
         <strong>{{ ! empty($meta['period_from']) ? \Illuminate\Support\Carbon::parse($meta['period_from'])->format('j M Y') : '…' }}
@@ -143,8 +162,20 @@
     <span class="small">{{ $document->creator->designation ?: $document->creator->rank->label() }}</span>
 </div>
 
-@php $approvals = $document->signatures->where('kind', 'approval')->values(); @endphp
+@if($document->type === DocumentType::LeaveApplication && ($granted = \App\Models\LeaveRecord::where('document_id', $document->id)->with('type')->latest('id')->first()))
+    <div class="box" style="border: 1.5px solid #14532d; margin-top: 4mm;">
+        <strong>{{ $granted->status === 'granted' ? 'LEAVE GRANTED' : 'LEAVE CANCELLED' }}</strong><br>
+        {{ $granted->type->name }}: <strong>{{ $granted->days }} {{ $granted->type->working_days ? 'working' : 'calendar' }} day(s)</strong>,
+        from {{ $granted->start_date->format('D j M Y') }} to {{ $granted->end_date->format('D j M Y') }}.
+        Resume duty on <strong>{{ $granted->resumption_date->format('l j F Y') }}</strong>.
+        @if($granted->note)<br><span class="small">{{ $granted->note }}</span>@endif
+    </div>
+@endif
+
+@php $approvals = $document->signatures->whereIn('kind', ['approval', 'hr'])->values(); @endphp
 @if($approvals->isNotEmpty())
+    {{-- Keep the heading on the same page as the signatures. --}}
+    <div style="page-break-inside: avoid;">
     <h3>Approval</h3>
     <table class="sigs">
         @foreach($approvals->chunk(2) as $row)
@@ -169,6 +200,7 @@
             </tr>
         @endforeach
     </table>
+    </div>
 @endif
 
 @if($trail->isNotEmpty())

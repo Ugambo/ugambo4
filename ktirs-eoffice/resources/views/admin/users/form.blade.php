@@ -2,14 +2,38 @@
     $editing = $user->exists;
     $deptMap = $directorates->mapWithKeys(fn ($d) => [$d->id => $d->departments->map(fn ($dp) => ['id' => $dp->id, 'name' => $dp->name])->values()]);
 @endphp
-<x-app-layout :title="$editing ? 'Edit '.$user->name : 'New user'">
-    <x-slot name="header">{{ $editing ? 'Edit user: '.$user->name : 'New user' }}</x-slot>
+<x-app-layout :title="$editing ? 'Edit '.$user->name : 'New login account'">
+    <x-slot name="header">{{ $editing ? 'Edit user: '.$user->name : 'New login account' }}</x-slot>
 
     <form method="POST" action="{{ $editing ? route('admin.users.update', $user) : route('admin.users.store') }}" class="mx-auto max-w-4xl space-y-6"
           x-data="{ dir: '{{ old('directorate_id', $user->directorate_id) }}', dept: '{{ old('department_id', $user->department_id) }}', map: @js($deptMap) }">
         @csrf
         @if($editing) @method('PUT') @endif
 
+        @if($staff)
+            @unless($editing)<input type="hidden" name="staff_record_id" value="{{ $staff->id }}">@endunless
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="font-semibold">From the HR record</h2>
+                    @can('view', $staff)<a href="{{ route('hr.staff.show', $staff) }}" class="text-sm text-brand-700 hover:underline">Open HR record</a>@endcan
+                </div>
+                <dl class="card-body grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                    <div><dt class="text-gray-500">Name</dt><dd class="font-medium">{{ $staff->displayName() }}</dd></div>
+                    <div><dt class="text-gray-500">Staff ID (file number)</dt><dd class="font-mono font-medium">{{ $staff->file_number }}</dd></div>
+                    <div><dt class="text-gray-500">Rank / designation</dt><dd class="font-medium">{{ $staff->rank->label() }}{{ $staff->designation ? ' · '.$staff->designation : '' }}</dd></div>
+                    <div><dt class="text-gray-500">Posting</dt><dd class="font-medium">{{ $staff->unitLabel() }}</dd></div>
+                    <div><dt class="text-gray-500">Phone</dt><dd class="font-medium">{{ $staff->phone ?: '—' }}</dd></div>
+                    <div><dt class="text-gray-500">HR status</dt><dd class="font-medium">{{ $staff->status->label() }}</dd></div>
+                </dl>
+                <p class="px-4 pb-4 text-xs text-gray-500">These are kept by HR and update the account automatically (postings, promotions, exits).</p>
+            </div>
+            <div class="card">
+                <div class="card-header"><h2 class="font-semibold">Sign-in</h2></div>
+                <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <x-form.input name="email" label="Login email (optional)" type="email" :value="$user->email" help="Without an email the person signs in with their staff ID." />
+                </div>
+            </div>
+        @else
         <div class="card">
             <div class="card-header"><h2 class="font-semibold">Identity</h2></div>
             <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -45,6 +69,8 @@
                 </div>
             </div>
         </div>
+        <p class="rounded-md border border-gold-300 bg-gold-50 px-4 py-3 text-sm text-gold-900">This account is not linked to an HR record. Link it from the user's page once HR has registered them; HR's details then apply.</p>
+        @endif
 
         <div class="card">
             <div class="card-header"><h2 class="font-semibold">Functional roles and access</h2></div>
@@ -74,8 +100,8 @@
         @endunless
 
         <div class="flex gap-2">
-            <button class="btn-primary">{{ $editing ? 'Save changes' : 'Create user' }}</button>
-            <a href="{{ $editing ? route('admin.users.show', $user) : route('admin.users.index') }}" class="btn-secondary">Cancel</a>
+            <button class="btn-primary">{{ $editing ? 'Save changes' : 'Create login' }}</button>
+            <a href="{{ $editing ? route('admin.users.show', $user) : route('admin.accounts.index') }}" class="btn-secondary">Cancel</a>
         </div>
     </form>
 </x-app-layout>

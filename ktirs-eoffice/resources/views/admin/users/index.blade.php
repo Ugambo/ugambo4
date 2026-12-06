@@ -2,11 +2,9 @@
     <x-slot name="header">Users</x-slot>
 
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-gray-600">{{ $users->total() }} {{ Str::plural('user', $users->total()) }}. Accounts are deactivated, never deleted, so their history is kept.</p>
-        <div class="flex gap-2">
-            <a href="{{ route('admin.users.import') }}" class="btn-secondary"><x-icon name="upload" class="h-4 w-4" /> Import CSV</a>
-            <a href="{{ route('admin.users.create') }}" class="btn-primary"><x-icon name="plus" class="h-4 w-4" /> New user</a>
-        </div>
+        <p class="text-sm text-gray-600">{{ $users->total() }} {{ Str::plural('user', $users->total()) }}. Accounts are deactivated, never deleted, so their history is kept.
+            @if($missingHr)<a href="{{ route('admin.users.index', ['hr' => 'missing']) }}" class="ml-1 font-medium text-gold-800 underline">{{ $missingHr }} without an HR record</a>.@endif</p>
+        <a href="{{ route('admin.accounts.index') }}" class="btn-primary"><x-icon name="plus" class="h-4 w-4" /> New login ({{ $awaitingAccounts }} staff waiting)</a>
     </div>
 
     <form method="GET" class="card mb-4 grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6">
@@ -47,6 +45,7 @@
         <div class="flex items-end gap-2 lg:col-span-6">
             <button class="btn-primary">Filter</button>
             <a href="{{ route('admin.users.index') }}" class="btn-secondary">Clear</a>
+            @if(($filters['hr'] ?? null) === 'missing')<input type="hidden" name="hr" value="missing"><span class="self-center text-sm text-gold-800">Showing accounts without an HR record</span>@endif
         </div>
     </form>
 
@@ -67,6 +66,7 @@
                     <td class="hidden lg:table-cell text-xs">{{ $u->roles->map(fn ($r) => \App\Support\Roles::label($r->name))->join(', ') ?: '—' }}</td>
                     <td>
                         <x-status-badge :active="$u->is_active" off="Deactivated" />
+                        @unless($u->staffRecord)<div class="mt-1 text-[11px] text-gold-700">No HR record</div>@endunless
                         @if($u->is_active && $u->must_change_password)<div class="mt-1 text-[11px] text-gold-700">Must change password</div>@endif
                     </td>
                     <td class="text-right"><a href="{{ route('admin.users.edit', $u) }}" class="text-sm text-brand-700 hover:underline">Edit</a></td>

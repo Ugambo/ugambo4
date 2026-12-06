@@ -5,7 +5,7 @@
 <x-app-layout :title="$document->displayReference()">
     <x-slot name="header">{{ $document->displayReference() }}</x-slot>
 
-    <div x-data="{ panel: @js(old('action')) }" class="pb-24 lg:pb-0">
+    <div x-data="{ panel: @js(old('action') ?? ($errors->has('grant') ? 'grant' : null)) }" class="pb-24 lg:pb-0">
         <div class="mb-4 flex flex-wrap items-center gap-2">
             <x-doc.badges :document="$document" />
             @if($document->isOpen() && $document->isOverdue($sla))<span class="badge bg-red-100 text-red-800">Overdue</span>@endif

@@ -4,6 +4,8 @@
     $inboxCount = \App\Models\Document::inboxFor($user)->count();
     $unreadNotifications = $user->unreadNotifications()->latest()->limit(8)->get();
     $unreadCount = $user->unreadNotifications()->count();
+    $hrRoll = $user->can('viewAny', \App\Models\StaffRecord::class);
+    $hrManage = $user->can('manage staff records');
     $isAdmin = $user->can('manage users') || $user->can('manage organisation') || $user->can('manage delegations') || $user->can('manage settings') || $user->canViewAuditLog();
 @endphp
 <!DOCTYPE html>
@@ -62,18 +64,34 @@
 
         <div class="space-y-1">
             <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Staff</p>
+            <x-sidebar-link route="hr.my-record" icon="id-card" label="My HR record" />
             <x-sidebar-link route="circulars.index" icon="megaphone" label="Circulars" soon />
-            <x-sidebar-link route="hr_requests.index" icon="user-group" label="HR Requests" soon />
             @if($user->canApprove() || $user->canViewAuditLog())
                 <x-sidebar-link route="reports.index" icon="chart" label="Reports" soon />
             @endif
         </div>
+
+        @if($hrRoll)
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Human Resources</p>
+                <x-sidebar-link route="hr.dashboard" icon="briefcase" label="HR overview" />
+                <x-sidebar-link route="hr.staff.index" match="hr.staff.*" icon="user-group" label="Nominal roll" />
+                <x-sidebar-link route="hr.postings.index" icon="arrows" label="Postings" />
+                <x-sidebar-link route="hr.leave.index" match="hr.leave.*" icon="calendar" label="Leave" />
+                <x-sidebar-link route="hr.reports.strength" match="hr.reports.*" icon="chart" label="HR reports" />
+                @if($hrManage)
+                    <x-sidebar-link route="hr.leave-types.index" icon="cog" label="Leave types" />
+                @endif
+            </div>
+        @endif
 
         @if($isAdmin)
             <div class="space-y-1">
                 <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Admin</p>
                 @can('manage users')
                     <x-sidebar-link route="admin.users.index" match="admin.users.*" icon="users" label="Users" />
+                    <x-sidebar-link route="admin.accounts.index" icon="id-card" label="Staff without accounts"
+                                    :count="\App\Models\StaffRecord::inService()->whereNull('user_id')->count()" />
                 @endcan
                 @can('manage organisation')
                     <x-sidebar-link route="admin.directorates.index" match="admin.directorates.*" icon="building" label="Directorates" />

@@ -15,6 +15,8 @@ enum MovementAction: string
     case Closed = 'closed';
     case Recalled = 'recalled';
     case Commented = 'commented';
+    case HandedOver = 'handed_over';
+    case LeaveGranted = 'leave_granted';
 
     public function label(): string
     {
@@ -29,19 +31,22 @@ enum MovementAction: string
             self::Closed => 'Closed and filed',
             self::Recalled => 'Recalled by sender',
             self::Commented => 'Comment (copied)',
+            self::HandedOver => 'Handed over (posting / exit)',
+            self::LeaveGranted => 'Leave granted and recorded by HR',
         };
     }
 
     /** Hands the document to another person. */
     public function transfersHolder(): bool
     {
-        return in_array($this, [self::Sent, self::Forwarded, self::Returned, self::ClarificationRequested], true);
+        return in_array($this, [self::Sent, self::Forwarded, self::Returned, self::ClarificationRequested, self::HandedOver], true);
     }
 
     public function dotClasses(): string
     {
         return match ($this) {
-            self::Approved => 'bg-brand-600',
+            self::Approved, self::LeaveGranted => 'bg-brand-600',
+            self::HandedOver => 'bg-violet-500',
             self::Rejected => 'bg-red-600',
             self::Returned, self::ClarificationRequested => 'bg-gold-500',
             self::Closed, self::Noted => 'bg-slate-500',

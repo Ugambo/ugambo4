@@ -57,6 +57,8 @@ class DocumentActivity extends Notification implements ShouldQueue
             MovementAction::Noted => "Your {$type} was noted by {$by}",
             MovementAction::Closed => "Your {$type} was closed and filed by {$by}",
             MovementAction::Commented => "{$by} commented on a {$type} you hold",
+            MovementAction::HandedOver => "{$type} handed over to you by {$by}",
+            MovementAction::LeaveGranted => "Your leave was granted by {$by}",
             default => "{$type} update from {$by}",
         };
     }

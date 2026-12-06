@@ -6,6 +6,11 @@ use App\Enums\Rank;
 use App\Models\Delegation;
 use App\Models\Department;
 use App\Models\Directorate;
+use App\Models\Document;
+use App\Models\LeaveRecord;
+use App\Models\LeaveType;
+use App\Models\Posting;
+use App\Models\StaffRecord;
 use App\Models\User;
 use App\Support\Roles;
 use Database\Seeders\DatabaseSeeder;
@@ -43,6 +48,14 @@ class SeederTest extends TestCase
         $secretary = User::role(Roles::SECRETARY)->sole();
         $this->assertTrue($secretary->canActFor($ec));
         $this->assertSame(1, Delegation::count());
+
+        // Every DEMO login has an HR record; six more staff wait for ICT
+        $this->assertSame(0, User::where('staff_id', 'like', 'DEMO-%')->whereDoesntHave('staffRecord')->count());
+        $this->assertSame(6, StaffRecord::whereNull('user_id')->count());
+        $this->assertSame(8, LeaveType::count());
+        $this->assertSame(1, LeaveRecord::count());
+        $this->assertSame(1, Posting::where('status', 'scheduled')->count());
+        $this->assertSame(1, Document::where('type', 'leave')->count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -53,6 +66,7 @@ class SeederTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame($users, User::count());
+        $this->assertSame(1, LeaveRecord::count());
         $this->assertSame(4, Directorate::count());
     }
 }

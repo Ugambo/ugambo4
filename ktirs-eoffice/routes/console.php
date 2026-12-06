@@ -19,3 +19,7 @@ Schedule::command('eoffice:overdue-reminders')->weekdays()->at('07:30');
 // Housekeeping
 Schedule::command('queue:prune-failed --hours=720')->daily();
 Schedule::command('model:prune')->daily();
+
+// HR: postings take effect on their date; monthly retirement notice to HR
+Schedule::command('hr:apply-postings')->dailyAt('00:15');
+Schedule::command('hr:retirement-reminders')->monthlyOn(1, '08:00');

@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Enums\Rank;
 use App\Models\Department;
 use App\Models\Directorate;
+use App\Models\StaffRecord;
 use App\Models\User;
 use App\Support\Roles;
 use Database\Factories\UserFactory;
@@ -71,42 +72,127 @@ class UserManagementTest extends TestCase
             ->assertOk()->assertSee('Zainab Findme')->assertDontSee('Other Person');
     }
 
-    public function test_admin_creates_user_with_temporary_password_and_forced_change(): void
+    public function test_new_logins_are_made_only_from_an_hr_record(): void
     {
         $admin = $this->admin();
-        $data = $this->payload(['roles' => [Roles::HR]]);
 
-        $response = $this->actingAs($admin)->post('/admin/users', $data);
+        $this->actingAs($admin)->get(route('admin.users.create'))->assertRedirect(route('admin.accounts.index'));
+        $this->actingAs($admin)->post('/admin/users', ['email' => 'x@example.org'])->assertSessionHasErrors('staff_record_id');
+        $this->assertSame(1, User::count());
+    }
+
+    public function test_admin_creates_login_from_staff_record_with_temporary_password(): void
+    {
+        $admin = $this->admin();
+        $dir = Directorate::factory()->create();
+        $staff = StaffRecord::factory()->create([
+            'file_number' => 'KT20001', 'first_name' => 'Musa', 'surname' => 'Ibrahim', 'rank' => Rank::Director,
+            'designation' => 'Director', 'directorate_id' => $dir->id,
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.users.create', ['staff' => $staff->id]))->assertOk()->assertSee('From the HR record');
+
+        $response = $this->actingAs($admin)->post('/admin/users', [
+            'staff_record_id' => $staff->id, 'email' => 'Musa.Ibrahim@Example.org', 'email_notifications' => '1',
+            'roles' => [Roles::HR],
+            // HR-managed fields sent by a tampered form are ignored
+            'name' => 'Someone Else', 'rank' => 'ec',
+        ]);
 
         $user = User::where('staff_id', 'KT20001')->firstOrFail();
         $response->assertRedirect(route('admin.users.show', $user));
         $tempPassword = session('temporary_password');
-        $this->assertNotEmpty($tempPassword);
         $this->assertTrue(Hash::check($tempPassword, $user->password));
         $this->assertTrue($user->must_change_password);
+        $this->assertTrue($user->is_active);
+        $this->assertSame('Musa Ibrahim', $user->name);
+        $this->assertSame(Rank::Director, $user->rank);
+        $this->assertSame($dir->id, $user->directorate_id);
         $this->assertSame('musa.ibrahim@example.org', $user->email);
         $this->assertTrue($user->hasRole(Roles::HR));
+        $this->assertSame($user->id, $staff->fresh()->user_id);
 
-        $this->actingAs($admin)->get(route('admin.users.show', $user))->assertSee('Temporary password');
-        $this->assertDatabaseHas('activity_log', ['log_name' => 'admin', 'subject_id' => $user->id, 'event' => 'created']);
+        // A second login for the same record is refused
+        $this->actingAs($admin)->post('/admin/users', ['staff_record_id' => $staff->id])->assertSessionHasErrors('staff_record_id');
+        $this->assertDatabaseHas('activity_log', ['log_name' => 'admin', 'event' => 'account_created', 'subject_id' => $user->id]);
     }
 
-    public function test_staff_id_and_email_must_be_unique(): void
+    public function test_login_email_must_be_unique(): void
     {
         $admin = $this->admin();
-        User::factory()->create(['staff_id' => 'KT20001', 'email' => 'taken@example.org']);
+        User::factory()->create(['email' => 'taken@example.org']);
+        $staff = StaffRecord::factory()->create();
 
-        $this->actingAs($admin)->post('/admin/users', $this->payload(['email' => 'taken@example.org']))
-            ->assertSessionHasErrors(['staff_id', 'email']);
+        $this->actingAs($admin)->post('/admin/users', ['staff_record_id' => $staff->id, 'email' => 'taken@example.org'])
+            ->assertSessionHasErrors('email');
     }
 
-    public function test_department_must_belong_to_the_chosen_directorate(): void
+    public function test_bulk_account_creation_shows_passwords_once(): void
     {
         $admin = $this->admin();
+        $a = StaffRecord::factory()->create(['email' => 'a@example.org']);
+        $b = StaffRecord::factory()->create(['email' => 'taken@example.org']);
+        User::factory()->create(['email' => 'taken@example.org']);
+        $left = StaffRecord::factory()->create(['status' => 'retired']);
+
+        $this->actingAs($admin)->get(route('admin.accounts.index'))->assertOk()->assertSee($a->formalName())->assertDontSee($left->formalName());
+
+        $this->actingAs($admin)->post(route('admin.accounts.store'), ['staff_record_ids' => [$a->id, $b->id, $left->id]])
+            ->assertRedirect(route('admin.accounts.index'));
+        $created = session('created_accounts');
+        $this->assertCount(2, $created);
+        $this->assertNotNull($a->fresh()->user_id);
+        $this->assertNull($b->fresh()->user->email, 'an email used by another login is left blank');
+        $this->assertNull($left->fresh()->user_id);
+        $this->assertTrue(Hash::check($created[0]['password'], $a->fresh()->user->password));
+    }
+
+    public function test_hr_fields_are_read_only_for_linked_accounts(): void
+    {
+        $admin = $this->admin();
+        $user = User::factory()->create(['name' => 'Aisha Bello']);
+        $staff = StaffRecord::factory()->forUser($user)->create();
+
+        $this->actingAs($admin)->put(route('admin.users.update', $user), [
+            'name' => 'Changed', 'rank' => 'ec', 'email' => 'new@example.org', 'is_active' => '1', 'roles' => [Roles::REGISTRY],
+        ])->assertRedirect(route('admin.users.show', $user));
+
+        $user->refresh();
+        $this->assertSame('Aisha Bello', $user->name);
+        $this->assertSame(Rank::Staff, $user->rank);
+        $this->assertSame('new@example.org', $user->email);
+        $this->assertTrue($user->hasRole(Roles::REGISTRY));
+
+        // An officer HR has retired cannot be reactivated by ICT
+        $staff->forceFill(['status' => 'retired'])->save();
+        $this->assertFalse($user->fresh()->is_active);
+        $this->actingAs($admin)->patch(route('admin.users.toggle-active', $user))->assertSessionHasErrors('is_active');
+        $this->assertFalse($user->fresh()->is_active);
+    }
+
+    public function test_older_account_can_be_linked_to_its_hr_record(): void
+    {
+        $admin = $this->admin();
+        $user = User::factory()->create(['staff_id' => 'OLD1']);
+        $staff = StaffRecord::factory()->create(['file_number' => 'KT30030', 'first_name' => 'Halima', 'surname' => 'Yusuf']);
+
+        $this->actingAs($admin)->get(route('admin.users.index', ['hr' => 'missing']))->assertSee($user->name);
+        $this->actingAs($admin)->post(route('admin.users.link-staff', $user), ['staff_record_id' => $staff->id])->assertRedirect();
+
+        $user->refresh();
+        $this->assertSame('KT30030', $user->staff_id);
+        $this->assertSame('Halima Yusuf', $user->name);
+    }
+
+    public function test_department_must_belong_to_the_chosen_directorate_for_unlinked_accounts(): void
+    {
+        $admin = $this->admin();
+        $user = User::factory()->create();
         $otherDept = Department::factory()->create();
 
-        $this->actingAs($admin)->post('/admin/users', $this->payload(['department_id' => $otherDept->id]))
-            ->assertSessionHasErrors('department_id');
+        $this->actingAs($admin)->put(route('admin.users.update', $user), $this->payload([
+            'staff_id' => $user->staff_id, 'email' => $user->email, 'department_id' => $otherDept->id,
+        ]))->assertSessionHasErrors('department_id');
     }
 
     public function test_admin_can_update_user_rank_and_roles(): void

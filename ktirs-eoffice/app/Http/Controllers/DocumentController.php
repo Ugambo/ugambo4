@@ -5,14 +5,18 @@ namespace App\Http\Controllers;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\Urgency;
+use App\Http\Controllers\Hr\LeaveController;
 use App\Models\Department;
 use App\Models\Directorate;
 use App\Models\Document;
+use App\Models\LeaveRecord;
+use App\Models\LeaveType;
 use App\Models\Setting;
 use App\Models\User;
 use App\Policies\DocumentPolicy;
 use App\Services\DocumentSigner;
 use App\Services\DocumentWorkflow;
+use App\Services\Hr\LeaveService;
 use App\Services\Routing;
 use App\Support\Attachments;
 use App\Support\HtmlBody;
@@ -21,6 +25,7 @@ use App\Support\SigningGuard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
@@ -143,6 +148,12 @@ class DocumentController extends Controller
     {
         $type = DocumentType::tryFrom((string) $request->query('type')) ?? DocumentType::Memo;
         $doc = new Document(['type' => $type, 'urgency' => Urgency::Normal, 'is_confidential' => false]);
+        if ($type === DocumentType::HrRequest && array_key_exists((string) $request->query('kind'), self::HR_REQUEST_KINDS)) {
+            $doc->meta = ['request_kind' => $request->query('kind')];
+        }
+        if ($type->isHrMatter()) {
+            $doc->is_confidential = true; // personal matters: only the trail sees them
+        }
 
         if ($ref = $request->query('related')) {
             $related = Document::where('reference', $ref)->first();
@@ -201,8 +212,20 @@ class DocumentController extends Controller
             'suggested' => $this->routing->suggestedNext($author),
             'attachmentExtensions' => Attachments::extensions(),
             'maxUploadMb' => Setting::get('max_upload_mb'),
+            'leaveTypes' => ($staff = $author->staffRecord) ? LeaveType::active()->get()->filter(fn ($t) => $t->allows($staff))->values() : collect(),
+            'leaveBalances' => $staff ? LeaveType::active()->get()->mapWithKeys(fn ($t) => [$t->id => $staff->leaveBalance($t)])->all() : [],
+            'hrRequestKinds' => self::HR_REQUEST_KINDS,
+            'authorHasHrRecord' => (bool) $staff,
         ];
     }
+
+    public const HR_REQUEST_KINDS = [
+        'permission' => 'Permission to be absent (a few hours / days)',
+        'excuse_duty' => 'Excuse duty (medical)',
+        'record_update' => 'Correction / update of my HR record',
+        'letter' => 'Letter of introduction / reference / confirmation',
+        'general' => 'Other HR matter',
+    ];
 
     private function recipientOptions($users): array
     {
@@ -222,7 +245,7 @@ class DocumentController extends Controller
             'intent' => ['required', 'in:draft,send'],
             'type' => ['required', new Enum(DocumentType::class)],
             'author_id' => ['nullable', 'integer'],
-            'subject' => ['required', 'string', 'max:250'],
+            'subject' => ['required_unless:type,leave', 'nullable', 'string', 'max:250'],
             'body' => ['nullable', 'string', 'max:200000'],
             'urgency' => ['required', new Enum(Urgency::class)],
             'is_confidential' => ['boolean'],
@@ -242,6 +265,13 @@ class DocumentController extends Controller
             'meta.needed_by' => ['nullable', 'date'],
             'meta.period_from' => ['nullable', 'date'],
             'meta.period_to' => ['nullable', 'date', 'after_or_equal:meta.period_from'],
+            'meta.leave_type_id' => ['nullable', 'integer', 'exists:leave_types,id'],
+            'meta.start_date' => ['nullable', 'date'],
+            'meta.end_date' => ['nullable', 'date'],
+            'meta.relief_user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
+            'meta.contact_address' => ['nullable', 'string', 'max:300'],
+            'meta.contact_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]*$/'],
+            'meta.request_kind' => ['nullable', Rule::in(array_keys(self::HR_REQUEST_KINDS))],
             'items' => ['nullable', 'array', 'max:50'],
             'items.*.item_code' => ['nullable', 'string', 'max:50'],
             'items.*.description' => ['nullable', 'string', 'max:250'],
@@ -259,12 +289,21 @@ class DocumentController extends Controller
             'meta.needed_by' => '"needed by" date',
             'meta.period_from' => 'period start',
             'meta.period_to' => 'period end',
+            'meta.leave_type_id' => 'type of leave',
+            'meta.start_date' => 'first day of leave',
+            'meta.end_date' => 'last day of leave',
+            'meta.relief_user_id' => 'relief officer',
+            'meta.request_kind' => 'kind of request',
             'items.*.quantity' => 'quantity',
             'items.*.unit_price' => 'unit price',
             'items.*.description' => 'description',
         ]);
 
         $type = DocumentType::from($data['type']);
+        if ($type === DocumentType::LeaveApplication && empty($data['subject'])) {
+            $leaveType = LeaveType::find($data['meta']['leave_type_id'] ?? 0);
+            $data['subject'] = 'Application for '.strtolower($leaveType?->name ?? 'leave');
+        }
 
         // Writing on behalf of a principal (e.g. the PA drafting for the EC)
         $author = $doc->exists ? $doc->creator : $user;
@@ -281,7 +320,8 @@ class DocumentController extends Controller
 
         $verifiedBy = null;
         if ($sending) {
-            $this->assertReadyToSend($type, $body, $items, $data, $through, $author);
+            $this->assertReadyToSend($type, $body, $items, $data, $through, $author,
+                (bool) $request->file('attachments') || ($doc->exists && $doc->attachments()->exists()));
 
             if ($request->boolean('sign')) {
                 if (! $author->is($user)) {
@@ -381,22 +421,64 @@ class DocumentController extends Controller
         return $out;
     }
 
+    /** @return array<string,string> */
+    private function leaveProblems(array $meta, User $author, bool $hasAttachments): array
+    {
+        $staff = $author->staffRecord;
+        if (! $staff) {
+            return ['type' => 'Your login is not linked to an HR record, so leave cannot be applied for yet. Please contact HR.'];
+        }
+        $errors = [];
+        foreach (['leave_type_id' => 'Choose the type of leave.', 'start_date' => 'Enter the first day of leave.', 'end_date' => 'Enter the last day of leave.'] as $key => $message) {
+            if (empty($meta[$key])) {
+                $errors['meta.'.$key] = $message;
+            }
+        }
+        if ($errors) {
+            return $errors;
+        }
+        $type = LeaveType::find($meta['leave_type_id']);
+        $errors = app(LeaveService::class)->check($staff, $type, Carbon::parse($meta['start_date']), Carbon::parse($meta['end_date']), 'meta.');
+        if ($type->requires_document && ! $hasAttachments) {
+            $errors['attachments'] = $type->name.' needs a supporting document (e.g. a medical certificate). Attach it before sending.';
+        }
+        if (! empty($meta['relief_user_id']) && (int) $meta['relief_user_id'] === $author->id) {
+            $errors['meta.relief_user_id'] = 'The relief officer must be someone else.';
+        }
+
+        return $errors;
+    }
+
     private function cleanMeta(array $meta, DocumentType $type): array
     {
         $keys = match ($type) {
+            DocumentType::LeaveApplication => ['leave_type_id', 'start_date', 'end_date', 'relief_user_id', 'contact_address', 'contact_phone'],
+            DocumentType::HrRequest => ['request_kind', 'period_from', 'period_to'],
             DocumentType::Voucher => ['payee_name', 'payee_bank', 'payee_account', 'budget_head'],
             DocumentType::StoreRequisition => ['store', 'needed_by'],
             DocumentType::Report => ['period_from', 'period_to'],
             default => [],
         };
 
-        return array_filter(array_intersect_key($meta, array_flip($keys)), fn ($v) => $v !== null && $v !== '');
+        $meta = array_filter(array_intersect_key($meta, array_flip($keys)), fn ($v) => $v !== null && $v !== '');
+        foreach (['leave_type_id', 'relief_user_id'] as $id) {
+            if (isset($meta[$id])) {
+                $meta[$id] = (int) $meta[$id];
+            }
+        }
+
+        return $meta;
     }
 
-    private function assertReadyToSend(DocumentType $type, string $body, array $items, array $data, array $through, User $author): void
+    private function assertReadyToSend(DocumentType $type, string $body, array $items, array $data, array $through, User $author, bool $hasAttachments = false): void
     {
         $errors = [];
-        if (! $type->hasItems() && HtmlBody::plain($body) === '') {
+        if ($type === DocumentType::LeaveApplication) {
+            $errors = $this->leaveProblems($data['meta'] ?? [], $author, $hasAttachments);
+        } elseif ($type === DocumentType::HrRequest && empty($data['meta']['request_kind'])) {
+            $errors['meta.request_kind'] = 'Choose what the request is about.';
+        }
+        if (! $type->hasItems() && $type !== DocumentType::LeaveApplication && HtmlBody::plain($body) === '') {
             $errors['body'] = 'Write the content before sending.';
         }
         if ($type->hasItems() && ! $items) {
@@ -465,7 +547,33 @@ class DocumentController extends Controller
             'earlier' => $principal ? $document->earlierHolders() : collect(),
             'sla' => (int) Setting::get('sla_working_days', 3),
             'attachmentExtensions' => Attachments::extensions(),
+            'leave' => $this->leaveContext($document, $user, $principal),
         ]);
+    }
+
+    /** Leave application details for the page: the applicant's balance, the grant form for HR, the granted record. */
+    private function leaveContext(Document $document, User $user, ?User $principal): ?array
+    {
+        if ($document->type !== DocumentType::LeaveApplication) {
+            return null;
+        }
+        $staff = $document->creator?->staffRecord;
+        $type = LeaveType::find($document->meta['leave_type_id'] ?? 0);
+        $canGrant = $staff && $principal && $principal->is($user) && $document->isOpen()
+            && $user->can(Roles::MANAGE_STAFF) && $staff->user_id !== $user->id;
+
+        return [
+            'staff' => $staff,
+            'type' => $type,
+            'types' => $canGrant ? LeaveType::active()->get()->filter(fn ($t) => $t->allows($staff)) : collect(),
+            'days' => $type && isset($document->meta['start_date'], $document->meta['end_date'])
+                ? LeaveService::days($type, Carbon::parse($document->meta['start_date']), Carbon::parse($document->meta['end_date'])) : null,
+            'balance' => $staff && $type ? $staff->leaveBalance($type, Carbon::parse($document->meta['start_date'] ?? now())->year) : null,
+            'relief' => isset($document->meta['relief_user_id']) ? User::find($document->meta['relief_user_id']) : null,
+            'record' => LeaveRecord::where('document_id', $document->id)->with('type')->latest('id')->first(),
+            'canGrant' => $canGrant,
+            'recommended' => $canGrant && app(LeaveController::class)->hasRecommendation($document),
+        ];
     }
 
     /** Forward, approve, return, request clarification, reject, note, close. */

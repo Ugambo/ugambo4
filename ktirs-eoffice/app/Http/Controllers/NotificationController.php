@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 
 class NotificationController extends Controller
@@ -21,11 +22,20 @@ class NotificationController extends Controller
         $notification = $request->user()->notifications()->findOrFail($id);
         $notification->markAsRead();
 
-        $documentId = $notification->data['document_id'] ?? null;
+        $data = $notification->data;
+        if (! empty($data['document_id'])) {
+            return redirect()->route('documents.show', $data['document_id']);
+        }
+        // HR notices name an internal route (never a raw URL)
+        if (! empty($data['route']) && Route::has($data['route'])) {
+            try {
+                return redirect()->route($data['route'], $data['params'] ?? []);
+            } catch (\Throwable) {
+                // the record it pointed to is gone; fall through
+            }
+        }
 
-        return $documentId
-            ? redirect()->route('documents.show', $documentId)
-            : redirect()->route('inbox.index');
+        return redirect()->route('inbox.index');
     }
 
     public function readAll(Request $request): RedirectResponse

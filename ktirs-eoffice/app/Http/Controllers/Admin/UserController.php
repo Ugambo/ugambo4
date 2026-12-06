@@ -6,11 +6,14 @@ use App\Enums\Rank;
 use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\Directorate;
+use App\Models\StaffRecord;
 use App\Models\User;
+use App\Services\Hr\AccountProvisioner;
 use App\Support\Password;
 use App\Support\Roles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\ValidationException;
@@ -26,10 +29,12 @@ class UserController extends Controller
             'rank' => ['nullable', new Enum(Rank::class)],
             'role' => ['nullable', Rule::in(array_keys(Roles::labels()))],
             'status' => ['nullable', 'in:active,inactive,first_sign_in'],
+            'hr' => ['nullable', 'in:missing'],
         ]);
 
         $users = User::query()
-            ->with(['directorate', 'department', 'roles'])
+            ->with(['directorate', 'department', 'roles', 'staffRecord'])
+            ->when(($filters['hr'] ?? null) === 'missing', fn ($q) => $q->whereDoesntHave('staffRecord'))
             ->when($filters['q'] ?? null, function ($q, $term) {
                 $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")
                     ->orWhere('email', 'like', "%{$term}%")
@@ -51,44 +56,88 @@ class UserController extends Controller
             'users' => $users,
             'filters' => $filters,
             'directorates' => Directorate::ordered()->get(),
+            'missingHr' => User::whereDoesntHave('staffRecord')->count(),
+            'awaitingAccounts' => StaffRecord::inService()->whereNull('user_id')->count(),
         ]);
     }
 
-    public function create(): View
+    /** A login is always made from an HR record (Admin → Staff without accounts, or a record's page). */
+    public function create(Request $request): View|RedirectResponse
     {
-        return view('admin.users.form', $this->formData(new User(['rank' => Rank::Staff, 'is_active' => true, 'email_notifications' => true])));
+        $staff = StaffRecord::inService()->whereNull('user_id')->with('directorate', 'department')->find((int) $request->query('staff'));
+        if (! $staff) {
+            return redirect()->route('admin.accounts.index')
+                ->with('status', 'Choose the staff member first: every login is created from their HR record.');
+        }
+
+        return view('admin.users.form', $this->formData(new User([
+            'staff_id' => $staff->file_number, 'name' => $staff->displayName(), 'email' => $staff->email, 'phone' => $staff->phone,
+            'rank' => $staff->rank, 'designation' => $staff->designation, 'directorate_id' => $staff->directorate_id,
+            'department_id' => $staff->department_id, 'is_active' => true, 'email_notifications' => true,
+        ]), $staff));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AccountProvisioner $provisioner): RedirectResponse
     {
-        $data = $this->validated($request);
-        $password = Password::generate();
+        $staffId = (int) $request->validate(['staff_record_id' => ['required', 'integer']])['staff_record_id'];
+        $staff = StaffRecord::inService()->whereNull('user_id')->find($staffId);
+        if (! $staff) {
+            throw ValidationException::withMessages(['staff_record_id' => 'That staff record already has an account, or is not in service.']);
+        }
+        $data = $this->validatedAccess($request);
 
-        $user = new User($data);
-        $user->password = $password;
-        $user->must_change_password = true;
-        $user->save();
+        [$user, $password] = DB::transaction(function () use ($provisioner, $staff, $data, $request) {
+            [$user, $password] = $provisioner->create($staff, $request->user(), $data['email'] ?? null, $data['email_notifications']);
+            $this->syncAccess($request, $user);
 
-        $this->syncAccess($request, $user);
+            return [$user, $password];
+        });
 
         return redirect()->route('admin.users.show', $user)->with('temporary_password', $password);
     }
 
+    /** Links an older account (made before HR records) to its staff record. HR's details then apply. */
+    public function linkStaff(Request $request, User $user): RedirectResponse
+    {
+        abort_if($user->staffRecord()->exists(), 422, 'This account is already linked to an HR record.');
+        $staffId = (int) $request->validate(['staff_record_id' => ['required', 'integer']])['staff_record_id'];
+        $staff = StaffRecord::whereNull('user_id')->findOrFail($staffId);
+
+        DB::transaction(function () use ($staff, $user, $request) {
+            $staff->user_id = $user->id;
+            $staff->save(); // pushes name, staff ID, rank and posting to the account
+            activity('admin')->causedBy($request->user())->performedOn($user)->event('linked_staff_record')
+                ->withProperties(['file_number' => $staff->file_number])->log('Linked to HR record');
+        });
+
+        return redirect()->route('admin.users.show', $user)->with('status', 'Linked to HR record '.$staff->file_number.'. Name, staff ID, rank and posting now come from HR.');
+    }
+
     public function show(User $user): View
     {
-        $user->load('directorate', 'department', 'roles', 'permissions', 'delegationsGiven.delegate', 'delegationsReceived.principal');
+        $user->load('directorate', 'department', 'roles', 'permissions', 'delegationsGiven.delegate', 'delegationsReceived.principal', 'staffRecord');
 
-        return view('admin.users.show', ['user' => $user]);
+        return view('admin.users.show', [
+            'user' => $user,
+            'unlinkedRecords' => $user->staffRecord ? collect() : StaffRecord::whereNull('user_id')->orderBy('surname')->get(['id', 'file_number', 'surname', 'first_name']),
+        ]);
     }
 
     public function edit(User $user): View
     {
-        return view('admin.users.form', $this->formData($user));
+        $user->load('staffRecord.directorate', 'staffRecord.department');
+
+        return view('admin.users.form', $this->formData($user, $user->staffRecord));
     }
 
     public function update(Request $request, User $user): RedirectResponse
     {
-        $data = $this->validated($request, $user);
+        $staff = $user->staffRecord;
+        // HR keeps name, staff ID, rank, designation, posting and phone for linked accounts
+        $data = $staff ? $this->validatedAccess($request, $user) : $this->validated($request, $user);
+        if ($staff && $request->boolean('is_active') && ! $staff->status->allowsLogin()) {
+            throw ValidationException::withMessages(['is_active' => 'HR has this person as "'.$staff->status->label().'". HR must return them to service first.']);
+        }
 
         if ($user->is($request->user()) && ! in_array(Roles::SUPER_ADMIN, $request->input('roles', []), true)) {
             throw ValidationException::withMessages(['roles' => 'You cannot remove your own Super Admin role.']);
@@ -110,6 +159,9 @@ class UserController extends Controller
             return back()->withErrors(['is_active' => 'You cannot deactivate your own account.']);
         }
 
+        if (! $user->is_active && $user->staffRecord && ! $user->staffRecord->status->allowsLogin()) {
+            return back()->withErrors(['is_active' => 'HR has this person as "'.$user->staffRecord->status->label().'". HR must return them to service first.']);
+        }
         $user->update(['is_active' => ! $user->is_active]);
 
         return back()->with('status', $user->is_active ? 'Account reactivated.' : 'Account deactivated. The user can no longer sign in; their records are kept.');
@@ -128,10 +180,11 @@ class UserController extends Controller
 
     // ------------------------------------------------------------------------
 
-    private function formData(User $user): array
+    private function formData(User $user, ?StaffRecord $staff = null): array
     {
         return [
             'user' => $user,
+            'staff' => $staff,
             'directorates' => Directorate::ordered()->with('departments')->get(),
             'ranks' => Rank::options(),
             'roles' => Roles::labels(),
@@ -168,6 +221,26 @@ class UserController extends Controller
         $data['is_active'] = $request->boolean('is_active');
         $data['email_notifications'] = $request->boolean('email_notifications');
         $data['email'] = strtolower($data['email']);
+        unset($data['roles'], $data['audit_confidential']);
+
+        return $data;
+    }
+
+    /** The fields ICT sets on an account linked to an HR record. */
+    private function validatedAccess(Request $request, ?User $user = null): array
+    {
+        $data = $request->validate([
+            'email' => ['nullable', 'email:rfc', 'max:150', Rule::unique('users', 'email')->ignore($user)],
+            'is_active' => ['boolean'],
+            'email_notifications' => ['boolean'],
+            'roles' => ['array'],
+            'roles.*' => ['string', Rule::in(array_keys(Roles::labels()))],
+            'audit_confidential' => ['boolean'],
+        ], [], ['email' => 'login email']);
+
+        $data['email'] = isset($data['email']) ? strtolower($data['email']) : null;
+        $data['is_active'] = $request->boolean('is_active');
+        $data['email_notifications'] = $request->boolean('email_notifications');
         unset($data['roles'], $data['audit_confidential']);
 
         return $data;

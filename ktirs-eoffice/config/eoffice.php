@@ -36,6 +36,11 @@ return [
     // Verification page: 'public' (limited details, no login) or 'login'
     'verify_mode' => 'public',
 
+    // HR (editable in Admin → Settings)
+    'retirement_age' => 60,
+    'max_service_years' => 35,
+    'senior_grade_level' => 7,
+
     /*
     | Directorate registers: besides the people in a document's trail, these may
     | read (not act on) a directorate's non-confidential activities:

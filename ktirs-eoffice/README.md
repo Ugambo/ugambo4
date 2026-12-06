@@ -15,12 +15,12 @@ files and approvals moving online between directorates.
 | 1 | Foundation: setup, sign-in, ranks/roles, directorates/departments, user admin, layout, dashboard shell, seeders | **Done** |
 | 2 | e-Memo core, extended to all directorate activities (memos, internal letters, reports, payment vouchers, store requisitions): compose, drafts, inbox/sent, movement log, minute, forward, return, approve, cc, confidentiality, urgency, directorate registers, notifications | **Done** |
 | 3 | Signatures and PDFs: signature pad/upload, PIN, signed PDF with letterhead, stamp, QR verification, locking | **Done** |
-| 4 | Staff records and postings: HR registers every staff member, ICT creates the linked login; postings/redeployments with handover of open items | Next |
-| 5 | Registry: incoming correspondence, acknowledgment slip, outgoing dispatch | |
+| 4 | Human Resources: nominal roll, staff records and personnel files, ICT logins linked to HR records, postings/redeployments with handover, leave (apply → Director approves → HR grants), HR requests, HR overview and reports | **Done** |
+| 5 | Registry: incoming correspondence, acknowledgment slip, outgoing dispatch | Next |
 | 6 | File registry: files, attaching documents, legacy uploads, file requests | |
-| 7 | Circulars, HR requests, reports, full audit log with exports | |
+| 7 | Circulars, reports, full audit log with exports | |
 | 8 | Stores: inventory, receipts, issues against approved store requisitions | |
-| 9 | Department modules: Accounts/Finance, ICT, Transport, Legal, Tax Audit and Compliance, Road Taxes, Revenue Administration | |
+| 9 | Department modules: Accounts/Finance, ICT, Transport, Legal, Tax Audit and Compliance, Road Taxes, Revenue Administration, Taxpayer Service (revenue figures imported from Excel/CSV, taxpayers from the TMS; no money is handled here) | |
 | 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
 
 ## Run it locally
@@ -77,8 +77,8 @@ under Admin → Settings (stored privately and used on screens and PDF letterhea
 - **Ranks** (`app/Enums/Rank.php`): EC › ED › Director › HOD › Staff. Only Director and above can approve.
 - **Functional roles** (`app/Support/Roles.php`): Super Admin, HR, Registry, Secretary/PA, Auditor.
   Confidential-document access is a separate permission granted to named users; admins do not have it by default.
-- **Admin**: users (create, edit, deactivate/reactivate, issue a temporary password, roles), CSV bulk import
-  (all-or-nothing, with a per-line error report), directorates (head Director, supervising ED, abbreviation
+- **Admin**: users (edit, deactivate/reactivate, issue a temporary password, roles; since Phase 4 a login is
+  only created from an HR record, see below), directorates (head Director, supervising ED, abbreviation
   used in reference numbers), departments/units, delegations with start/end dates, settings (letterhead
   details, SLA days, reference format, upload limits, idle timeout, logo and stamp), and a basic audit-log viewer.
 - **Audit trail**: sign-ins, sign-outs, failed sign-ins, lockouts, password changes and every admin change
@@ -140,6 +140,61 @@ department of the person it is written for, and carries a reference such as `KTI
   Anyone can upload a PDF to check it is byte-for-byte the signed file. A superseded version says a later one exists.
   QR links use `APP_URL`, so set it to the live address before signing anything in production.
 
+## What Phase 4 contains
+
+**Rule: no login without an HR record.** HR registers every staff member; ICT then creates the login from that
+record. Name, staff ID (= file number), rank, designation and posting are kept on the HR record and copied to the
+login whenever HR saves it, so ICT cannot change them. ICT keeps the email, roles, notifications and active switch.
+
+- **Nominal roll** (Human Resources → Nominal roll): search and filter by status, directorate, department, rank,
+  gender, employment type, grade band and "has a login"; CSV export. HR sees everyone; EC/EDs and holders of the
+  *view staff records* permission see everyone read-only; a Director or Head of Department sees their own unit.
+- **Staff record**: identity and passport photo (re-encoded, stored privately), personal details, employment (type,
+  cadre, grade level/step, e-Office rank, designation, appointment and confirmation dates), pension (PFA, RSA PIN)
+  and salary account. Tabs for next of kin and qualifications; career history (promotions update grade, designation
+  and rank and keep a before/after record; trainings, commendations, queries, etc.); leave; and the **personnel file**
+  (scanned appointment letters, certificates, etc.). Personal details, pension, bank and the personnel file are seen
+  only by HR and the staff member.
+- **Bulk import** of existing staff from CSV (download the template on the import page): all-or-nothing with a
+  per-line error report. Required: file number, surname, first name, gender, rank.
+- **Status changes** (suspended, retired, resigned, dismissed, deceased, transferred out): any status other
+  than *In service* closes the login straight away and ends delegations; returning to service reopens it. If the
+  person holds open items, HR must name who takes them over; each moves with a recorded handover minute.
+- **Logins** (Admin → Staff without accounts): ICT ticks staff and creates their logins in one go (temporary
+  passwords shown once, change forced at first sign-in), or one at a time with roles. Admin → Users shows logins
+  missing an HR record, which can be linked to one.
+- **Postings and redeployments**: HR records the new directorate/department, effective date, letter reference,
+  optional new designation/rank and whether the officer will head the unit. From the effective date (applied at
+  once if today or earlier; otherwise by the nightly job) their dashboard, register and headship follow the new unit.
+  Documents stay with the unit they were written in; the officer keeps access to work they wrote or handled. Their
+  open items pass to the handover officer HR chose, with a minute, and the officer is notified.
+- **Leave**: leave types with entitlements (by grade level where needed), gender rules, working or calendar days and
+  whether a supporting document is required (Human Resources → Leave types). Staff apply under New document → Leave
+  application (or My HR record → Apply for leave), seeing their balance; the application goes to their Director, who
+  approves (signs) and forwards it to HR. HR checks it and presses **Grant leave**: the balance and overlaps are
+  checked again, the leave register is written, the application is signed "Granted and recorded by HR" and filed,
+  and the applicant is notified; the signed PDF is their leave letter, with the resumption date. HR can also record
+  leave directly, cancel leave with a reason, and see the leave register (CSV) and a month calendar. Public holidays
+  in Admin → Settings are skipped when counting working days. Leave cannot cross a year end.
+- **HR requests** (New document → HR request): permission, excuse duty, record correction, letter request, general.
+  Confidential by default and routed like any other document.
+- **My HR record** (every user): own record, leave balances, leave history, postings and applications.
+- **HR overview and reports**: in service, on leave today, retiring within 12 months, staff without a login, postings
+  waiting, and HR items in your inbox; staff strength by directorate, rank, gender and grade band (CSV); retirements
+  due within 3–36 months by age or years of service (CSV). HR is reminded monthly of retirements due within 6 months.
+
+### Upgrading an existing install to Phase 4
+
+```bash
+php artisan migrate
+php artisan db:seed --class=RolesAndPermissionsSeeder   # adds the staff-record permissions
+php artisan db:seed --class=LeaveTypeSeeder             # default leave types; edit them under Human Resources → Leave types
+```
+
+Existing logins without an HR record keep working and are flagged on Admin → Users ("… without an HR record"): HR should
+register them (or import them by CSV) and ICT then links each login to its record. The old Admin user CSV import
+has been replaced by the HR staff import.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -148,7 +203,9 @@ The queue and the daily reminders run from one cron entry (no long-running worke
 * * * * * cd /path/to/ktirs-eoffice && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-Locally, `php artisan schedule:work` does the same.
+Locally, `php artisan schedule:work` does the same. Scheduled jobs: the queue (every minute), overdue reminders
+(daily), `hr:apply-postings` (daily, 00:15: postings that take effect today) and `hr:retirement-reminders`
+(monthly, on the 1st at 08:00).
 
 ## Code map
 
@@ -159,7 +216,7 @@ app/Support/Password.php               password policy + temporary password gene
 app/Models/{User,Directorate,Department,Delegation,Setting}.php
 app/Http/Middleware/                   account-active check, forced password change, security headers
 app/Http/Requests/Auth/LoginRequest.php  email/staff-ID sign-in and lockout
-app/Http/Controllers/Admin/            users, CSV import, directorates, departments, delegations, settings, audit log
+app/Http/Controllers/Admin/            users, staff without accounts, directorates, departments, delegations, settings, audit log
 app/Listeners/LogAuthenticationEvents.php
 config/eoffice.php                     defaults (most editable in Admin → Settings)
 database/seeders/                      roles, placeholder directorates, Super Admin, DEMO users and sample documents
@@ -173,6 +230,11 @@ app/Console/Commands/SendOverdueReminders.php, routes/console.php (schedule)
 app/Services/{DocumentSigner,DocumentPdfService}.php   signing, stored PDF versions, QR codes
 app/Support/{SignatureImage,SigningGuard}.php          signature image cleaning; PIN/password check and lockout
 app/Http/Controllers/{SignatureController,DocumentPdfController,VerifyController}.php
+app/Models/{StaffRecord,Posting,LeaveType,LeaveRecord,...}.php   HR data; StaffRecord::syncToUser() keeps the login in step
+app/Policies/StaffRecordPolicy.php     who may see, see personal details of, and change a staff record
+app/Services/Hr/{PostingService,LeaveService,Handover,AccountProvisioner}.php
+app/Http/Controllers/Hr/               roll, record tabs, import, postings, leave, leave types, overview and reports
+app/Console/Commands/{ApplyPostings,RetirementReminders}.php
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

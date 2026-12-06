@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Kinds of directorate activity that move through the same minute/forward/approve workflow.
- * Incoming/outgoing correspondence (Phase 4) and HR requests (Phase 6) are added later.
+ * Leave applications and HR requests go to HR through the same workflow.
  */
 enum DocumentType: string
 {
@@ -13,6 +13,8 @@ enum DocumentType: string
     case Report = 'report';
     case Voucher = 'voucher';
     case StoreRequisition = 'store_requisition';
+    case LeaveApplication = 'leave';
+    case HrRequest = 'hr_request';
 
     public function label(): string
     {
@@ -22,6 +24,8 @@ enum DocumentType: string
             self::Report => 'Report',
             self::Voucher => 'Payment voucher',
             self::StoreRequisition => 'Store requisition',
+            self::LeaveApplication => 'Leave application',
+            self::HrRequest => 'HR request',
         };
     }
 
@@ -34,6 +38,8 @@ enum DocumentType: string
             self::Report => 'RPT',
             self::Voucher => 'PV',
             self::StoreRequisition => 'SRQ',
+            self::LeaveApplication => 'LV',
+            self::HrRequest => 'HRQ',
         };
     }
 
@@ -49,6 +55,12 @@ enum DocumentType: string
         return $this === self::Voucher;
     }
 
+    /** Personal staff matters handled by HR (the body/reason may be short). */
+    public function isHrMatter(): bool
+    {
+        return in_array($this, [self::LeaveApplication, self::HrRequest], true);
+    }
+
     public function badgeClasses(): string
     {
         return match ($this) {
@@ -57,6 +69,8 @@ enum DocumentType: string
             self::Report => 'bg-violet-100 text-violet-800',
             self::Voucher => 'bg-gold-100 text-gold-800',
             self::StoreRequisition => 'bg-orange-100 text-orange-800',
+            self::LeaveApplication => 'bg-teal-100 text-teal-800',
+            self::HrRequest => 'bg-pink-100 text-pink-800',
         };
     }
 

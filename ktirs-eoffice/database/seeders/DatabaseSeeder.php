@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             RolesAndPermissionsSeeder::class,
             OrganisationSeeder::class,
             AdminSeeder::class,
+            LeaveTypeSeeder::class,
         ]);
 
         if (! app()->isProduction() || filter_var(env('EOFFICE_SEED_DEMO', false), FILTER_VALIDATE_BOOL)) {

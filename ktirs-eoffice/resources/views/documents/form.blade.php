@@ -105,7 +105,14 @@
         <div class="card">
             <div class="card-header"><h2 class="font-semibold">Content</h2></div>
             <div class="card-body space-y-4">
-                <x-form.input name="subject" label="Subject" :value="$document->subject" required maxlength="250" />
+                <div x-show="type === 'leave'" x-cloak class="rounded-md border border-teal-200 bg-teal-50/60 p-3 text-sm text-teal-900">
+                    Address it to your Director (through your Head of Department if you have one). Once they approve, they forward it to HR, who check your balance, grant it and file it. The signed copy is your leave letter.
+                </div>
+                <div x-show="type === 'hr_request'" x-cloak class="rounded-md border border-pink-200 bg-pink-50/60 p-3 text-sm text-pink-900">
+                    Send it to HR (or through your Director if it needs their approval, e.g. permission to be absent).
+                </div>
+                <x-form.input name="subject" label="Subject" :value="$document->subject" maxlength="250" x-bind:required="type !== 'leave'"
+                              x-bind:placeholder="type === 'leave' ? 'Optional: left blank, it reads Application for … leave' : ''" />
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <x-form.select name="urgency" label="Urgency" :options="$urgencies" :value="$document->urgency" />
@@ -136,6 +143,43 @@
                     <x-form.input name="meta[period_to]" label="Period to" type="date" :value="$meta['period_to'] ?? ''" />
                 </div>
 
+                {{-- Leave application --}}
+                <div x-show="type === 'leave'" x-cloak class="rounded-md border border-teal-200 bg-teal-50/40 p-3"
+                     x-data="{ lt: @js((string) ($meta['leave_type_id'] ?? '')), balances: @js($leaveBalances) }">
+                    @if(! $authorHasHrRecord)
+                        <p class="text-sm text-red-700">Your login is not linked to an HR record yet, so you cannot apply for leave. Please contact HR.</p>
+                    @endif
+                    @error('type')<p class="form-error">{{ $message }}</p>@enderror
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <div>
+                            <label for="meta_leave_type_id" class="form-label">Type of leave</label>
+                            <select id="meta_leave_type_id" name="meta[leave_type_id]" class="form-input" x-model="lt">
+                                <option value="">Choose…</option>
+                                @foreach($leaveTypes as $t)<option value="{{ $t->id }}">{{ $t->name }}</option>@endforeach
+                            </select>
+                            <p class="form-help" x-show="lt && balances[lt] !== undefined" x-text="balances[lt] === null ? 'No fixed yearly limit' : balances[lt] + ' day(s) left this year'"></p>
+                            @error('meta.leave_type_id')<p class="form-error">{{ $message }}</p>@enderror
+                        </div>
+                        <x-form.input name="meta[start_date]" label="First day" type="date" :value="$meta['start_date'] ?? ''" />
+                        <x-form.input name="meta[end_date]" label="Last day" type="date" :value="$meta['end_date'] ?? ''" />
+                        <div class="sm:col-span-3">
+                            <label class="form-label">Relief officer (who covers your work)</label>
+                            <x-picker name="meta[relief_user_id]" :options="$allUserOptions" :selected="$meta['relief_user_id'] ?? null" placeholder="Optional" />
+                            @error('meta.relief_user_id')<p class="form-error">{{ $message }}</p>@enderror
+                        </div>
+                        <x-form.input name="meta[contact_address]" label="Address while on leave" :value="$meta['contact_address'] ?? ''" class="sm:col-span-2" />
+                        <x-form.input name="meta[contact_phone]" label="Phone while on leave" :value="$meta['contact_phone'] ?? ''" />
+                    </div>
+                    <p class="form-help mt-2">Working-day leave does not count weekends or public holidays. Sick leave needs a medical certificate attached.</p>
+                </div>
+
+                {{-- HR request --}}
+                <div x-show="type === 'hr_request'" x-cloak class="grid grid-cols-1 gap-4 rounded-md border border-pink-200 bg-pink-50/40 p-3 sm:grid-cols-3">
+                    <x-form.select name="meta[request_kind]" label="What is it about?" :options="$hrRequestKinds" :value="$meta['request_kind'] ?? ''" placeholder="Choose…" class="sm:col-span-3" />
+                    <x-form.input name="meta[period_from]" label="From (if it covers dates)" type="date" :value="$meta['period_from'] ?? ''" />
+                    <x-form.input name="meta[period_to]" label="To" type="date" :value="$meta['period_to'] ?? ''" />
+                </div>
+
                 {{-- Line items --}}
                 <div x-show="hasItems" x-cloak>
                     <div class="flex items-center justify-between">
@@ -164,7 +208,7 @@
                 </div>
 
                 <div>
-                    <label for="body" class="form-label" x-text="hasItems ? 'Details / justification (optional)' : 'Text'"></label>
+                    <label for="body" class="form-label" x-text="hasItems ? 'Details / justification (optional)' : (type === 'leave' ? 'Reason / remarks (optional)' : 'Text')"></label>
                     <input id="body" type="hidden" name="body" value="{{ old('body', $document->body) }}">
                     <trix-editor input="body" class="trix-content form-input min-h-[12rem] bg-white"></trix-editor>
                     @error('body')<p class="form-error">{{ $message }}</p>@enderror

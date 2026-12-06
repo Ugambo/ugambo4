@@ -2,13 +2,48 @@
     $titles = [
         'forward' => 'Minute and forward', 'approve' => 'Approve', 'return' => 'Return to an earlier person',
         'clarify' => 'Request clarification', 'reject' => 'Reject', 'note' => 'Mark as noted / treated', 'close' => 'Close and file',
-    ];
+    ] + (($leave['canGrant'] ?? false) ? ['grant' => 'Grant leave and record it'] : []);
     $earlierOptions = $earlier->mapWithKeys(fn ($u) => [$u->id => $u->name.' — '.($u->designation ?: $u->rank->label())]);
 @endphp
 <div class="card-header">
     <h2 class="font-semibold" x-text="@js($titles)[panel] ?? ''"></h2>
     <button type="button" class="text-gray-500 hover:text-gray-800" @click="panel = null" aria-label="Close"><x-icon name="x" /></button>
 </div>
+
+{{-- Grant leave (HR) --}}
+@if($leave['canGrant'] ?? false)
+    @php $me = auth()->user(); $lm = $document->meta ?? []; @endphp
+    <div x-show="panel === 'grant'" class="card-body space-y-3">
+        @if(! $leave['recommended'])
+            <p class="rounded-md bg-gold-50 p-3 text-sm text-gold-900">This application has not yet been approved by the applicant's Director (or higher). Forward it to them for approval first; HR grants approved leave.</p>
+        @else
+            <form method="POST" action="{{ route('documents.grant-leave', $document) }}" class="space-y-3">
+                @csrf <input type="hidden" name="action" value="grant">
+                <p class="text-sm text-gray-600">Checks {{ $leave['staff']->first_name }}'s balance, writes the leave register, signs the application and files it. The applicant is notified and the signed copy is their leave letter. You may shorten or move the dates.</p>
+                <x-form.select name="leave_type_id" label="Type of leave" :options="$leave['types']->pluck('name', 'id')->all()" :value="$lm['leave_type_id'] ?? null" required />
+                <div class="grid grid-cols-2 gap-3">
+                    <x-form.input name="start_date" label="First day" type="date" :value="$lm['start_date'] ?? ''" required />
+                    <x-form.input name="end_date" label="Last day" type="date" :value="$lm['end_date'] ?? ''" required />
+                </div>
+                <div>
+                    <label class="form-label" for="grant-minute">Minute (optional)</label>
+                    <textarea id="grant-minute" name="minute" rows="2" class="form-input" maxlength="2000" placeholder="Filled in with the leave details if left blank">{{ old('minute') }}</textarea>
+                </div>
+                @if($me->hasSignature())
+                    <div>
+                        <label class="form-label" for="grant-secret">{{ $me->hasSigningPin() ? 'Signing PIN (or your password)' : 'Your password' }}</label>
+                        <input id="grant-secret" name="signing_secret" type="password" class="form-input max-w-xs" autocomplete="off" required @if($me->hasSigningPin()) inputmode="numeric" @endif>
+                        @error('signing_secret')<p class="form-error">{{ $message }}</p>@enderror
+                    </div>
+                    @error('grant')<p class="form-error">{{ $message }}</p>@enderror
+                    <button class="btn bg-teal-600 text-white hover:bg-teal-700">Grant and sign</button>
+                @else
+                    <p class="text-sm text-red-700">Add your signature under <a href="{{ route('profile.edit') }}#signature" class="underline">My profile</a> before granting leave.</p>
+                @endif
+            </form>
+        @endif
+    </div>
+@endif
 
 {{-- Forward --}}
 <form x-show="panel === 'forward'" method="POST" action="{{ route('documents.act', $document) }}" enctype="multipart/form-data" class="card-body space-y-3">

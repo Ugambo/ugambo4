@@ -15,6 +15,6 @@
                 </tbody>
             </table>
         </div>
-        <a href="{{ route('admin.users.import') }}" class="btn-primary">Upload corrected file</a>
+        <a href="{{ route('hr.staff.import') }}" class="btn-primary">Upload corrected file</a>
     </div>
 </x-app-layout>

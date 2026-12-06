@@ -17,7 +17,7 @@
             </div>
             <dl class="card-body grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
                 <div><dt class="text-gray-500">Staff ID</dt><dd class="font-medium">{{ $user->staff_id }}</dd></div>
-                <div><dt class="text-gray-500">Email</dt><dd class="font-medium">{{ $user->email }}</dd></div>
+                <div><dt class="text-gray-500">Login email</dt><dd class="font-medium">{{ $user->email ?: '— (signs in with staff ID)' }}</dd></div>
                 <div><dt class="text-gray-500">Phone</dt><dd class="font-medium">{{ $user->phone ?: '—' }}</dd></div>
                 <div><dt class="text-gray-500">Rank</dt><dd class="font-medium">{{ $user->rank->label() }}</dd></div>
                 <div><dt class="text-gray-500">Designation</dt><dd class="font-medium">{{ $user->designation ?: '—' }}</dd></div>
@@ -27,6 +27,35 @@
                 <div><dt class="text-gray-500">Last sign-in</dt><dd class="font-medium">{{ $user->last_login_at?->format('j M Y, H:i') ?? 'Never' }}{{ $user->last_login_ip ? ' from '.$user->last_login_ip : '' }}</dd></div>
                 <div><dt class="text-gray-500">Password</dt><dd class="font-medium">{{ $user->must_change_password ? 'Temporary (must be changed at next sign-in)' : 'Set by user'.($user->password_changed_at ? ' on '.$user->password_changed_at->format('j M Y') : '') }}</dd></div>
             </dl>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h2 class="font-semibold">HR record</h2></div>
+            <div class="card-body text-sm">
+                @if($user->staffRecord)
+                    <p>Linked to <a href="{{ route('hr.staff.show', $user->staffRecord) }}" class="font-medium text-brand-700 hover:underline">{{ $user->staffRecord->formalName() }} ({{ $user->staffRecord->file_number }})</a>
+                        · HR status: <strong>{{ $user->staffRecord->status->label() }}</strong>.</p>
+                    <p class="mt-1 text-xs text-gray-500">Name, staff ID, rank, designation, posting and phone come from HR. ICT sets the login email, roles and permissions.</p>
+                @else
+                    <p class="text-gold-800">Not linked to an HR record.</p>
+                    @if($unlinkedRecords->isNotEmpty())
+                        <form method="POST" action="{{ route('admin.users.link-staff', $user) }}" class="mt-3 flex flex-wrap items-end gap-2"
+                              onsubmit="return confirm('Link this account to the chosen HR record? The account will take its name, staff ID, rank and posting from HR.')">
+                            @csrf
+                            <div>
+                                <label for="staff_record_id" class="form-label">HR record (without a login)</label>
+                                <select id="staff_record_id" name="staff_record_id" class="form-input" required>
+                                    <option value="">Choose…</option>
+                                    @foreach($unlinkedRecords as $r)<option value="{{ $r->id }}">{{ $r->file_number }} — {{ mb_strtoupper($r->surname) }}, {{ $r->first_name }}</option>@endforeach
+                                </select>
+                            </div>
+                            <button class="btn-secondary">Link</button>
+                        </form>
+                    @else
+                        <p class="mt-1 text-xs text-gray-500">Ask HR to register this person first.</p>
+                    @endif
+                @endif
+            </div>
         </div>
 
         <div class="card">

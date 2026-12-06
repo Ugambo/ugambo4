@@ -37,6 +37,12 @@ final class Roles
 
     public const HANDLE_HR = 'handle hr requests';
 
+    /** Register and maintain staff records, postings, status, leave. */
+    public const MANAGE_STAFF = 'manage staff records';
+
+    /** Read the full nominal roll (without editing). */
+    public const VIEW_STAFF = 'view staff records';
+
     public static function labels(): array
     {
         return [
@@ -64,12 +70,12 @@ final class Roles
                 self::MANAGE_DELEGATIONS,
                 self::VIEW_AUDIT_LOG,
             ],
-            self::HR => [self::HANDLE_HR],
+            self::HR => [self::HANDLE_HR, self::MANAGE_STAFF, self::VIEW_STAFF],
             self::REGISTRY => [self::MANAGE_REGISTRY],
             self::SECRETARY => [],
             // Explicit audit rights over non-confidential documents. Confidential
             // access is a separate permission granted directly to a named user.
-            self::AUDITOR => [self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG],
+            self::AUDITOR => [self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG, self::VIEW_STAFF],
         ];
     }
 

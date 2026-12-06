@@ -169,6 +169,43 @@ class DocumentWorkflow
         });
     }
 
+    /**
+     * Moves an open item to another officer when its holder is posted out or
+     * leaves the service. Recorded on the holder's authority, by the HR officer
+     * (or Director) who arranged the handover.
+     */
+    public function handOver(Document $doc, User $from, User $by, User $to, string $minute): DocumentMovement
+    {
+        $this->assertHolder($doc, $from);
+
+        return DB::transaction(fn () => $this->move($doc, MovementAction::HandedOver, $from, $by, $to, $minute));
+    }
+
+    /**
+     * HR grants a leave application: records the grant on the trail, signs it
+     * (a new signed PDF with the leave details) and files it. The leave record
+     * itself is written by the caller first, so it appears on the signed copy.
+     */
+    public function grantLeave(Document $doc, User $hr, ?string $minute, string $verifiedBy): DocumentMovement
+    {
+        $this->assertHolder($doc, $hr);
+
+        return DB::transaction(function () use ($doc, $hr, $minute, $verifiedBy) {
+            $movement = $this->record($doc, MovementAction::LeaveGranted, $hr, $hr, $doc->creator, $minute);
+            $doc->status = DocumentStatus::Approved;
+            $doc->approved_at ??= now();
+            $doc->current_holder_id = null;
+            $doc->held_since = null;
+            $doc->closed_at = now();
+            $doc->save();
+
+            $this->signer->sign($doc, $hr, 'hr', false, $movement, $verifiedBy);
+            $this->notify($doc, $doc->creator, MovementAction::LeaveGranted, $hr, $hr, $minute, exclude: [$hr->id]);
+
+            return $movement;
+        });
+    }
+
     /** A comment from someone copied or earlier in the trail. Does not move the document. */
     public function comment(Document $doc, User $user, string $minute): DocumentMovement
     {

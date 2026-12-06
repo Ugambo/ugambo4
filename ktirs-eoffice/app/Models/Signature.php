@@ -38,6 +38,7 @@ class Signature extends Model
         return match (true) {
             $this->is_final => 'Final approval',
             $this->kind === 'author' => 'Signed by the author',
+            $this->kind === 'hr' => 'Granted and recorded by HR',
             default => 'Approved',
         };
     }

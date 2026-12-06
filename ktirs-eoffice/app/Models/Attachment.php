@@ -13,7 +13,7 @@ class Attachment extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['disk', 'path', 'original_name', 'mime', 'size', 'sha256', 'uploaded_by'];
+    protected $fillable = ['disk', 'path', 'original_name', 'mime', 'size', 'sha256', 'uploaded_by', 'category'];
 
     protected $hidden = ['path', 'disk'];
 
@@ -25,6 +25,24 @@ class Attachment extends Model
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    /** Personnel-file categories for documents kept on a staff record. */
+    public const STAFF_CATEGORIES = [
+        'appointment' => 'Appointment letter',
+        'confirmation' => 'Confirmation of appointment',
+        'promotion' => 'Promotion letter',
+        'certificate' => 'Certificate / credential',
+        'birth' => 'Birth certificate / age declaration',
+        'posting' => 'Posting / redeployment letter',
+        'query' => 'Query / disciplinary',
+        'medical' => 'Medical',
+        'other' => 'Other',
+    ];
+
+    public function categoryLabel(): string
+    {
+        return self::STAFF_CATEGORIES[$this->category] ?? 'Document';
     }
 
     /** The document this file belongs to, whether attached to it or to one of its minutes. */
