@@ -40,7 +40,7 @@ class DispatchController extends Controller
             'to' => ['nullable', 'date'],
         ]);
 
-        $query = Dispatch::query()->filter($filters)->with('directorate', 'requester', 'dispatcher', 'document')
+        $query = Dispatch::query()->inRegisterOf($request->user())->filter($filters)->with('directorate', 'requester', 'dispatcher', 'document')
             ->withCount(['attachments as proof_count' => fn ($q) => $q->where('category', 'proof')])
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 ELSE 1 END")->orderByDesc('created_at')->orderByDesc('id');
 
@@ -69,7 +69,7 @@ class DispatchController extends Controller
             'directorates' => Directorate::ordered()->get(['id', 'name', 'abbreviation']),
             'statuses' => DispatchStatus::options(),
             'methods' => DeliveryMethod::options(),
-            'counts' => Dispatch::selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
+            'counts' => Dispatch::inRegisterOf($request->user())->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
             'canRecord' => $request->user()->can('create', Dispatch::class),
         ]);
     }
@@ -136,7 +136,7 @@ class DispatchController extends Controller
         $dispatch = $this->registry->requestDispatch($document, $principal, $user, $data['minute'] ?? null);
 
         return redirect()->route('documents.show', $document)
-            ->with('status', 'Sent to Registry for dispatch ('.$dispatch->dispatch_number.'). You will be told when it goes out.');
+            ->with('status', 'Sent for dispatch ('.$dispatch->dispatch_number.'). Registry and your office P.A. have it; you will be told when it goes out.');
     }
 
     public function markDispatched(Request $request, Dispatch $dispatch): RedirectResponse

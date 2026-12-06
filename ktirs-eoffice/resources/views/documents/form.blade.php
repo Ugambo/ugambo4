@@ -19,6 +19,8 @@
           class="mx-auto max-w-4xl space-y-5"
           x-data="{
               type: @js($type),
+              conf: @js((bool) old('is_confidential', $document->is_confidential)),
+              get fileNeeded() { return @js($requireFile) && !this.conf && !['leave', 'hr_request'].includes(this.type) },
               items: @js(array_values($items)),
               names: @js($nameMap),
               route: [],
@@ -36,7 +38,7 @@
                   })
               },
           }"
-          x-init="refreshRoute()">
+          x-init="refreshRoute()" @change="if ($event.target.name === 'is_confidential') conf = $event.target.checked">
         @csrf
         @if($editing) @method('PUT') @endif
 
@@ -124,6 +126,15 @@
                         <x-form.checkbox name="is_confidential" label="Confidential" :checked="$document->is_confidential"
                                          help="Only people it passes through (and the EC) can open it. Secretaries/PAs cannot act on it for their principal." />
                     </div>
+                </div>
+
+                <div>
+                    <label class="form-label">File <span x-show="fileNeeded" class="text-red-600">*</span><span x-show="!fileNeeded" class="font-normal text-gray-500">(optional)</span></label>
+                    <x-file-picker name="file_id" :selected="old('file_id') ? \App\Models\OfficeFile::find(old('file_id')) : $document->file" confidential-when="conf" />
+                    <p class="form-help" x-show="['leave', 'hr_request'].includes(type)">Leave and HR requests go into your personal file automatically.</p>
+                    <p class="form-help" x-show="conf">A confidential document can only go into a confidential file.</p>
+                    <p class="form-help" x-show="!conf && !['leave', 'hr_request'].includes(type)">The file it is kept in. Its number is printed on the document and the document goes into the file as soon as it is sent.</p>
+                    @error('file_id')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
 
                 {{-- Voucher details --}}

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Notifications\OfficeNotice;
 use App\Services\DocumentWorkflow;
 use App\Support\Attachments;
+use App\Support\Office;
 use App\Support\ReferenceNumber;
 use App\Support\Roles;
 use App\Support\ScanBundler;
@@ -65,6 +66,8 @@ class RegistryService
                 ], fn ($v) => $v !== null && $v !== '') ?: null,
             ]);
             $doc->created_by = $registrar->id;
+            // The office (EC's or an ED's) whose P.A. looks after the letter
+            $doc->office_id = Office::principalFor($to)?->id;
             // The letter belongs to the register of the unit it is addressed to
             $doc->directorate_id = $to->directorate_id;
             $doc->department_id = $to->department_id;
@@ -106,6 +109,10 @@ class RegistryService
                 'notes' => $minute,
             ]);
             $dispatch->document_id = $doc->id;
+            // Dispatched by the office of whoever signed it (a Director's letters go through their ED's office)
+            $office = Office::principalFor($doc->finalApprover ?? $principal);
+            $dispatch->office_id = $office?->id;
+            $doc->forceFill(['office_id' => $office?->id])->saveQuietly();
             $dispatch->dispatch_number = ReferenceNumber::dispatch();
             $dispatch->requested_by = $principal->id;
             $dispatch->created_by = $actor->id;
@@ -116,7 +123,8 @@ class RegistryService
                 Attachments::storeBytes(Storage::disk('local')->get($pdf->path), $doc->reference.' (signed).pdf', 'application/pdf', $dispatch, $actor, 'signed_copy');
             }
 
-            $registry = User::active()->permission(Roles::MANAGE_REGISTRY)->get()->reject(fn ($u) => $u->is($actor));
+            $registry = User::active()->permission(Roles::MANAGE_REGISTRY)->get()->merge(Office::pas($office))
+                ->unique('id')->reject(fn ($u) => $u->is($actor));
             Notification::send($registry, new OfficeNotice(
                 'Letter waiting for dispatch',
                 $doc->reference.' to '.$dispatch->addresseeLine(),
@@ -137,6 +145,7 @@ class RegistryService
     {
         return DB::transaction(function () use ($data, $signedCopies, $by) {
             $dispatch = new Dispatch($data);
+            $dispatch->office_id = $by->isPa() ? $by->pa_to_id : Office::principalForDirectorate($data['directorate_id'] ?? null)?->id;
             $dispatch->dispatch_number = ReferenceNumber::dispatch();
             $dispatch->requested_by = $by->id;
             $dispatch->created_by = $by->id;

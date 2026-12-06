@@ -32,6 +32,7 @@
 
 <table class="head">
     <tr><td class="k">Ref.</td><td><strong>{{ $document->reference }}</strong></td></tr>
+    @if($document->file)<tr><td class="k">File</td><td>{{ $document->file->file_number }}</td></tr>@endif
     @if($document->type === DocumentType::Incoming)
     <tr><td class="k">Received</td><td>{{ $document->received_at?->format('j F Y, H:i') }}@if($document->received_via) · {{ $document->received_via->label() }}@endif</td></tr>
     <tr><td class="k">From</td><td><strong>{{ $document->external_party }}</strong>@if(! empty($meta['sender_name'])), {{ $meta['sender_name'] }}@endif</td></tr>

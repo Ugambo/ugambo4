@@ -42,7 +42,10 @@ class SeederTest extends TestCase
         $this->assertSame(1, User::role(Roles::HR)->count());
         $this->assertSame(1, User::role(Roles::REGISTRY)->count());
         $this->assertSame(1, User::role(Roles::SECRETARY)->count());
-        $this->assertSame(8, User::where('staff_id', 'like', 'DEMO-%')->where('rank', 'staff')->whereDoesntHave('roles')->count());
+        $this->assertSame(10, User::where('staff_id', 'like', 'DEMO-%')->where('rank', 'staff')->whereDoesntHave('roles')->count());
+        // A P.A. for the EC and for each ED
+        $this->assertSame(3, User::whereNotNull('pa_to_id')->count());
+        $this->assertSame(1, User::where('pa_to_id', User::ofRank(Rank::ExecutiveChairman)->value('id'))->count());
 
         $admin = User::role(Roles::SUPER_ADMIN)->sole();
         $this->assertTrue($admin->must_change_password);
@@ -71,6 +74,9 @@ class SeederTest extends TestCase
         $this->assertSame(1, OfficeFile::overdue()->count());
         $this->assertSame(1, OfficeFile::where('category', 'personal')->whereNotNull('staff_record_id')->count());
         $this->assertSame(5, Document::whereNotNull('file_id')->count());
+        $this->assertSame(0, Document::whereIn('type', ['incoming', 'outgoing'])->where('status', '!=', 'draft')->whereNull('office_id')->count(), 'Every letter belongs to an office');
+        $this->assertSame(0, Dispatch::whereNull('office_id')->count());
+        $this->assertSame(4, OfficeFile::whereHas('custodian', fn ($q) => $q->whereNotNull('pa_to_id'))->count());
         $this->assertSame(1, FileRequest::where('status', 'pending')->count());
     }
 

@@ -18,7 +18,8 @@ use App\Support\Roles;
  * delegates of a person in the trail. Non-confidential documents can also be
  * read by holders of the "audit documents" permission and, for directorate
  * registers, by the head of the originating directorate/department and its
- * supervising ED; non-confidential incoming and outgoing letters also by Registry.
+ * supervising ED; non-confidential incoming and outgoing letters also by Registry
+ * and by the P.A.s of the office the letter belongs to.
  * Confidential documents: only the trail, the EC, and users
  * explicitly given "audit confidential documents" (admins are NOT included).
  * Anyone who may read a file may also read the documents filed in it.
@@ -47,6 +48,10 @@ class DocumentPolicy
         }
         // Registry keeps the records of letters to and from outside bodies
         if ($document->type->isExternal() && $user->isRegistry()) {
+            return true;
+        }
+        // ...and each office's P.A.s keep that office's letters
+        if ($document->type->isExternal() && $user->isPa() && $document->office_id === $user->pa_to_id) {
             return true;
         }
         if ($document->ccUsers()->whereKey($user->id)->exists()) {

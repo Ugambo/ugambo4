@@ -84,14 +84,18 @@ class DemoSeeder extends Seeder
         $dirA = $dirs['DIRA'];
         $make('DEMO-0030', 'Halima Abdulkadir', Rank::Staff, 'HR Officer', $dirA, $dirA->departments()->first(), [Roles::HR]);
         $make('DEMO-0031', 'Nasiru Umar', Rank::Staff, 'Registry Officer', $dirA, $dirA->departments()->first(), [Roles::REGISTRY]);
-        $secretary = $make('DEMO-0032', 'Binta Salisu', Rank::Staff, 'Secretary to the Executive Chairman', null, null, [Roles::SECRETARY]);
+        $secretary = $make('DEMO-0032', 'Binta Salisu', Rank::Staff, 'P.A. to the Executive Chairman', null, null, [Roles::SECRETARY]);
+        // Each office has a P.A. for its letters, dispatches and files
+        $secretary->update(['pa_to_id' => $ec->id]);
+        $make('DEMO-0033', 'Hadiza Lawal', Rank::Staff, 'P.A. to the Executive Director (Operations)')->update(['pa_to_id' => $ed1->id]);
+        $make('DEMO-0034', 'Safiya Abdullahi', Rank::Staff, 'P.A. to the Executive Director (Corporate Services)')->update(['pa_to_id' => $ed2->id]);
 
         Delegation::create([
             'principal_id' => $ec->id,
             'delegate_id' => $secretary->id,
             'starts_on' => now()->toDateString(),
             'ends_on' => null,
-            'reason' => 'Secretary to the Executive Chairman (standing delegation)',
+            'reason' => 'P.A. to the Executive Chairman (standing delegation)',
             'is_active' => true,
         ]);
 
@@ -106,7 +110,8 @@ class DemoSeeder extends Seeder
         $this->command?->warn('  DEMO USERS (sample data, shown once)');
         $this->command?->line('  Sign in with a staff ID, e.g. DEMO-0001 (EC), DEMO-0010 (Director, Directorate A), DEMO-0011 (staff)');
         $this->command?->line("  Shared demo password: {$password}");
-        $this->command?->line('  HR officer: DEMO-0030. Deactivate all DEMO- users and retire their HR records before go-live.');
+        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Operations), DEMO-0034 (ED Corporate).');
+        $this->command?->line('  Deactivate all DEMO- users and retire their HR records before go-live.');
         $this->command?->newLine();
     }
 }

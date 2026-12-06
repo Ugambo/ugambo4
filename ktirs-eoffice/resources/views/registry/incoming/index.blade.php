@@ -1,17 +1,17 @@
 <x-app-layout title="Incoming letters">
     <x-slot name="header">Incoming letters register</x-slot>
 
-    <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        @foreach([['Logged today', $stats['today'], 'border-brand-600'], ['This month', $stats['month'], 'border-sky-500'], ['Still moving', $stats['open'], 'border-gold-500'], ['Overdue with an officer', $stats['overdue'], 'border-red-500']] as [$label, $value, $border])
+    <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        @foreach([['Logged today', $stats['today'], 'border-brand-600', null], ['This month', $stats['month'], 'border-sky-500', null], ['Still moving', $stats['open'], 'border-gold-500', 'open'], ['Overdue with an officer', $stats['overdue'], 'border-red-500', 'overdue'], ['Not yet filed', $stats['unfiled'], 'border-purple-500', 'unfiled']] as [$label, $value, $border, $state])
             <div class="card border-l-4 {{ $border }} p-4">
-                <p class="text-2xl font-bold text-gray-900">{{ number_format($value) }}</p>
+                <p class="text-2xl font-bold text-gray-900">@if($state)<a href="{{ route('incoming.index', ['state' => $state]) }}" class="hover:underline">{{ number_format($value) }}</a>@else{{ number_format($value) }}@endif</p>
                 <p class="text-sm text-gray-600">{{ $label }}</p>
             </div>
         @endforeach
     </div>
 
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-gray-600">Each letter is scanned once at Registry, then moves only in the e-Office. {{ number_format($letters->total()) }} {{ Str::plural('letter', $letters->total()) }} match.</p>
+        <p class="text-sm text-gray-600">@if($officeName)<span class="font-medium text-gray-800">{{ $officeName }}.</span> @endif Each letter is scanned once when it arrives, then moves only in the e-Office. {{ number_format($letters->total()) }} {{ Str::plural('letter', $letters->total()) }} match.</p>
         <div class="flex gap-2">
             <a href="{{ request()->fullUrlWithQuery(['export' => 'csv']) }}" class="btn-secondary">Export CSV</a>
             @if($canLog)<a href="{{ route('incoming.create') }}" class="btn-primary"><x-icon name="plus" class="h-4 w-4" /> Log a letter</a>@endif
@@ -27,7 +27,7 @@
             <label for="state" class="form-label">Status</label>
             <select id="state" name="state" class="form-input">
                 <option value="">All</option>
-                @foreach(['open' => 'Still moving', 'overdue' => 'Overdue', 'closed' => 'Closed / filed'] as $v => $l)<option value="{{ $v }}" @selected(($filters['state'] ?? '') === $v)>{{ $l }}</option>@endforeach
+                @foreach(['open' => 'Still moving', 'overdue' => 'Overdue', 'unfiled' => 'Not yet filed', 'closed' => 'Closed'] as $v => $l)<option value="{{ $v }}" @selected(($filters['state'] ?? '') === $v)>{{ $l }}</option>@endforeach
             </select>
         </div>
         <div>

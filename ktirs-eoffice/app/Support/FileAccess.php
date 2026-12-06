@@ -16,7 +16,8 @@ use Illuminate\Database\Eloquent\Builder;
  * Always: the custodian, whoever holds the file now, the Executive Chairman, and
  * the Director and supervising ED of the owning directorate. Open files: all
  * staff. Restricted: staff of the owning directorate (EDs for files of the
- * Chairman's office), file managers (Registry) and document auditors.
+ * Chairman's office), the P.A.s of the office the directorate belongs to, file
+ * managers (Registry) and document auditors.
  * Confidential: also holders of "audit confidential documents"; staff personal
  * files also HR. Confidential files are not listed to anyone else.
  */
@@ -37,7 +38,8 @@ final class FileAccess
         return match ($file->classification) {
             FileClassification::Open => true,
             FileClassification::Restricted => $user->isFileManager() || $user->can(Roles::AUDIT_DOCUMENTS) || $user->can(Roles::AUDIT_CONFIDENTIAL)
-                || ($file->directorate_id ? $user->directorate_id === $file->directorate_id : $user->isExecutive()),
+                || ($file->directorate_id ? $user->directorate_id === $file->directorate_id : $user->isExecutive())
+                || $user->paCovers($file->directorate_id),
             FileClassification::Confidential => $user->can(Roles::AUDIT_CONFIDENTIAL),
         };
     }
@@ -90,6 +92,14 @@ final class FileAccess
         }
         if ($user->isExecutive()) {
             $w->orWhere(fn (Builder $r) => $r->where('classification', FileClassification::Restricted->value)->whereNull('directorate_id'));
+        }
+        // A P.A. keeps the restricted files of their office
+        $office = $user->paOffice();
+        if ($office['ec']) {
+            $w->orWhere(fn (Builder $r) => $r->where('classification', FileClassification::Restricted->value)->whereNull('directorate_id'));
+        }
+        if ($office['directorates']) {
+            $w->orWhere(fn (Builder $r) => $r->where('classification', FileClassification::Restricted->value)->whereIn('directorate_id', $office['directorates']));
         }
     }
 

@@ -39,6 +39,9 @@ class Setting extends Model
                 'Placeholders: {DIR} directorate abbreviation, {TYPE} MEMO/IN/OUT/HR, {YEAR}, {SEQ} running number. {SEQ} is required.'],
             'file_number_format' => ['File number format', 'text', ['required', 'string', 'max:80', 'regex:/\{SEQ\}/'], 'Workflow',
                 'For new files. Placeholders: {DIR} directorate (EC for the Chairman\'s office), {CAT} PF/POL/SF/TF/ADM/LEG/PRJ/GEN, {SEQ} running number. Existing paper files keep their own numbers.'],
+            'require_file' => ['Every document goes into a file', 'select', ['required', 'in:0,1'], 'Workflow',
+                'Required: a memo, letter, report, voucher or requisition cannot be sent without choosing its file, and nothing is closed until it is filed. Switch to optional only while files are being set up.',
+                ['1' => 'Required', '0' => 'Optional']],
             'reference_seq_padding' => ['Running number digits', 'int', ['required', 'integer', 'min:2', 'max:8'], 'Workflow'],
             'public_holidays' => ['Public holidays (not counted as working days)', 'textarea', ['nullable', 'string', 'max:2000', 'regex:/^[\d\-\s,]*$/'], 'Workflow',
                 'Dates as YYYY-MM-DD, separated by commas or new lines, e.g. 2027-01-01, 2027-05-27.'],
@@ -78,6 +81,12 @@ class Setting extends Model
         }
 
         return config('eoffice.'.$key, $default);
+    }
+
+    /** Whether every document must be in a file (see require_file). */
+    public static function requireFile(): bool
+    {
+        return (bool) (int) static::get('require_file', '1');
     }
 
     public static function put(string $key, mixed $value): void

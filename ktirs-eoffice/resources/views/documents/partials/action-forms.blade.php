@@ -157,9 +157,11 @@
         <p class="text-sm text-gray-600">{{ $help }}</p>
         <textarea name="minute" rows="2" class="form-input" maxlength="5000" placeholder="Minute (optional)"></textarea>
         @if($act === 'close' && ! $document->file_id)
+            @php($fileRequired = \App\Models\Setting::requireFile())
             <div>
-                <label class="form-label">Put it in a file (optional)</label>
-                <x-file-picker name="file_id" :confidential="$document->is_confidential" />
+                <label class="form-label">Put it in a file @if($fileRequired)<span class="text-red-600">*</span>@else(optional)@endif</label>
+                <x-file-picker name="file_id" :confidential="$document->is_confidential" :required="$fileRequired" />
+                @if($fileRequired)<p class="form-help">Nothing is closed until it is in a file.</p>@endif
                 @error('file_id')<p class="form-error">{{ $message }}</p>@enderror
             </div>
         @endif

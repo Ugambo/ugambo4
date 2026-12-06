@@ -80,6 +80,13 @@ class Dispatch extends Model
         return collect([$this->addressee_name, $this->addressee_organisation])->filter()->join(', ') ?: '—';
     }
 
+    /** What a person sees in the dispatch register: all of it, or (a P.A.) their own office's. */
+    public function scopeInRegisterOf(Builder $query, User $user): Builder
+    {
+        return $query->when($user->seesOnlyOwnOffice(), fn ($q) => $q->where(fn ($w) => $w->where('office_id', $user->pa_to_id)
+            ->orWhere('created_by', $user->id)->orWhere('requested_by', $user->id)));
+    }
+
     public function scopeFilter(Builder $query, array $f): Builder
     {
         return $query

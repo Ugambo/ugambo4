@@ -2,6 +2,7 @@
 
 namespace App\Services\Files;
 
+use App\Enums\FileCategory;
 use App\Enums\FileClassification;
 use App\Enums\FileMovementAction;
 use App\Enums\FileRequestStatus;
@@ -59,7 +60,8 @@ class FileService
         if ($file->isClosed()) {
             throw ValidationException::withMessages(['file_id' => "{$file->file_number} is closed. Ask Registry to reopen it, or choose another file."]);
         }
-        $old = $doc->file;
+        // Where it is filed now (a draft only names the file it is meant for)
+        $old = FileItem::where('document_id', $doc->id)->latest('id')->first()?->file;
         if ($old && $old->is($file)) {
             throw ValidationException::withMessages(['file_id' => "It is already in {$file->file_number}."]);
         }
@@ -88,6 +90,39 @@ class FileService
 
             return $item;
         });
+    }
+
+    /**
+     * Files a sent document in the file chosen when it was written. Nothing
+     * happens if it is already in that file.
+     */
+    public function fileOnSend(Document $doc, User $by): ?FileItem
+    {
+        $file = $doc->file_id ? OfficeFile::find($doc->file_id) : null;
+        if (! $file || FileItem::where('document_id', $doc->id)->where('file_id', $file->id)->exists()) {
+            return null;
+        }
+
+        return $this->fileDocument($doc, $file, $by);
+    }
+
+    /**
+     * Leave and HR requests go into the applicant's personal file, if it is
+     * open in the registry. Returns null if there is none to use.
+     */
+    public function fileInPersonalFile(Document $doc, User $by): ?FileItem
+    {
+        if (FileItem::where('document_id', $doc->id)->exists()) {
+            return null;
+        }
+        $staffId = $doc->creator?->staffRecord?->id;
+        $file = $staffId ? OfficeFile::where('staff_record_id', $staffId)->where('category', FileCategory::Personal->value)
+            ->where('status', OfficeFile::OPEN)->orderBy('id')->first() : null;
+        if (! $file || ($doc->is_confidential && $file->classification !== FileClassification::Confidential)) {
+            return null;
+        }
+
+        return $this->fileDocument($doc, $file, $by, 'Filed automatically in the personal file.');
     }
 
     /**

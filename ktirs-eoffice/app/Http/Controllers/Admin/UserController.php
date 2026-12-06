@@ -189,6 +189,8 @@ class UserController extends Controller
             'ranks' => Rank::options(),
             'roles' => Roles::labels(),
             'userRoles' => $user->exists ? $user->getRoleNames()->all() : [],
+            'principals' => User::active()->whereIn('rank', [Rank::ExecutiveChairman->value, Rank::ExecutiveDirector->value])
+                ->whereKeyNot($user->id ?? 0)->orderBy('rank')->orderBy('name')->get(),
             'canAuditConfidential' => $user->exists && $user->hasDirectPermission(Roles::AUDIT_CONFIDENTIAL),
         ];
     }
@@ -248,6 +250,16 @@ class UserController extends Controller
 
     private function syncAccess(Request $request, User $user): void
     {
+        $paTo = $request->validate([
+            'pa_to_id' => ['nullable', 'integer', Rule::notIn([$user->id]), Rule::exists('users', 'id')
+                ->whereIn('rank', [Rank::ExecutiveChairman->value, Rank::ExecutiveDirector->value])->where('is_active', true)],
+        ], ['pa_to_id.exists' => 'A P.A. serves the Executive Chairman or an Executive Director.'])['pa_to_id'] ?? null;
+        if ((int) $paTo !== (int) $user->pa_to_id) {
+            $user->forceFill(['pa_to_id' => $paTo])->save();
+            activity('admin')->causedBy($request->user())->performedOn($user)->event('pa_changed')
+                ->withProperties(['pa_to' => $paTo ? User::find($paTo)?->name : null])->log($paTo ? 'Made P.A.' : 'No longer a P.A.');
+        }
+
         $before = [$user->getRoleNames()->sort()->values()->all(), $user->hasDirectPermission(Roles::AUDIT_CONFIDENTIAL)];
 
         $user->syncRoles($request->input('roles', []));

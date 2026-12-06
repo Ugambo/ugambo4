@@ -268,6 +268,47 @@ php artisan migrate
 php artisan db:seed --class=RolesAndPermissionsSeeder   # adds the "manage files" permission to the Registry role
 ```
 
+## P.A. offices and the filing rule (added after Phase 6)
+
+**Offices and their P.A.s.** The Executive Chairman and each Executive Director have an office with one or more P.A.s.
+An ED's office covers the directorates that ED supervises. The EC's office covers the Chairman's own business and any
+directorate with no ED. Directors have no P.A.
+
+- **Setting it up:** in *Admin → Users*, open the P.A.'s login and choose **P.A. to** (the EC or an ED). If the P.A.
+  should also act on the principal's inbox, add a delegation as before.
+- **Letters belong to an office.** A logged letter belongs to the office of the person it is addressed to. An outgoing
+  letter belongs to the office of whoever signed it, so a Director's letters go through their ED's office.
+- **Central Registry still runs the front desk** and sees every letter. By default it sends the Chairman's letters to
+  the EC's P.A. Each P.A. logs letters for their own office, sees that office's part of the incoming and dispatch
+  registers, gets told when a signed letter is waiting for dispatch, and records the dispatch.
+- **Files:** a P.A. opens files for their office's directorates, keeps them as custodian, and can read, edit, issue
+  and receive the office's open and restricted files. Confidential files stay with their custodian.
+
+**Every document goes into a file.**
+
+- A memo, internal letter, report, payment voucher, store requisition or outgoing letter cannot be sent until its
+  file is chosen on the form. It goes into the file as soon as it is sent, and the file number is printed on the
+  PDF: as "File" in the heading of internal documents, and as "File No" under "Our Ref" on outgoing letters.
+- A confidential document goes only into a confidential file. It may be sent before its file is chosen.
+- Leave applications and HR requests go into the applicant's personal file automatically, if one is open.
+- A logged letter can be filed when it is logged, or later by the office.
+- Nothing is closed until it is in a file. Each office's P.A. and Registry can see its **Not yet filed** letters
+  on the dashboard and in the incoming register.
+- During rollout, *Admin → Settings → Every document goes into a file* can be set to **Optional** while the
+  files are being opened.
+
+Demo P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Operations, DIRA and DIRB), DEMO-0034 (ED Corporate Services, DIRC and DIRD).
+
+### Upgrading an existing install
+
+```bash
+php artisan migrate     # adds "P.A. to" on users and the office of each letter and dispatch
+```
+
+Then, in *Admin → Users*, set **P.A. to** on each P.A.'s login. Existing letters are assigned to the office of their
+directorate's ED, or to the EC's office. The filing rule is on from the start. If the files are not ready yet, set it
+to **Optional** in Settings.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -315,6 +356,7 @@ app/Http/Controllers/Registry/         incoming register and slip; dispatch regi
 app/Policies/DispatchPolicy.php, app/Mail/LetterDispatched.php
 app/Models/{OfficeFile,FileItem,FileRequest,FileMovement}.php   file registry (table "files")
 app/Support/FileAccess.php             who may read or see a file (PHP and SQL, kept in step)
+app/Support/Office.php                 the EC's and EDs' offices: which office a letter belongs to, its P.A.s
 app/Services/Files/FileService.php     opening files, folios, requests, issue/return, custodian
 app/Http/Controllers/Files/            register, file page, papers, requests; filing a document
 app/Console/Commands/FileOverdueReminders.php

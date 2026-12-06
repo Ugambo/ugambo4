@@ -11,6 +11,7 @@ use App\Models\LeaveType;
 use App\Models\StaffRecord;
 use App\Services\DocumentSigner;
 use App\Services\DocumentWorkflow;
+use App\Services\Files\FileService;
 use App\Services\Hr\LeaveService;
 use App\Support\CsvReader;
 use App\Support\Roles;
@@ -182,6 +183,7 @@ class LeaveController extends Controller
             ], $document);
             $minute = trim(($data['minute'] ?? '') ?: "{$type->name} granted: {$record->days} day(s), {$start->format('j M')} to {$end->format('j M Y')}; resume {$record->resumption_date->format('D j M Y')}.");
             $workflow->grantLeave($document, $user, $minute, $verifiedBy);
+            app(FileService::class)->fileInPersonalFile($document->fresh(), $user);
 
             return $record;
         });

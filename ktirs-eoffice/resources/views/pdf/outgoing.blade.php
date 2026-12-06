@@ -41,6 +41,9 @@
         <td>Our Ref: <strong>{{ $document->reference }}</strong></td>
         <td class="r">{{ $date }}</td>
     </tr>
+    @if($document->file)
+        <tr><td colspan="2">File No: {{ $document->file->file_number }}</td></tr>
+    @endif
     @if(! empty($meta['their_reference']))
         <tr><td colspan="2">Your Ref: {{ $meta['their_reference'] }}@if(! empty($meta['their_date'])) of {{ \Illuminate\Support\Carbon::parse($meta['their_date'])->format('j F Y') }}@endif</td></tr>
     @endif

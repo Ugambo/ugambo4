@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
+use App\Enums\FileClassification;
 use App\Enums\Urgency;
 use App\Http\Controllers\Files\FileActionController;
 use App\Http\Controllers\Hr\LeaveController;
@@ -233,6 +234,7 @@ class DocumentController extends Controller
             'leaveBalances' => $staff ? LeaveType::active()->get()->mapWithKeys(fn ($t) => [$t->id => $staff->leaveBalance($t)])->all() : [],
             'hrRequestKinds' => self::HR_REQUEST_KINDS,
             'authorHasHrRecord' => (bool) $staff,
+            'requireFile' => Setting::requireFile(),
         ];
     }
 
@@ -272,6 +274,7 @@ class DocumentController extends Controller
             'cc_ids' => ['nullable', 'array', 'max:30'],
             'cc_ids.*' => ['integer', Rule::exists('users', 'id')->where('is_active', true)],
             'related_reference' => ['nullable', 'string', 'max:80'],
+            'file_id' => ['nullable', 'integer', 'exists:files,id'],
             'cover_minute' => ['nullable', 'string', 'max:2000'],
             'meta' => ['nullable', 'array'],
             'meta.payee_name' => ['nullable', 'string', 'max:150'],
@@ -361,6 +364,24 @@ class DocumentController extends Controller
             }
         }
 
+        // The file it goes into, chosen as it is written
+        $file = ! empty($data['file_id']) ? OfficeFile::find($data['file_id']) : null;
+        if ($file && (int) $file->id !== (int) $doc->file_id && ! $user->can('addDocument', $file) && ! $author->can('addDocument', $file)) {
+            throw ValidationException::withMessages(['file_id' => 'You cannot put documents into '.$file->file_number.'. Choose another file or ask its custodian.']);
+        }
+        if ($sending) {
+            $confidential = $request->boolean('is_confidential');
+            if (! $file && $type->needsFileWhenSent() && ! $confidential && Setting::requireFile()) {
+                throw ValidationException::withMessages(['file_id' => 'Choose the file this goes into. Every '.strtolower($type->label()).' is kept in a file.']);
+            }
+            if ($file && $confidential && $file->classification !== FileClassification::Confidential) {
+                throw ValidationException::withMessages(['file_id' => 'A confidential document can only go into a confidential file.']);
+            }
+            if ($file && $file->isClosed()) {
+                throw ValidationException::withMessages(['file_id' => "{$file->file_number} is closed. Choose another file."]);
+            }
+        }
+
         $related = null;
         if (! empty($data['related_reference'])) {
             $related = Document::where('reference', trim($data['related_reference']))->first();
@@ -369,7 +390,7 @@ class DocumentController extends Controller
             }
         }
 
-        $doc = DB::transaction(function () use ($doc, $data, $type, $author, $user, $items, $body, $through, $related, $request) {
+        $doc = DB::transaction(function () use ($doc, $data, $type, $author, $user, $items, $body, $through, $related, $request, $file) {
             $doc->fill([
                 'type' => $type,
                 'subject' => $data['subject'],
@@ -383,6 +404,10 @@ class DocumentController extends Controller
                 'external_party' => $type === DocumentType::Outgoing ? ($meta['recipient_organisation'] ?? $meta['recipient_name'] ?? null) : null,
                 'total_amount' => $type->hasAmounts() ? collect($items)->sum('amount') : null,
             ]);
+            // A draft names the file it is meant for; it is filed when sent
+            if (! $doc->exists || $doc->isDraft()) {
+                $doc->file_id = $file?->id;
+            }
             if (! $doc->exists) {
                 $doc->created_by = $author->id;
                 $doc->composed_by = $author->is($user) ? null : $user->id;
@@ -412,6 +437,10 @@ class DocumentController extends Controller
         $firstId = $through[0] ?? (int) $data['addressed_to_id'];
         DB::transaction(function () use ($doc, $author, $user, $firstId, $data, $verifiedBy) {
             $sent = $this->workflow->send($doc->fresh(), $author, $user, User::findOrFail($firstId), $data['cover_minute'] ?? null);
+            // Filed before signing, so the signed copy carries the file number
+            $files = app(FileService::class);
+            $files->fileOnSend($doc->fresh(), $user)
+                ?? ($doc->type->isHrMatter() ? $files->fileInPersonalFile($doc->fresh(), $user) : null);
             if ($verifiedBy) {
                 $this->workflow->signAsAuthor($doc->fresh(), $author, $sent, $verifiedBy);
             }
@@ -649,8 +678,11 @@ class DocumentController extends Controller
         $to = ! empty($data['to_user_id']) ? User::findOrFail($data['to_user_id']) : null;
         $minute = $data['minute'] ?? null;
 
-        // "Close and file": the file is checked before anything changes
+        // "Close and file": the file is checked before anything changes. Nothing is closed unfiled.
         $file = $action === 'close' && ! empty($data['file_id']) && ! $document->file_id ? OfficeFile::findOrFail($data['file_id']) : null;
+        if ($action === 'close' && ! $file && ! $document->file_id && Setting::requireFile()) {
+            throw ValidationException::withMessages(['file_id' => 'Choose the file it goes into before closing it.']);
+        }
         if ($file) {
             $this->authorize('addDocument', $file);
         }

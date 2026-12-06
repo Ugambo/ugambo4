@@ -12,7 +12,8 @@ final class UserOptions
         return collect($users)->map(fn (User $u) => [
             'id' => $u->id,
             'name' => $u->name,
-            'detail' => trim(($u->designation ?: $u->rank->label()).($u->directorate ? ' · '.$u->directorate->abbreviation : '')),
+            'detail' => trim(($u->designation ?: $u->rank->label()).($u->directorate ? ' · '.$u->directorate->abbreviation : '')
+                .($u->pa_to_id && $u->paTo && ! str_contains((string) $u->designation, 'P.A.') ? ' · P.A. to '.$u->paTo->name : '')),
         ])->values()->all();
     }
 

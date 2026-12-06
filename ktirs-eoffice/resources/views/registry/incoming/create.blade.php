@@ -2,7 +2,8 @@
     <x-slot name="header">Log an incoming letter</x-slot>
 
     <form method="POST" action="{{ route('incoming.store') }}" enctype="multipart/form-data" class="mx-auto max-w-4xl space-y-6"
-          x-data="{ cameraPages: 0, chosen: [] }">
+          x-data="{ cameraPages: 0, chosen: [], conf: @js((bool) old('is_confidential')) }"
+          @change="if ($event.target.name === 'is_confidential') conf = $event.target.checked">
         @csrf
 
         @if($errors->any())
@@ -28,7 +29,7 @@
                 <x-form.input name="external_date" label="Date on the letter" type="date" :max="now()->toDateString()" class="sm:col-span-2" />
                 <x-form.input name="subject" label="Subject" required class="sm:col-span-4" help="As written on the letter." />
                 <div class="sm:col-span-4">
-                    <label for="summary" class="form-label">Registry summary (optional)</label>
+                    <label for="summary" class="form-label">Summary (optional)</label>
                     <textarea id="summary" name="summary" rows="3" maxlength="5000" class="form-input" placeholder="One or two lines on what the letter asks for, so it can be read at a glance.">{{ old('summary') }}</textarea>
                     @error('summary')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
@@ -78,7 +79,7 @@
             <div class="card-body space-y-4">
                 <div>
                     <label class="form-label">First recipient <span class="text-red-600">*</span></label>
-                    <x-picker name="to_user_id" :options="$people" :selected="old('to_user_id', $ec?->id)" />
+                    <x-picker name="to_user_id" :options="$people" :selected="old('to_user_id', $defaultTo?->id)" />
                     <p class="form-help">Usually the Executive Chairman, or the Director the letter is addressed to. They minute it onward from there.</p>
                     @error('to_user_id')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
@@ -87,8 +88,14 @@
                     <x-picker name="cc_ids" :options="$people" :selected="old('cc_ids', [])" multiple />
                 </div>
                 <div>
-                    <label for="minute" class="form-label">Registry minute (optional)</label>
-                    <textarea id="minute" name="minute" rows="2" maxlength="2000" class="form-input" placeholder="e.g. Received by hand from the FIRS dispatch rider. Original kept in Registry.">{{ old('minute') }}</textarea>
+                    <label for="minute" class="form-label">Minute (optional)</label>
+                    <textarea id="minute" name="minute" rows="2" maxlength="2000" class="form-input" placeholder="e.g. Received by hand from the FIRS dispatch rider. Original kept in the office file.">{{ old('minute') }}</textarea>
+                </div>
+                <div>
+                    <label class="form-label">File (optional now)</label>
+                    <x-file-picker name="file_id" :selected="old('file_id') ? \App\Models\OfficeFile::find(old('file_id')) : null" confidential-when="conf" />
+                    <p class="form-help">If you know the file it belongs in, choose it now. Otherwise it must be filed before it is closed.</p>
+                    @error('file_id')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
             </div>
         </div>

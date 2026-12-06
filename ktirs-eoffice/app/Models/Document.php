@@ -221,6 +221,10 @@ class Document extends Model
                     }
                     if ($user->isRegistry()) {
                         $w->orWhereIn('type', [DocumentType::Incoming->value, DocumentType::Outgoing->value]);
+                    } elseif ($user->isPa()) {
+                        // A P.A. keeps their office's letters
+                        $w->orWhere(fn ($o) => $o->where('office_id', $user->pa_to_id)
+                            ->whereIn('type', [DocumentType::Incoming->value, DocumentType::Outgoing->value]));
                     }
                     if ($principalIds) {
                         $w->orWhere(fn ($t) => $inTrail($t, $principalIds));

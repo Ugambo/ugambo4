@@ -23,6 +23,7 @@ return [
     'reference_format' => 'KTIRS/{DIR}/{TYPE}/{YEAR}/{SEQ}',
     'file_number_format' => 'KTIRS/{DIR}/{CAT}/{SEQ}',
     'reference_seq_padding' => 4,
+    'require_file' => '1',
     'public_holidays' => '',
 
     // Uploads

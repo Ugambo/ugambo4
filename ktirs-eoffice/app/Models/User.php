@@ -38,6 +38,9 @@ class User extends Authenticatable
         'password',
     ];
 
+    /** Office of a P.A., worked out once per request. */
+    private ?array $paOfficeCache = null;
+
     protected $hidden = [
         'password',
         'remember_token',
@@ -155,16 +158,73 @@ class User extends Authenticatable
         return $this->can(Roles::MANAGE_REGISTRY);
     }
 
-    /** May open the incoming and dispatch registers (Registry, the EC, auditors). */
     /** Keeps the file register: opens files, issues and receives them, any file. */
     public function isFileManager(): bool
     {
         return $this->can(Roles::MANAGE_FILES);
     }
 
+    /** May open the incoming and dispatch registers (Registry, P.A.s, the EC, auditors). */
     public function canSeeRegistry(): bool
     {
-        return $this->isRegistry() || $this->isEc() || $this->can(Roles::AUDIT_DOCUMENTS);
+        return $this->isRegistry() || $this->isPa() || $this->isEc() || $this->can(Roles::AUDIT_DOCUMENTS);
+    }
+
+    /** Logs incoming letters: central Registry, or a P.A. for their own office. */
+    public function canLogLetters(): bool
+    {
+        return $this->isRegistry() || $this->isPa();
+    }
+
+    // ---------------------------------------------------------------- P.A. offices
+
+    /** The EC or ED this person is P.A. to. */
+    public function paTo(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'pa_to_id');
+    }
+
+    public function isPa(): bool
+    {
+        return $this->pa_to_id !== null;
+    }
+
+    /**
+     * The office a P.A. runs: the directorates their ED supervises, or for the
+     * EC's office, things with no directorate and directorates with no ED.
+     *
+     * @return array{ec: bool, directorates: int[]}
+     */
+    public function paOffice(): array
+    {
+        if (! $this->isPa() || ! $this->paTo) {
+            return ['ec' => false, 'directorates' => []];
+        }
+
+        return $this->paOfficeCache ??= [
+            'ec' => $this->paTo->isEc(),
+            // The EC's office also takes directorates no ED supervises
+            'directorates' => Directorate::when($this->paTo->isEd(),
+                fn ($q) => $q->where('supervising_ed_id', $this->pa_to_id),
+                fn ($q) => $q->whereNull('supervising_ed_id'))->pluck('id')->all(),
+        ];
+    }
+
+    /**
+     * A P.A. who is not also Registry, the EC or an auditor sees only their own
+     * office's letters and dispatches in the registers.
+     */
+    public function seesOnlyOwnOffice(): bool
+    {
+        return $this->isPa() && ! $this->isRegistry() && ! $this->isEc() && ! $this->can(Roles::AUDIT_DOCUMENTS);
+    }
+
+    /** Whether something belonging to this directorate (null = the EC's office) is in this P.A.'s office. */
+    public function paCovers(?int $directorateId): bool
+    {
+        $office = $this->paOffice();
+
+        return $directorateId === null ? $office['ec'] : in_array($directorateId, $office['directorates'], true);
     }
 
     /** Admin and EC may read the audit log. */

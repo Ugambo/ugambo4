@@ -49,7 +49,7 @@ class DocumentPdfService
     public function render(Document $document, ?string $code = null, ?int $version = null): string
     {
         $document->loadMissing([
-            'creator', 'composer', 'addressedTo', 'directorate', 'department', 'items', 'related',
+            'creator', 'composer', 'addressedTo', 'directorate', 'department', 'items', 'related', 'file',
             'movements.from', 'movements.to', 'movements.actedBy', 'signatures', 'ccUsers', 'attachments',
         ]);
 

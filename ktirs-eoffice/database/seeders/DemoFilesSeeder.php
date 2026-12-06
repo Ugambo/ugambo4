@@ -16,7 +16,8 @@ use Illuminate\Support\Carbon;
 /**
  * Sample file registry for the DEMO users: files of each kind and classification,
  * e-Office documents filed in them, older papers uploaded, one file out and
- * overdue, and one request waiting for the custodian. All content is fictitious.
+ * overdue, and one request waiting for the custodian (the EC's P.A.). Office
+ * P.A.s keep their offices' files. All content is fictitious.
  */
 class DemoFilesSeeder extends Seeder
 {
@@ -35,6 +36,9 @@ class DemoFilesSeeder extends Seeder
         if (! $registry || ! $hr || ! $staffA2 || ! $staffB2) {
             return;
         }
+        // Office P.A.s keep their offices' files; Registry keeps the general ones
+        $paEc = $u('DEMO-0032') ?? $registry;
+        $paOps = $u('DEMO-0033') ?? $registry;
         $dir = fn (string $abbr) => Directorate::where('abbreviation', $abbr)->value('id');
         $doc = fn (string $ref) => Document::where('reference', $ref)->first();
 
@@ -57,18 +61,18 @@ class DemoFilesSeeder extends Seeder
 
         // 1. Audit subject file, Directorate A
         $audit = $at(30, fn () => $open(['title' => 'Tax audit of hotels in Katsina metropolis', 'category' => 'subject', 'classification' => 'open',
-            'directorate_id' => $dir('DIRA'), 'location' => 'Registry, cabinet 2, shelf A', 'tags' => ['tax audit', 'hotels', 'Katsina metropolis']]));
+            'directorate_id' => $dir('DIRA'), 'location' => 'Office of the ED (Operations), cabinet 2', 'tags' => ['tax audit', 'hotels', 'Katsina metropolis'], 'custodian_id' => $paOps->id]));
         $at(29, fn () => $paper($audit, 'List of registered hotels and guest houses (sample)', 'DIRA/HTL/2024/01', now()->subYears(2)->toDateString(), 'hotels, register', $registry));
         $at(5, fn () => $file($doc('KTIRS/DIRA/MEMO/2026/0001'), $audit, $registry));
 
         // 2. Policy file
         $education = $at(25, fn () => $open(['title' => 'Taxpayer education and sensitisation', 'category' => 'policy', 'classification' => 'open',
-            'directorate_id' => $dir('DIRA'), 'tags' => ['taxpayer education', 'workshops']]));
+            'directorate_id' => $dir('DIRA'), 'tags' => ['taxpayer education', 'workshops'], 'custodian_id' => $paOps->id]));
         $at(5, fn () => $file($doc('KTIRS/DIRA/OUT/2026/0002'), $education, $registry));
 
         // 3. Taxpayer file, restricted, out with an officer and overdue
         $sunrise = $at(40, fn () => $open(['title' => 'Sunrise Bottling Company Ltd (sample) — tax matters', 'category' => 'taxpayer', 'classification' => 'restricted',
-            'directorate_id' => $dir('DIRB'), 'location' => 'Registry, cabinet 4', 'tags' => ['Sunrise Bottling', 'PAYE', 'objection']]));
+            'directorate_id' => $dir('DIRB'), 'location' => 'Office of the ED (Operations), cabinet 4', 'tags' => ['Sunrise Bottling', 'PAYE', 'objection'], 'custodian_id' => $paOps->id]));
         $at(39, fn () => $paper($sunrise, 'Registration particulars and certificate of incorporation (sample)', 'RC 000000 (sample)', now()->subYears(6)->toDateString(), 'registration', $registry));
         $at(38, fn () => $paper($sunrise, 'Additional assessment notice for 2025 (sample)', 'KTIRS/ASS/2025/118', now()->subMonths(4)->toDateString(), 'assessment, 2025', $registry));
         $at(1, fn () => $file($doc('KTIRS/REG/IN/2026/0002'), $sunrise, $registry));
@@ -77,7 +81,7 @@ class DemoFilesSeeder extends Seeder
 
         // 4. Office of the EC, restricted, with a request waiting
         $returns = $at(20, fn () => $open(['title' => 'Monthly IGR performance returns', 'category' => 'subject', 'classification' => 'restricted',
-            'directorate_id' => null, 'tags' => ['IGR', 'returns', 'Ministry of Finance']]));
+            'directorate_id' => null, 'tags' => ['IGR', 'returns', 'Ministry of Finance'], 'custodian_id' => $paEc->id]));
         $at(3, fn () => $file($doc('KTIRS/REG/IN/2026/0001'), $returns, $registry));
         $at(0, fn () => $files->request($returns->fresh(), $staffA2, 'To compile the third-quarter figures for Director A.', now()->addDays(5)));
 

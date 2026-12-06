@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\FileClassification;
 use App\Models\OfficeFile;
 use App\Models\User;
 use App\Support\FileAccess;
@@ -26,21 +27,31 @@ class OfficeFilePolicy
         return FileAccess::canRead($user, $file);
     }
 
+    /** Registry opens files for anyone; a P.A. for their own office. */
     public function create(User $user): bool
     {
-        return $user->isFileManager();
+        return $user->isFileManager() || $user->isPa();
     }
 
     /** Edit details, add papers, close/reopen, issue, receive back, decide requests. */
     public function update(User $user, OfficeFile $file): bool
     {
-        return $user->isFileManager() || $file->custodian_id === $user->id;
+        return $user->isFileManager() || $file->custodian_id === $user->id || $this->ofOffice($user, $file);
     }
 
     /** Change custodian, number or classification; remove a folio. */
     public function manage(User $user, OfficeFile $file): bool
     {
-        return $user->isFileManager();
+        return $user->isFileManager() || $this->ofOffice($user, $file);
+    }
+
+    /**
+     * The P.A.s of an office keep its files (confidential ones only when they
+     * are the custodian, which update() already allows).
+     */
+    private function ofOffice(User $user, OfficeFile $file): bool
+    {
+        return $user->isPa() && $file->classification !== FileClassification::Confidential && $user->paCovers($file->directorate_id);
     }
 
     /** Put e-Office documents into the file. */

@@ -125,11 +125,12 @@
 
     @if($registry)
         <section class="card mt-6">
-            <div class="card-header"><h3 class="font-semibold">Registry</h3>
+            <div class="card-header"><h3 class="font-semibold">{{ $registry['office'] ? $registry['office'].": letters" : 'Registry' }}</h3>
                 <span class="flex gap-3 text-sm"><a href="{{ route('incoming.create') }}" class="text-brand-700 hover:underline">Log a letter</a><a href="{{ route('dispatch.index') }}" class="text-brand-700 hover:underline">Dispatch</a></span></div>
-            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-4">
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-5">
                 <div><dt class="text-gray-500">Letters logged today</dt><dd class="text-2xl font-bold">{{ $registry['logged_today'] }}</dd></div>
                 <div><dt class="text-gray-500">Incoming letters overdue</dt><dd class="text-2xl font-bold {{ $registry['incoming_overdue'] ? 'text-red-700' : '' }}"><a href="{{ route('incoming.index', ['state' => 'overdue']) }}" class="hover:underline">{{ $registry['incoming_overdue'] }}</a></dd></div>
+                <div><dt class="text-gray-500">Letters not yet filed</dt><dd class="text-2xl font-bold {{ $registry['unfiled'] ? 'text-purple-700' : '' }}"><a href="{{ route('incoming.index', ['state' => 'unfiled']) }}" class="hover:underline">{{ $registry['unfiled'] }}</a></dd></div>
                 <div><dt class="text-gray-500">Waiting for dispatch</dt><dd class="text-2xl font-bold {{ $registry['awaiting_dispatch'] ? 'text-gold-800' : '' }}"><a href="{{ route('dispatch.index', ['status' => 'pending']) }}" class="hover:underline">{{ $registry['awaiting_dispatch'] }}</a></dd></div>
                 <div><dt class="text-gray-500">Dispatched, delivery not confirmed</dt><dd class="text-2xl font-bold"><a href="{{ route('dispatch.index', ['status' => 'dispatched']) }}" class="hover:underline">{{ $registry['awaiting_delivery'] }}</a></dd></div>
             </dl>

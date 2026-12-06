@@ -14,6 +14,7 @@ use App\Models\FileRequest;
 use App\Models\OfficeFile;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Office;
 use App\Support\WorkingDays;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -64,13 +65,16 @@ class DashboardController extends Controller
         }
 
         $registry = null;
-        if ($user->isRegistry()) {
-            $incoming = Document::where('type', DocumentType::Incoming->value)->where('status', '!=', DocumentStatus::Draft->value);
+        if ($user->canLogLetters()) {
+            $incoming = Document::where('type', DocumentType::Incoming->value)->where('status', '!=', DocumentStatus::Draft->value)
+                ->when($user->seesOnlyOwnOffice(), fn ($q) => $q->where(fn ($w) => $w->where('office_id', $user->pa_to_id)->orWhere('created_by', $user->id)));
             $registry = [
                 'logged_today' => (clone $incoming)->whereDate('received_at', today())->count(),
                 'incoming_overdue' => (clone $incoming)->overdue($sla)->count(),
-                'awaiting_dispatch' => Dispatch::where('status', DispatchStatus::Pending->value)->count(),
-                'awaiting_delivery' => Dispatch::where('status', DispatchStatus::Dispatched->value)->count(),
+                'unfiled' => (clone $incoming)->whereNull('file_id')->count(),
+                'awaiting_dispatch' => Dispatch::inRegisterOf($user)->where('status', DispatchStatus::Pending->value)->count(),
+                'awaiting_delivery' => Dispatch::inRegisterOf($user)->where('status', DispatchStatus::Dispatched->value)->count(),
+                'office' => $user->seesOnlyOwnOffice() ? Office::label($user->paTo) : null,
             ];
         }
 

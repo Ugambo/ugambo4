@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\DocumentPdfService;
 use App\Services\Files\FileService;
 use App\Support\CsvReader;
+use App\Support\Office;
 use App\Support\Roles;
 use App\Support\UserOptions;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -114,7 +115,12 @@ class FileController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $this->authorize('create', OfficeFile::class);
+        $user = $request->user();
         $data = $this->validated($request, null);
+        // A P.A. opens files only for their own office
+        if (! $user->isFileManager() && ! $user->paCovers(isset($data['directorate_id']) ? (int) $data['directorate_id'] : null)) {
+            throw ValidationException::withMessages(['directorate_id' => 'You can open files only for directorates in '.Office::label($user->paTo).'.']);
+        }
 
         $file = $this->files->open($data, $request->user());
 
@@ -165,8 +171,12 @@ class FileController extends Controller
         $this->authorize('update', $file);
         $user = $request->user();
         $data = $this->validated($request, $file);
+        $newDir = isset($data['directorate_id']) ? (int) $data['directorate_id'] : null;
+        if (! $user->isFileManager() && $newDir !== $file->directorate_id && $user->isPa() && ! $user->paCovers($newDir)) {
+            throw ValidationException::withMessages(['directorate_id' => 'You can move files only between directorates in '.Office::label($user->paTo).'.']);
+        }
 
-        // Only Registry changes the number or classification; the custodian edits the rest
+        // Only Registry (or the office P.A.) changes the number or classification; the custodian edits the rest
         if (! $user->can('manage', $file)) {
             unset($data['file_number'], $data['classification']);
         }
@@ -229,16 +239,22 @@ class FileController extends Controller
     private function formData(OfficeFile $file, User $user): array
     {
         $registry = User::active()->permission(Roles::MANAGE_FILES)->orderBy('name')->get();
+        $canManage = $file->exists ? $user->can('manage', $file) : $user->isFileManager() || $user->isPa();
+        // New files are kept by whoever opens them if they keep files, else by the office P.A.
+        $keeper = $user->isFileManager() || $user->isPa() ? $user
+            : (Office::pas(Office::principalForDirectorate($user->directorate_id))->first() ?? $registry->first());
 
         return [
             'file' => $file,
             'categories' => FileCategory::options(),
             'classifications' => FileClassification::cases(),
-            'directorates' => Directorate::ordered()->get(['id', 'name', 'abbreviation']),
+            'directorates' => Directorate::ordered()->get(['id', 'name', 'abbreviation'])
+                ->when(! $user->isFileManager() && $user->isPa(), fn ($c) => $c->filter(fn ($d) => $user->paCovers($d->id) || $d->id === $file->directorate_id)),
+            'noDirectorateAllowed' => $user->isFileManager() || ! $user->isPa() || $user->paCovers(null),
             'departments' => Department::orderBy('name')->get(['id', 'name', 'directorate_id']),
             'people' => UserOptions::active(),
-            'defaultCustodian' => $file->custodian_id ?? ($user->isFileManager() ? $user->id : $registry->first()?->id),
-            'canManage' => $user->isFileManager(),
+            'defaultCustodian' => $file->custodian_id ?? $keeper?->id,
+            'canManage' => $canManage,
             'numberFormat' => Setting::get('file_number_format'),
         ];
     }
@@ -251,10 +267,10 @@ class FileController extends Controller
             'title' => ['required', 'string', 'max:250'],
             'description' => ['nullable', 'string', 'max:2000'],
             'category' => ['required', new Enum(FileCategory::class)],
-            'classification' => [! $file || $request->user()->isFileManager() ? 'required' : 'nullable', new Enum(FileClassification::class)],
+            'classification' => [! $file || $request->user()->can('manage', $file) ? 'required' : 'nullable', new Enum(FileClassification::class)],
             'directorate_id' => ['nullable', 'integer', 'exists:directorates,id'],
             'department_id' => ['nullable', 'integer', Rule::exists('departments', 'id')->where('directorate_id', $request->input('directorate_id'))],
-            'custodian_id' => [! $file || $request->user()->isFileManager() ? 'required' : 'nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
+            'custodian_id' => [! $file || $request->user()->can('manage', $file) ? 'required' : 'nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
             'location' => ['nullable', 'string', 'max:150'],
             'staff_file_number' => ['nullable', 'string', 'max:40'],
             'tags' => ['nullable', 'string', 'max:500'],

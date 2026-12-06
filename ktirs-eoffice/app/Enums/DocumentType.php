@@ -74,6 +74,16 @@ enum DocumentType: string
         return in_array($this, [self::Incoming, self::Outgoing], true);
     }
 
+    /**
+     * Chosen when written: the file the document goes into, so it can be
+     * found again. HR matters go to the applicant's personal file and logged
+     * letters are filed by the office before they are closed.
+     */
+    public function needsFileWhenSent(): bool
+    {
+        return ! $this->isHrMatter() && $this !== self::Incoming;
+    }
+
     /** Incoming letters are logged by Registry, never composed. */
     public function isComposable(): bool
     {

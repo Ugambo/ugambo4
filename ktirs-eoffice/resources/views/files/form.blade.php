@@ -49,7 +49,7 @@
                 <div>
                     <label for="directorate_id" class="form-label">Directorate</label>
                     <select id="directorate_id" name="directorate_id" class="form-input" x-model="dir">
-                        <option value="">Office of the Executive Chairman</option>
+                        @if($noDirectorateAllowed || ($file->exists && ! $file->directorate_id))<option value="">Office of the Executive Chairman</option>@endif
                         @foreach($directorates as $d)<option value="{{ $d->id }}">{{ $d->name }} ({{ $d->abbreviation }})</option>@endforeach
                     </select>
                     @error('directorate_id')<p class="form-error">{{ $message }}</p>@enderror

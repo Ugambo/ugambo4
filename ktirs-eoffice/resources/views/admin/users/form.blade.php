@@ -87,6 +87,17 @@
                     </div>
                     @error('roles')<p class="form-error">{{ $message }}</p>@enderror
                 </fieldset>
+                <div>
+                    <label for="pa_to_id" class="form-label">P.A. to</label>
+                    <select id="pa_to_id" name="pa_to_id" class="form-input">
+                        <option value="">Not a P.A.</option>
+                        @foreach($principals as $p)
+                            <option value="{{ $p->id }}" @selected((string) old('pa_to_id', $user->pa_to_id) === (string) $p->id)>{{ $p->name }} — {{ $p->designation ?: $p->rank->label() }}</option>
+                        @endforeach
+                    </select>
+                    <p class="form-help">A P.A. to the Executive Chairman or an Executive Director logs and dispatches that office's letters and keeps its files. An ED's office covers the directorates the ED supervises.</p>
+                    @error('pa_to_id')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
                 <x-form.checkbox name="audit_confidential" label="May audit confidential documents" :checked="$canAuditConfidential"
                                  help="Special permission. Without it, nobody outside a confidential memo's trail (except the EC) can open it, administrators included." />
                 <x-form.checkbox name="email_notifications" label="Send email notifications" :checked="$user->email_notifications" />
