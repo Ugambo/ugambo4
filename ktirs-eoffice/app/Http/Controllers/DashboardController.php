@@ -2,34 +2,48 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DocumentStatus;
 use App\Models\Delegation;
 use App\Models\Directorate;
+use App\Models\Document;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\WorkingDays;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/**
- * Phase 1 shell. Work-item figures (awaiting action, pending, overdue,
- * circulars) are wired to real data when the memo module lands in Phase 2.
- */
 class DashboardController extends Controller
 {
     public function __invoke(Request $request): View
     {
         $user = $request->user()->load('directorate', 'department');
+        $sla = (int) Setting::get('sla_working_days', 3);
 
+        $inbox = Document::inboxFor($user);
         $myWork = [
-            ['label' => 'Awaiting my action', 'value' => 0, 'route' => 'inbox.index', 'tone' => 'brand'],
-            ['label' => 'Sent by me, pending', 'value' => 0, 'route' => 'sent.index', 'tone' => 'slate'],
-            ['label' => 'Overdue (over '.Setting::get('sla_working_days').' working days)', 'value' => 0, 'route' => 'inbox.index', 'tone' => 'red'],
-            ['label' => 'Unread circulars', 'value' => 0, 'route' => 'circulars.index', 'tone' => 'gold'],
+            ['label' => 'Awaiting my action', 'value' => (clone $inbox)->count(), 'route' => 'inbox.index', 'tone' => 'brand'],
+            ['label' => 'Sent by me, still moving', 'value' => Document::open()
+                ->where(fn ($q) => $q->where('created_by', $user->id)->orWhere('composed_by', $user->id))->count(), 'route' => 'sent.index', 'tone' => 'slate'],
+            ['label' => 'Overdue with me (over '.$sla.' working days)', 'value' => (clone $inbox)->where('held_since', '<', WorkingDays::overdueCutoff($sla))->count(), 'route' => 'inbox.index', 'tone' => 'red'],
+            ['label' => 'Drafts', 'value' => Document::where('status', DocumentStatus::Draft->value)
+                ->where(fn ($q) => $q->where('created_by', $user->id)->orWhere('composed_by', $user->id))->count(), 'route' => 'drafts.index', 'tone' => 'gold'],
         ];
 
+        $awaiting = (clone $inbox)->inboxOrder()->with('holder', 'creator', 'directorate', 'latestTransfer.from')->withCount('attachments')->limit(8)->get();
+
         $orgWide = null;
+        $oldest = null;
         if ($user->isExecutive()) {
+            $pending = Document::open()->whereNotNull('directorate_id')
+                ->selectRaw('directorate_id, count(*) as n')->groupBy('directorate_id')->pluck('n', 'directorate_id');
+            $overdue = Document::overdue($sla)->whereNotNull('directorate_id')
+                ->selectRaw('directorate_id, count(*) as n')->groupBy('directorate_id')->pluck('n', 'directorate_id');
+
             $orgWide = Directorate::active()->ordered()->with('head')->get()
-                ->map(fn ($d) => ['directorate' => $d, 'pending' => 0, 'overdue' => 0]);
+                ->map(fn ($d) => ['directorate' => $d, 'pending' => (int) ($pending[$d->id] ?? 0), 'overdue' => (int) ($overdue[$d->id] ?? 0)]);
+
+            $oldest = Document::overdue($sla)->visibleTo($user)->with('holder', 'directorate')
+                ->orderBy('held_since')->limit(8)->get();
         }
 
         $admin = null;
@@ -46,7 +60,10 @@ class DashboardController extends Controller
         return view('dashboard', [
             'user' => $user,
             'myWork' => $myWork,
+            'awaiting' => $awaiting,
             'orgWide' => $orgWide,
+            'oldest' => $oldest,
+            'sla' => $sla,
             'admin' => $admin,
             'actingFor' => $user->currentPrincipals(),
         ]);

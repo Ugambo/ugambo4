@@ -38,6 +38,8 @@ class Setting extends Model
             'reference_format' => ['Reference number format', 'text', ['required', 'string', 'max:80', 'regex:/\{SEQ\}/'], 'Workflow',
                 'Placeholders: {DIR} directorate abbreviation, {TYPE} MEMO/IN/OUT/HR, {YEAR}, {SEQ} running number. {SEQ} is required.'],
             'reference_seq_padding' => ['Running number digits', 'int', ['required', 'integer', 'min:2', 'max:8'], 'Workflow'],
+            'public_holidays' => ['Public holidays (not counted as working days)', 'textarea', ['nullable', 'string', 'max:2000', 'regex:/^[\d\-\s,]*$/'], 'Workflow',
+                'Dates as YYYY-MM-DD, separated by commas or new lines, e.g. 2027-01-01, 2027-05-27.'],
 
             'max_upload_mb' => ['Maximum size per attachment (MB)', 'int', ['required', 'integer', 'min:1', 'max:100'], 'Uploads'],
             'allowed_extensions' => ['Allowed file types (comma-separated)', 'text', ['required', 'string', 'max:200', 'regex:/^\s*[a-z0-9]+(\s*,\s*[a-z0-9]+)*\s*$/i'], 'Uploads'],

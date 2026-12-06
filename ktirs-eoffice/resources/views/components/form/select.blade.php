@@ -1,5 +1,8 @@
 @props(['name', 'label', 'options' => [], 'value' => null, 'placeholder' => null, 'help' => null, 'required' => false])
-@php $current = (string) old($name, $value instanceof \BackedEnum ? $value->value : $value); @endphp
+@php
+    $key = trim(str_replace(['[', ']'], ['.', ''], $name), '.');
+    $current = (string) old($key, $value instanceof \BackedEnum ? $value->value : $value);
+@endphp
 <div {{ $attributes->only('class') }}>
     <label for="{{ $name }}" class="form-label">{{ $label }}@if($required)<span class="text-red-600"> *</span>@endif</label>
     <select id="{{ $name }}" name="{{ $name }}" @required($required) {{ $attributes->except('class')->merge(['class' => 'form-input']) }}>
@@ -9,5 +12,5 @@
         @endforeach
     </select>
     @if($help)<p class="form-help">{{ $help }}</p>@endif
-    @error($name)<p class="form-error">{{ $message }}</p>@enderror
+    @error($key)<p class="form-error">{{ $message }}</p>@enderror
 </div>

@@ -7,9 +7,12 @@ use App\Http\Controllers\Admin\DirectorateController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserImportController;
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\ComingSoonController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Support\Roles;
 use Illuminate\Support\Facades\Route;
@@ -26,8 +29,26 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
     // Modules delivered in later phases: named now so the navigation is complete.
+    // e-Memo and other directorate activities (memo, letter, report, voucher, store requisition)
+    Route::get('/inbox', [DocumentController::class, 'inbox'])->name('inbox.index');
+    Route::get('/sent', [DocumentController::class, 'sent'])->name('sent.index');
+    Route::get('/drafts', [DocumentController::class, 'drafts'])->name('drafts.index');
+    Route::get('/copied', [DocumentController::class, 'copied'])->name('copied.index');
+    Route::get('/directorate-register', [DocumentController::class, 'register'])->name('register.index');
+    Route::get('/search', [DocumentController::class, 'search'])->name('search.index');
+    Route::get('/documents/lookup', [DocumentController::class, 'lookup'])->middleware('throttle:60,1')->name('documents.lookup');
+    Route::resource('documents', DocumentController::class)->except(['index']);
+    Route::post('/documents/{document}/act', [DocumentController::class, 'act'])->name('documents.act');
+    Route::post('/documents/{document}/recall', [DocumentController::class, 'recall'])->name('documents.recall');
+    Route::post('/documents/{document}/comment', [DocumentController::class, 'comment'])->name('documents.comment');
+    Route::post('/documents/{document}/copies', [DocumentController::class, 'addCopies'])->name('documents.copies');
+    Route::get('/attachments/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+
     $upcoming = [
-        'inbox' => ['Inbox', 2], 'sent' => ['Sent', 2], 'drafts' => ['Drafts', 2],
         'incoming' => ['Incoming Letters', 4], 'dispatch' => ['Outgoing Dispatch', 4],
         'files' => ['File Registry', 5], 'circulars' => ['Circulars', 6],
         'hr-requests' => ['HR Requests', 6], 'reports' => ['Reports', 6],

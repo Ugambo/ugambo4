@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Setting;
+use Carbon\CarbonInterface;
+
+/** Counts working days (Monday–Friday, minus public holidays listed in Settings). */
+final class WorkingDays
+{
+    /** Whole working days elapsed after $from up to $to (same day = 0). */
+    public static function between(CarbonInterface $from, CarbonInterface $to): int
+    {
+        $start = $from->copy()->startOfDay();
+        $end = $to->copy()->startOfDay();
+        if ($end->lte($start)) {
+            return 0;
+        }
+
+        $holidays = self::holidays();
+        $days = 0;
+        for ($d = $start->copy()->addDay(); $d->lte($end); $d->addDay()) {
+            if (! $d->isWeekend() && ! isset($holidays[$d->toDateString()])) {
+                $days++;
+            }
+        }
+
+        return $days;
+    }
+
+    /**
+     * Start of the day before which something must have arrived to be more
+     * than $sla working days old at $now: held_since < cutoff ⇔ between() > $sla.
+     */
+    public static function overdueCutoff(int $sla, ?CarbonInterface $now = null): CarbonInterface
+    {
+        $holidays = self::holidays();
+        $d = ($now ?? now())->copy()->startOfDay();
+        $count = 0;
+        for ($guard = 0; $guard < 3660; $guard++) {
+            if (! $d->isWeekend() && ! isset($holidays[$d->toDateString()])) {
+                $count++;
+                if ($count > $sla) {
+                    return $d;
+                }
+            }
+            $d = $d->subDay();
+        }
+
+        return $d;
+    }
+
+    /** @return array<string,bool> */
+    private static function holidays(): array
+    {
+        static $cache = [];
+        $raw = (string) Setting::get('public_holidays', '');
+        if (! isset($cache[$raw])) {
+            $cache[$raw] = [];
+            foreach (preg_split('/[\s,]+/', $raw, -1, PREG_SPLIT_NO_EMPTY) as $date) {
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+                    $cache[$raw][$date] = true;
+                }
+            }
+        }
+
+        return $cache[$raw];
+    }
+}

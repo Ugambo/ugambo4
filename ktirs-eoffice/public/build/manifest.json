@@ -1,13 +1,22 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-C1jtvFmN.css",
+    "file": "assets/app-Czi7wvMo.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-CmAlJhoJ.js",
+    "file": "assets/app-DGOMr4Fc.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true
+  },
+  "resources/js/editor.js": {
+    "file": "assets/editor-Dr35oE8C.js",
+    "name": "editor",
+    "src": "resources/js/editor.js",
+    "isEntry": true,
+    "css": [
+      "assets/editor-B116Bax6.css"
+    ]
   }
 }

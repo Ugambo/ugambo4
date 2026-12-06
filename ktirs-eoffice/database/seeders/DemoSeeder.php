@@ -93,6 +93,8 @@ class DemoSeeder extends Seeder
             'is_active' => true,
         ]);
 
+        $this->call(DemoDocumentsSeeder::class);
+
         $this->command?->newLine();
         $this->command?->warn('  DEMO USERS (sample data, shown once)');
         $this->command?->line('  Sign in with a staff ID, e.g. DEMO-0001 (EC), DEMO-0010 (Director, Directorate A), DEMO-0011 (staff)');

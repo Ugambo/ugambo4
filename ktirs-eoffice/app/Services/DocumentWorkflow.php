@@ -1,0 +1,322 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\DocumentStatus;
+use App\Enums\MovementAction;
+use App\Models\Document;
+use App\Models\DocumentMovement;
+use App\Models\User;
+use App\Notifications\DocumentActivity;
+use App\Support\ReferenceNumber;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Moves documents between people and writes the minute trail.
+ *
+ * Every method takes the $principal (on whose authority the action is taken)
+ * and the $actor (who actually clicked). They differ when a delegate such as a
+ * Secretary/PA acts "on behalf of" their principal. Authorisation is checked by
+ * the caller (DocumentPolicy); this class enforces the workflow rules.
+ */
+class DocumentWorkflow
+{
+    public function __construct(private Routing $routing) {}
+
+    /** Draft → in progress: assigns the reference and hands it to the first recipient. */
+    public function send(Document $doc, User $principal, User $actor, User $to, ?string $minute = null): DocumentMovement
+    {
+        $this->assertStatus($doc, [DocumentStatus::Draft]);
+        $this->assertRecipient($principal, $to, $doc);
+
+        return DB::transaction(function () use ($doc, $principal, $actor, $to, $minute) {
+            $doc->loadMissing('directorate');
+            if (! $doc->reference) {
+                $doc->reference = ReferenceNumber::assign($doc);
+            }
+            $doc->status = DocumentStatus::InProgress;
+            $doc->sent_at ??= now();
+
+            $movement = $this->move($doc, MovementAction::Sent, $principal, $actor, $to, $minute);
+            $this->notifyCc($doc, $principal);
+
+            return $movement;
+        });
+    }
+
+    public function forward(Document $doc, User $principal, User $actor, User $to, ?string $minute): DocumentMovement
+    {
+        $this->assertHolder($doc, $principal);
+        $this->assertRecipient($principal, $to, $doc);
+
+        return DB::transaction(fn () => $this->move($doc, MovementAction::Forwarded, $principal, $actor, $to, $minute));
+    }
+
+    /**
+     * Records an approval. Only Director and above; the EC's approval is final.
+     * The approver may forward it on in the same step (e.g. Director approves
+     * and sends it up to the ED), or keep it to close/forward later.
+     */
+    public function approve(Document $doc, User $principal, User $actor, ?string $minute, ?User $forwardTo = null): DocumentMovement
+    {
+        $this->assertHolder($doc, $principal);
+        $this->assertNotFinal($doc);
+        if (! $principal->canApprove()) {
+            throw ValidationException::withMessages(['action' => 'Only a Director or higher can approve.']);
+        }
+        if ($forwardTo) {
+            $this->assertRecipient($principal, $forwardTo, $doc);
+        }
+
+        return DB::transaction(function () use ($doc, $principal, $actor, $minute, $forwardTo) {
+            $final = $principal->isEc() || ! $forwardTo;
+            $movement = $this->record($doc, MovementAction::Approved, $principal, $actor, null, $minute);
+
+            if ($final) {
+                $doc->status = DocumentStatus::Approved;
+                $doc->approved_at = now();
+                $doc->final_approved_by = $principal->id;
+            }
+            $doc->save();
+
+            $this->notify($doc, $doc->creator, MovementAction::Approved, $principal, $actor, $minute, exclude: [$principal->id, $actor->id]);
+
+            if ($forwardTo) {
+                $this->move($doc, MovementAction::Forwarded, $principal, $actor, $forwardTo, null);
+            }
+
+            return $movement;
+        });
+    }
+
+    /** Final rejection, with reason. The document returns to its author for information and is closed. */
+    public function reject(Document $doc, User $principal, User $actor, string $reason): DocumentMovement
+    {
+        $this->assertHolder($doc, $principal);
+        $this->assertNotFinal($doc);
+        if (! $principal->canApprove()) {
+            throw ValidationException::withMessages(['action' => 'Only a Director or higher can reject. Use "Return" to send it back instead.']);
+        }
+
+        return DB::transaction(function () use ($doc, $principal, $actor, $reason) {
+            $movement = $this->record($doc, MovementAction::Rejected, $principal, $actor, $doc->creator, $reason);
+            $doc->status = DocumentStatus::Rejected;
+            $doc->current_holder_id = null;
+            $doc->held_since = null;
+            $doc->closed_at = now();
+            $doc->save();
+
+            $this->notify($doc, $doc->creator, MovementAction::Rejected, $principal, $actor, $reason, exclude: [$principal->id, $actor->id]);
+
+            return $movement;
+        });
+    }
+
+    /** Send back to anyone earlier in the trail, with a reason (or a request for clarification). */
+    public function returnTo(Document $doc, User $principal, User $actor, User $to, string $reason, bool $clarification = false): DocumentMovement
+    {
+        $this->assertHolder($doc, $principal);
+        if (! $doc->earlierHolders()->contains('id', $to->id)) {
+            throw ValidationException::withMessages(['to_user_id' => 'You can only return a document to someone who handled it earlier.']);
+        }
+
+        $action = $clarification ? MovementAction::ClarificationRequested : MovementAction::Returned;
+
+        return DB::transaction(fn () => $this->move($doc, $action, $principal, $actor, $to, $reason));
+    }
+
+    /** Noted/treated: the holder has dealt with it and no further movement is needed. */
+    public function note(Document $doc, User $principal, User $actor, ?string $minute): DocumentMovement
+    {
+        return $this->finish($doc, MovementAction::Noted, $principal, $actor, $minute);
+    }
+
+    /** Close and file. */
+    public function close(Document $doc, User $principal, User $actor, ?string $minute): DocumentMovement
+    {
+        return $this->finish($doc, MovementAction::Closed, $principal, $actor, $minute);
+    }
+
+    /** Recall to draft while the first recipient has not opened it. */
+    public function recall(Document $doc, User $principal, User $actor): DocumentMovement
+    {
+        $this->assertStatus($doc, [DocumentStatus::InProgress]);
+
+        return DB::transaction(function () use ($doc, $principal, $actor) {
+            $movement = $this->record($doc, MovementAction::Recalled, $principal, $actor, null, null);
+            $doc->status = DocumentStatus::Draft;
+            $doc->current_holder_id = null;
+            $doc->held_since = null;
+            $doc->save();
+
+            return $movement;
+        });
+    }
+
+    /** A comment from someone copied or earlier in the trail. Does not move the document. */
+    public function comment(Document $doc, User $user, string $minute): DocumentMovement
+    {
+        return DB::transaction(function () use ($doc, $user, $minute) {
+            $movement = $this->record($doc, MovementAction::Commented, $user, $user, null, $minute);
+            if ($doc->holder) {
+                $this->notify($doc, $doc->holder, MovementAction::Commented, $user, $user, $minute, exclude: [$user->id]);
+            }
+
+            return $movement;
+        });
+    }
+
+    /** Copy more people in (any holder may do this). */
+    public function addCopies(Document $doc, User $by, array $userIds): void
+    {
+        $existing = $doc->ccUsers()->pluck('users.id')->all();
+        $new = array_values(array_diff(array_unique(array_map('intval', $userIds)), $existing, [$doc->created_by]));
+        if (! $new) {
+            return;
+        }
+        foreach ($new as $id) {
+            $doc->ccUsers()->attach($id, ['added_by' => $by->id]);
+        }
+        if (! $doc->isDraft()) {
+            $this->notifyCc($doc, $by, $new);
+        }
+    }
+
+    /** Read receipt: first time the current recipient (or their delegate) opens it. */
+    public function markRead(Document $doc, User $viewer): void
+    {
+        $holderId = $doc->current_holder_id;
+        if ($holderId && ($holderId === $viewer->id || (! $doc->is_confidential && $doc->holder && $viewer->canActFor($doc->holder)))) {
+            $latest = $doc->movements()
+                ->whereIn('action', $this->transferActions())
+                ->where('to_user_id', $holderId)
+                ->reorder('id', 'desc')->first();
+            if ($latest && ! $latest->read_at) {
+                $latest->forceFill(['read_at' => now()])->save();
+            }
+        }
+
+        $doc->recipients()->where('user_id', $viewer->id)->whereNull('read_at')->update(['read_at' => now()]);
+    }
+
+    // ---------------------------------------------------------------- internals
+
+    private function finish(Document $doc, MovementAction $action, User $principal, User $actor, ?string $minute): DocumentMovement
+    {
+        $this->assertHolder($doc, $principal);
+
+        return DB::transaction(function () use ($doc, $action, $principal, $actor, $minute) {
+            $movement = $this->record($doc, $action, $principal, $actor, null, $minute);
+            if ($doc->status !== DocumentStatus::Approved) {
+                $doc->status = DocumentStatus::Closed;
+            }
+            // An approved document that is filed keeps "Approved" as its outcome
+            $doc->current_holder_id = null;
+            $doc->held_since = null;
+            $doc->closed_at = now();
+            $doc->save();
+
+            if ($doc->created_by !== $principal->id) {
+                $this->notify($doc, $doc->creator, $action, $principal, $actor, $minute, exclude: [$principal->id, $actor->id]);
+            }
+
+            return $movement;
+        });
+    }
+
+    /** Records a transfer and makes $to the holder. */
+    private function move(Document $doc, MovementAction $action, User $principal, User $actor, User $to, ?string $minute): DocumentMovement
+    {
+        $movement = $this->record($doc, $action, $principal, $actor, $to, $minute);
+        $doc->current_holder_id = $to->id;
+        $doc->held_since = now();
+        $doc->save();
+
+        $this->notify($doc, $to, $action, $principal, $actor, $minute);
+
+        return $movement;
+    }
+
+    private function record(Document $doc, MovementAction $action, User $principal, User $actor, ?User $to, ?string $minute): DocumentMovement
+    {
+        $movement = $doc->movements()->create([
+            'action' => $action,
+            'from_user_id' => $principal->id,
+            'acted_by_id' => $actor->is($principal) ? null : $actor->id,
+            'to_user_id' => $to?->id,
+            'minute' => $minute !== null && trim($minute) !== '' ? trim($minute) : null,
+            'ip' => request()?->ip(),
+            'user_agent' => substr((string) request()?->userAgent(), 0, 255) ?: null,
+        ]);
+
+        $log = activity('documents')->causedBy($actor)->performedOn($doc)->event($action->value)
+            ->withProperties(array_filter([
+                'reference' => $doc->reference,
+                'to' => $to?->name,
+                'on_behalf_of' => $actor->is($principal) ? null : $principal->name,
+                'ip' => request()?->ip(),
+            ]));
+        $log->log($action->label());
+
+        return $movement;
+    }
+
+    /** Notify a person, plus their current delegates (for non-confidential documents). */
+    private function notify(Document $doc, ?User $user, MovementAction $action, User $principal, User $actor, ?string $minute, array $exclude = []): void
+    {
+        if (! $user || ! $user->is_active || in_array($user->id, $exclude, true)) {
+            return;
+        }
+        $recipients = collect([$user]);
+        if (! $doc->is_confidential) {
+            $delegateIds = $user->delegationsGiven()->current()->pluck('delegate_id');
+            $recipients = $recipients->merge(User::active()->whereIn('id', $delegateIds)->whereNotIn('id', $exclude)->get());
+        }
+
+        Notification::send($recipients->unique('id'), new DocumentActivity($doc, $action, $principal, $actor, $minute, $user));
+    }
+
+    private function notifyCc(Document $doc, User $by, ?array $onlyIds = null): void
+    {
+        $users = $doc->ccUsers()->active()->when($onlyIds, fn ($q) => $q->whereIn('users.id', $onlyIds))->get()
+            ->reject(fn ($u) => $u->id === $by->id);
+        if ($users->isNotEmpty()) {
+            Notification::send($users, new DocumentActivity($doc, null, $by, $by, null, null, copied: true));
+        }
+    }
+
+    private function assertHolder(Document $doc, User $principal): void
+    {
+        if (! $doc->isOpen() || $doc->current_holder_id !== $principal->id) {
+            throw ValidationException::withMessages(['action' => 'This document is not with you, so you cannot act on it.']);
+        }
+    }
+
+    private function assertNotFinal(Document $doc): void
+    {
+        if ($doc->isFinallyApproved()) {
+            throw ValidationException::withMessages(['action' => 'The Executive Chairman has already given final approval.']);
+        }
+    }
+
+    private function assertStatus(Document $doc, array $allowed): void
+    {
+        if (! in_array($doc->status, $allowed, true)) {
+            throw ValidationException::withMessages(['action' => 'That action is not possible while the document is '.strtolower($doc->status->label()).'.']);
+        }
+    }
+
+    private function assertRecipient(User $sender, User $to, Document $doc): void
+    {
+        if (! $this->routing->canSendTo($sender, $to, $doc)) {
+            throw ValidationException::withMessages(['to_user_id' => "You are not permitted to send to {$to->name}."]);
+        }
+    }
+
+    private function transferActions(): array
+    {
+        return array_values(array_map(fn ($a) => $a->value, array_filter(MovementAction::cases(), fn ($a) => $a->transfersHolder())));
+    }
+}

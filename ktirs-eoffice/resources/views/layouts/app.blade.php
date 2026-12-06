@@ -1,6 +1,9 @@
 @php
     $user = auth()->user();
     $orgShort = \App\Models\Setting::get('org_short_name');
+    $inboxCount = \App\Models\Document::inboxFor($user)->count();
+    $unreadNotifications = $user->unreadNotifications()->latest()->limit(8)->get();
+    $unreadCount = $user->unreadNotifications()->count();
     $isAdmin = $user->can('manage users') || $user->can('manage organisation') || $user->can('manage delegations') || $user->can('manage settings') || $user->canViewAuditLog();
 @endphp
 <!DOCTYPE html>
@@ -13,6 +16,7 @@
     <title>{{ isset($title) ? $title.' · ' : '' }}{{ $orgShort }} e-Office</title>
     <link rel="icon" type="image/png" href="{{ route('branding.logo') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('head')
 </head>
 <body class="h-full font-sans text-gray-900 antialiased" x-data="{ sidebarOpen: false }" @keydown.escape="sidebarOpen = false">
 
@@ -35,10 +39,18 @@
 
     <nav class="flex-1 space-y-4 overflow-y-auto px-3 py-3">
         <div class="space-y-1">
+            <a href="{{ route('documents.create') }}" class="mb-2 flex items-center justify-center gap-2 rounded-md bg-gold-500 px-3 py-2 text-sm font-semibold text-brand-950 hover:bg-gold-400">
+                <x-icon name="plus" class="h-5 w-5" /> New document
+            </a>
             <x-sidebar-link route="dashboard" icon="home" label="Dashboard" />
-            <x-sidebar-link route="inbox.index" icon="inbox" label="Inbox" soon />
-            <x-sidebar-link route="sent.index" icon="send" label="Sent" soon />
-            <x-sidebar-link route="drafts.index" icon="pencil" label="Drafts" soon />
+            <x-sidebar-link route="inbox.index" icon="inbox" label="Inbox" :count="$inboxCount" />
+            <x-sidebar-link route="sent.index" icon="send" label="Sent" />
+            <x-sidebar-link route="drafts.index" icon="pencil" label="Drafts" />
+            <x-sidebar-link route="copied.index" icon="copy" label="Copied to me" />
+            @if(\App\Models\Document::canOpenRegister($user))
+                <x-sidebar-link route="register.index" icon="book" label="Directorate register" />
+            @endif
+            <x-sidebar-link route="search.index" icon="search" label="Search" />
         </div>
 
         <div class="space-y-1">
@@ -98,9 +110,34 @@
             @endisset
         </div>
 
-        <a href="{{ route('inbox.index') }}" class="relative rounded-full p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700" title="Notifications (Phase 2)">
-            <span class="sr-only">Notifications</span><x-icon name="bell" class="h-6 w-6" />
-        </a>
+        <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+            <button type="button" @click="open = !open" class="relative rounded-full p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700">
+                <span class="sr-only">Notifications</span><x-icon name="bell" class="h-6 w-6" />
+                @if($unreadCount)
+                    <span class="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
+                @endif
+            </button>
+            <div x-cloak x-show="open" x-transition class="fixed inset-x-2 top-16 z-50 rounded-md border border-gray-200 bg-white shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96">
+                <div class="flex items-center justify-between border-b border-gray-100 px-4 py-2">
+                    <span class="text-sm font-semibold">Notifications</span>
+                    @if($unreadCount)
+                        <form method="POST" action="{{ route('notifications.read-all') }}">@csrf<button class="text-xs text-brand-700 hover:underline">Mark all read</button></form>
+                    @endif
+                </div>
+                <div class="max-h-96 divide-y divide-gray-100 overflow-y-auto">
+                    @forelse($unreadNotifications as $n)
+                        <a href="{{ route('notifications.open', $n->id) }}" class="block px-4 py-2.5 hover:bg-gray-50">
+                            <span class="block text-sm font-medium text-gray-900">{{ $n->data['headline'] ?? 'Update' }}</span>
+                            <span class="block truncate text-xs text-gray-500">{{ $n->data['reference'] ?? '' }} · {{ $n->data['subject'] ?? '' }}</span>
+                            <span class="block text-[11px] text-gray-400">{{ $n->created_at->diffForHumans() }}</span>
+                        </a>
+                    @empty
+                        <p class="px-4 py-6 text-center text-sm text-gray-500">You are all caught up.</p>
+                    @endforelse
+                </div>
+                <a href="{{ route('notifications.index') }}" class="block border-t border-gray-100 px-4 py-2 text-center text-xs font-medium text-brand-700 hover:bg-gray-50">See all notifications</a>
+            </div>
+        </div>
 
         <div class="relative" x-data="{ open: false }" @click.outside="open = false">
             <button type="button" @click="open = !open" class="flex items-center gap-2 rounded-full p-0.5 pr-2 hover:bg-gray-100">

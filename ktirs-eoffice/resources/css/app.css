@@ -27,3 +27,17 @@
 }
 
 [x-cloak] { display: none !important; }
+
+/* Rich-text bodies (Trix output, sanitised server-side) */
+@layer components {
+    .trix-content h1 { @apply mb-2 mt-4 text-lg font-bold; }
+    .trix-content p, .trix-content div { @apply mb-2; }
+    .trix-content ul { @apply mb-2 list-disc pl-6; }
+    .trix-content ol { @apply mb-2 list-decimal pl-6; }
+    .trix-content blockquote { @apply my-2 border-l-4 border-gray-300 pl-3 italic text-gray-700; }
+    .trix-content pre { @apply my-2 overflow-x-auto rounded bg-gray-100 p-3 font-mono text-sm; }
+    .trix-content a { @apply text-brand-700 underline; }
+}
+
+/* Files go in the Attachments section, not inside the text */
+trix-toolbar .trix-button-group--file-tools { display: none !important; }

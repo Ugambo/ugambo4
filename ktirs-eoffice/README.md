@@ -13,8 +13,8 @@ files and approvals moving online between directorates.
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Foundation: setup, sign-in, ranks/roles, directorates/departments, user admin, layout, dashboard shell, seeders | **Done** |
-| 2 | e-Memo core: compose, drafts, inbox/sent, movement log, minute, forward, return, approve, cc, confidentiality, urgency, notifications | Next |
-| 3 | Signatures and PDFs: signature pad/upload, PIN, signed PDF with letterhead, stamp, QR verification, locking | |
+| 2 | e-Memo core, extended to all directorate activities (memos, internal letters, reports, payment vouchers, store requisitions): compose, drafts, inbox/sent, movement log, minute, forward, return, approve, cc, confidentiality, urgency, directorate registers, notifications | **Done** |
+| 3 | Signatures and PDFs: signature pad/upload, PIN, signed PDF with letterhead, stamp, QR verification, locking | Next |
 | 4 | Registry: incoming correspondence, acknowledgment slip, outgoing dispatch | |
 | 5 | File registry: files, attaching documents, legacy uploads, file requests | |
 | 6 | Circulars, HR requests, reports, full audit log with exports | |
@@ -85,6 +85,48 @@ under Admin → Settings (stored privately and used on screens and PDF letterhea
 - **Files**: the private `local` disk (`storage/app/private`) is never served directly; files are streamed only by
   controllers that check permissions. No `storage:link` is needed.
 
+## What Phase 2 contains
+
+One document engine serves every directorate activity. Each document belongs to the directorate and
+department of the person it is written for, and carries a reference such as `KTIRS/DIRA/PV/2026/0001`
+(type codes: MEMO, LTR internal letter, RPT report, PV payment voucher, SRQ store requisition).
+
+- **Compose**: type, To, optional "through" chain, cc, urgency (Normal / Urgent / Very Urgent),
+  confidential flag, rich text (sanitised), attachments, a covering minute, and a link to an earlier
+  document. Vouchers have payee, bank, account, budget head and priced lines with a total; store
+  requisitions have the store, a "needed by" date and quantity lines; reports have a period.
+  Drafts can be saved, edited and deleted. A secretary/PA with a delegation can write for their principal.
+- **Routing** (`app/Services/Routing.php`): a flexible movement log, not a fixed chain. A user may send to their
+  own directorate, any Director (directorate head), HR, and anyone of higher rank; the EC and EDs may send to
+  anyone (rules in `config/eoffice.php` → `routing`). The next recipient is suggested from the through chain,
+  then by rank (Staff → HOD or Director → supervising ED → EC).
+- **Actions by the holder** (`app/Services/DocumentWorkflow.php`): minute and forward; approve (Director and
+  above, optionally forwarding for higher approval; the EC's approval is final); return to anyone earlier in the
+  trail with a reason; request clarification; reject with a reason; mark as noted; close and file. People copied,
+  and earlier handlers, may add comments. The author can recall it until the first recipient opens it.
+  Every movement records from, to, action, minute, time, IP address and "on behalf of".
+- **Lists**: inbox (most urgent, then longest waiting), sent (with where each item is now), drafts,
+  copied to me, search with filters, and a **directorate register** for heads of directorates/departments and the
+  supervising ED (non-confidential items of their units; switch off in `config/eoffice.php` → `registers`).
+- **Visibility** (`app/Policies/DocumentPolicy.php`): the trail, the EC, people copied and active delegates.
+  Confidential documents: the trail and the EC only (no cc, delegates, admins or registers), plus any user
+  explicitly given "audit confidential documents". An EC view from outside the trail is logged.
+- **Notifications**: bell with unread count, notifications page, and email (per user, on by default) sent
+  through the database queue; a weekday 07:30 reminder for anything held longer than the SLA (working days,
+  excluding weekends and the public holidays listed in Settings).
+- **Dashboard**: live counts, the items awaiting you, and for the EC/EDs pending and overdue per directorate
+  and the longest overdue items.
+
+## Scheduler (cron)
+
+The queue and the daily reminders run from one cron entry (no long-running worker needed):
+
+```
+* * * * * cd /path/to/ktirs-eoffice && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Locally, `php artisan schedule:work` does the same.
+
 ## Code map
 
 ```
@@ -97,7 +139,14 @@ app/Http/Requests/Auth/LoginRequest.php  email/staff-ID sign-in and lockout
 app/Http/Controllers/Admin/            users, CSV import, directorates, departments, delegations, settings, audit log
 app/Listeners/LogAuthenticationEvents.php
 config/eoffice.php                     defaults (most editable in Admin → Settings)
-database/seeders/                      roles, placeholder directorates, Super Admin, DEMO users
+database/seeders/                      roles, placeholder directorates, Super Admin, DEMO users and sample documents
+app/Enums/{DocumentType,DocumentStatus,Urgency,MovementAction}.php
+app/Models/{Document,DocumentMovement,DocumentItem,DocumentRecipient,Attachment}.php
+app/Services/{Routing,DocumentWorkflow}.php   who may send to whom; every action on a document
+app/Policies/DocumentPolicy.php        who may see and act
+app/Support/{ReferenceNumber,WorkingDays,HtmlBody,Attachments}.php
+app/Notifications/                     document activity and overdue reminders
+app/Console/Commands/SendOverdueReminders.php, routes/console.php (schedule)
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

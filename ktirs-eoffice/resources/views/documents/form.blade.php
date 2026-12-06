@@ -1,0 +1,212 @@
+@php
+    $editing = $document->exists;
+    $type = old('type', $document->type?->value ?? 'memo');
+    $items = old('items', $document->exists ? $document->items->map(fn ($i) => [
+        'item_code' => $i->item_code, 'description' => $i->description, 'unit' => $i->unit,
+        'quantity' => $i->quantity !== null ? (float) $i->quantity : null,
+        'unit_price' => $i->unit_price !== null ? (float) $i->unit_price : null,
+    ])->all() : []);
+    if (! $items) { $items = [['item_code' => '', 'description' => '', 'unit' => '', 'quantity' => null, 'unit_price' => null]]; }
+    $meta = old('meta', $document->meta ?? []);
+    $nameMap = collect($allUserOptions)->pluck('name', 'id');
+@endphp
+@push('head') @vite('resources/js/editor.js') @endpush
+
+<x-app-layout :title="$editing ? 'Edit draft' : 'New'">
+    <x-slot name="header">{{ $editing ? 'Edit draft' : 'New document' }}</x-slot>
+
+    <form method="POST" enctype="multipart/form-data" action="{{ $editing ? route('documents.update', $document) : route('documents.store') }}"
+          class="mx-auto max-w-4xl space-y-5"
+          x-data="{
+              type: @js($type),
+              items: @js(array_values($items)),
+              names: @js($nameMap),
+              route: [],
+              get hasItems() { return ['voucher', 'store_requisition'].includes(this.type) },
+              get hasAmounts() { return this.type === 'voucher' },
+              lineAmount(i) { const q = parseFloat(i.quantity || 1), p = parseFloat(i.unit_price); return isNaN(p) ? null : q * p },
+              get total() { return this.items.reduce((s, i) => s + (this.lineAmount(i) || 0), 0) },
+              money(n) { return n === null ? '' : '₦' + n.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
+              addItem() { this.items.push({ item_code: '', description: '', unit: '', quantity: null, unit_price: null }) },
+              refreshRoute() {
+                  this.$nextTick(() => {
+                      const through = [...this.$root.querySelectorAll('input[name=\'through_ids[]\']')].map(i => this.names[i.value]);
+                      const to = this.$root.querySelector('input[name=addressed_to_id]');
+                      this.route = [...through, to ? this.names[to.value] : null].filter(Boolean);
+                  })
+              },
+          }"
+          x-init="refreshRoute()">
+        @csrf
+        @if($editing) @method('PUT') @endif
+
+        {{-- Type --}}
+        <div class="card card-body">
+            <span class="form-label">What are you writing?</span>
+            <div class="mt-2 flex flex-wrap gap-2">
+                @foreach($types as $t)
+                    <label class="cursor-pointer">
+                        <input type="radio" name="type" value="{{ $t->value }}" x-model="type" class="peer sr-only">
+                        <span class="inline-block rounded-full border border-gray-300 px-3 py-1.5 text-sm peer-checked:border-brand-700 peer-checked:bg-brand-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">{{ $t->label() }}</span>
+                    </label>
+                @endforeach
+            </div>
+            @error('type')<p class="form-error">{{ $message }}</p>@enderror
+
+            @if(! $editing && $principals->isNotEmpty())
+                <div class="mt-4 max-w-md">
+                    <label for="author_id" class="form-label">Write as</label>
+                    <select id="author_id" name="author_id" class="form-input">
+                        <option value="{{ auth()->id() }}">Myself ({{ auth()->user()->name }})</option>
+                        @foreach($principals as $p)<option value="{{ $p->id }}" @selected(old('author_id') == $p->id)>On behalf of {{ $p->name }} ({{ $p->designation ?: $p->rank->label() }})</option>@endforeach
+                    </select>
+                    <p class="form-help">Recorded as "by {{ auth()->user()->name }} on behalf of …". It belongs to their directorate.</p>
+                </div>
+            @elseif($editing && $document->composed_by)
+                <p class="mt-3 text-sm text-gold-800">Written on behalf of {{ $document->creator->name }}.</p>
+            @endif
+        </div>
+
+        {{-- Routing --}}
+        <div class="card" @click="refreshRoute()" @keyup="refreshRoute()" @picked="refreshRoute()">
+            <div class="card-header"><h2 class="font-semibold">Addressing</h2></div>
+            <div class="card-body space-y-4">
+                <div>
+                    <label class="form-label">To (final addressee) <span class="text-red-600">*</span> <span class="font-normal text-gray-500">— needed to send</span></label>
+                    <x-picker name="addressed_to_id" :options="$allUserOptions" :selected="old('addressed_to_id', $document->addressed_to_id)" />
+                    @error('addressed_to_id')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label class="form-label">Through (optional, in order)</label>
+                    <x-picker name="through_ids" :options="$allUserOptions" :selected="old('through_ids', $document->through_ids ?? [])" multiple placeholder="Add the people it should pass through first…" />
+                    <p class="form-help">It goes to the first "through" person first. Each person can still choose where it goes next.</p>
+                    @error('through_ids')<p class="form-error">{{ $message }}</p>@enderror
+                    @if($suggested)
+                        <p class="mt-2 text-sm">
+                            Suggested first recipient: <strong>{{ $suggested->name }}</strong> ({{ $suggested->designation ?: $suggested->rank->label() }})
+                            <button type="button" class="ml-1 text-brand-700 underline" @click="$dispatch('picker-set', { name: 'through_ids', id: {{ $suggested->id }} }); refreshRoute()">Send through them</button>
+                        </p>
+                    @endif
+                </div>
+                <div x-show="route.length" class="rounded-md bg-gray-50 px-3 py-2 text-sm">
+                    <span class="text-gray-500">Route:</span>
+                    <span class="font-medium">You</span>
+                    <template x-for="(name, i) in route" :key="i"><span> → <span class="font-medium" x-text="name"></span></span></template>
+                </div>
+                <div>
+                    <label class="form-label">Copy (cc)</label>
+                    <x-picker name="cc_ids" :options="$allUserOptions" :selected="old('cc_ids', $editing ? $document->ccUsers->pluck('id')->all() : [])" multiple placeholder="People who should see it and may comment…" />
+                </div>
+                <p class="text-xs text-gray-500">The first person it goes to must be someone you may send to: anyone in your directorate, any Director, HR, or a more senior rank. The EC and EDs may send to anyone.</p>
+            </div>
+        </div>
+
+        {{-- Content --}}
+        <div class="card">
+            <div class="card-header"><h2 class="font-semibold">Content</h2></div>
+            <div class="card-body space-y-4">
+                <x-form.input name="subject" label="Subject" :value="$document->subject" required maxlength="250" />
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <x-form.select name="urgency" label="Urgency" :options="$urgencies" :value="$document->urgency" />
+                    <div class="flex items-end pb-1">
+                        <x-form.checkbox name="is_confidential" label="Confidential" :checked="$document->is_confidential"
+                                         help="Only people it passes through (and the EC) can open it. Secretaries/PAs cannot act on it for their principal." />
+                    </div>
+                </div>
+
+                {{-- Voucher details --}}
+                <div x-show="type === 'voucher'" x-cloak class="grid grid-cols-1 gap-4 rounded-md border border-gold-200 bg-gold-50/50 p-3 sm:grid-cols-2">
+                    <x-form.input name="meta[payee_name]" label="Payee" :value="$meta['payee_name'] ?? ''" />
+                    <x-form.input name="meta[budget_head]" label="Budget head / sub-head" :value="$meta['budget_head'] ?? ''" />
+                    <x-form.input name="meta[payee_bank]" label="Payee bank" :value="$meta['payee_bank'] ?? ''" />
+                    <x-form.input name="meta[payee_account]" label="Account number" :value="$meta['payee_account'] ?? ''" inputmode="numeric" />
+                    @error('meta.payee_name')<p class="form-error sm:col-span-2">{{ $message }}</p>@enderror
+                </div>
+
+                {{-- Store requisition details --}}
+                <div x-show="type === 'store_requisition'" x-cloak class="grid grid-cols-1 gap-4 rounded-md border border-orange-200 bg-orange-50/50 p-3 sm:grid-cols-2">
+                    <x-form.input name="meta[store]" label="Store" :value="$meta['store'] ?? ''" placeholder="e.g. Main Store, Stationery Store" />
+                    <x-form.input name="meta[needed_by]" label="Needed by" type="date" :value="$meta['needed_by'] ?? ''" />
+                </div>
+
+                {{-- Report period --}}
+                <div x-show="type === 'report'" x-cloak class="grid grid-cols-1 gap-4 rounded-md border border-violet-200 bg-violet-50/50 p-3 sm:grid-cols-2">
+                    <x-form.input name="meta[period_from]" label="Period from" type="date" :value="$meta['period_from'] ?? ''" />
+                    <x-form.input name="meta[period_to]" label="Period to" type="date" :value="$meta['period_to'] ?? ''" />
+                </div>
+
+                {{-- Line items --}}
+                <div x-show="hasItems" x-cloak>
+                    <div class="flex items-center justify-between">
+                        <span class="form-label" x-text="hasAmounts ? 'Voucher lines' : 'Items requested'"></span>
+                        <button type="button" class="btn-secondary btn-sm" @click="addItem()"><x-icon name="plus" class="h-3 w-3" /> Add line</button>
+                    </div>
+                    @error('items')<p class="form-error">{{ $message }}</p>@enderror
+                    <div class="mt-2 space-y-2">
+                        <template x-for="(item, i) in items" :key="i">
+                            <div class="grid grid-cols-12 gap-2 rounded-md border border-gray-200 p-2">
+                                <input x-show="!hasAmounts" :name="`items[${i}][item_code]`" x-model="item.item_code" placeholder="Item code" class="form-input col-span-4 mt-0 sm:col-span-2">
+                                <input :name="`items[${i}][description]`" x-model="item.description" placeholder="Description" class="form-input mt-0" :class="hasAmounts ? 'col-span-12 sm:col-span-5' : 'col-span-8 sm:col-span-5'">
+                                <input x-show="!hasAmounts" :name="`items[${i}][unit]`" x-model="item.unit" placeholder="Unit (e.g. ream)" class="form-input col-span-4 mt-0 sm:col-span-2">
+                                <input :name="`items[${i}][quantity]`" x-model="item.quantity" type="number" step="0.01" min="0" placeholder="Qty" class="form-input col-span-4 mt-0 sm:col-span-2">
+                                <template x-if="hasAmounts">
+                                    <input :name="`items[${i}][unit_price]`" x-model="item.unit_price" type="number" step="0.01" min="0" placeholder="Unit price (₦)" class="form-input col-span-5 mt-0 sm:col-span-3">
+                                </template>
+                                <div class="col-span-3 flex items-center justify-end gap-2 sm:col-span-1" :class="hasAmounts ? 'sm:col-span-2' : ''">
+                                    <span x-show="hasAmounts" class="text-xs font-medium text-gray-700" x-text="money(lineAmount(item))"></span>
+                                    <button type="button" class="text-gray-400 hover:text-red-600" @click="items.splice(i, 1); if (!items.length) addItem()" aria-label="Remove line">&times;</button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                    <p x-show="hasAmounts" class="mt-2 text-right text-sm">Total: <strong x-text="money(total)"></strong></p>
+                </div>
+
+                <div>
+                    <label for="body" class="form-label" x-text="hasItems ? 'Details / justification (optional)' : 'Text'"></label>
+                    <input id="body" type="hidden" name="body" value="{{ old('body', $document->body) }}">
+                    <trix-editor input="body" class="trix-content form-input min-h-[12rem] bg-white"></trix-editor>
+                    @error('body')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+
+                <x-form.input name="related_reference" label="Refers to an earlier document (optional)" :value="old('related_reference', $document->related?->reference)" placeholder="Reference, e.g. KTIRS/DIRA/MEMO/2026/0004" />
+            </div>
+        </div>
+
+        {{-- Attachments --}}
+        <div class="card">
+            <div class="card-header"><h2 class="font-semibold">Attachments</h2></div>
+            <div class="card-body space-y-3">
+                @if($editing && $document->attachments->isNotEmpty())
+                    <ul class="space-y-1 text-sm">
+                        @foreach($document->attachments as $a)
+                            <li>📎 <a href="{{ route('attachments.show', $a) }}" class="text-brand-700 hover:underline">{{ $a->original_name }}</a> <span class="text-gray-500">({{ $a->humanSize() }})</span></li>
+                        @endforeach
+                    </ul>
+                @endif
+                <input type="file" name="attachments[]" multiple accept="{{ collect($attachmentExtensions)->map(fn ($e) => '.'.$e)->join(',') }}" class="block w-full text-sm">
+                <p class="form-help">Allowed: {{ implode(', ', $attachmentExtensions) }} · up to {{ $maxUploadMb }} MB each · max {{ \App\Support\Attachments::MAX_FILES }} at a time.</p>
+                @error('attachments')<p class="form-error">{{ $message }}</p>@enderror
+                @foreach($errors->get('attachments.*') as $messages)@foreach($messages as $m)<p class="form-error">{{ $m }}</p>@endforeach @endforeach
+            </div>
+        </div>
+
+        <div class="card card-body">
+            <label for="cover_minute" class="form-label">Covering minute (optional)</label>
+            <textarea id="cover_minute" name="cover_minute" rows="2" class="form-input" placeholder="e.g. Forwarded for your kind consideration and approval, please.">{{ old('cover_minute') }}</textarea>
+        </div>
+
+        <div class="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-2 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+            <button name="intent" value="send" class="btn-primary"><x-icon name="send" class="h-4 w-4" /> Send</button>
+            <button name="intent" value="draft" class="btn-secondary">Save draft</button>
+            @if($editing && ! $document->reference)
+                <button type="submit" form="delete-draft" class="ml-auto text-sm text-red-700 hover:underline" onclick="return confirm('Delete this draft?')">Delete draft</button>
+            @endif
+        </div>
+    </form>
+
+    @if($editing && ! $document->reference)
+        <form id="delete-draft" method="POST" action="{{ route('documents.destroy', $document) }}">@csrf @method('DELETE')</form>
+    @endif
+</x-app-layout>

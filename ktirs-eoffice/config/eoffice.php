@@ -22,6 +22,7 @@ return [
     'sla_working_days' => 3,
     'reference_format' => 'KTIRS/{DIR}/{TYPE}/{YEAR}/{SEQ}',
     'reference_seq_padding' => 4,
+    'public_holidays' => '',
 
     // Uploads
     'max_upload_mb' => 10,
@@ -36,13 +37,27 @@ return [
     'verify_mode' => 'public',
 
     /*
+    | Directorate registers: besides the people in a document's trail, these may
+    | read (not act on) a directorate's non-confidential activities:
+    |  heads        – the Director of the originating directorate, and the HOD of its department
+    |  supervising_ed – the Executive Director the directorate reports to
+    */
+    'registers' => [
+        'heads' => true,
+        'supervising_ed' => true,
+    ],
+
+    /*
     | Who a user may send to (used from Phase 2). Each rule can be switched off.
     |  same_directorate  – anyone in the sender's own directorate
     |  directorate_heads – the Director (head) of any directorate
     |  hr                – anyone holding the HR role
     |  higher_ranks      – anyone of a more senior rank
+    |  executives_to_anyone – the EC and EDs may send to anyone
+    | Anyone may also return a document to a person already in its trail.
     */
     'routing' => [
+        'executives_to_anyone' => true,   // EC and EDs may send to anyone (downward routing)
         'same_directorate' => true,
         'directorate_heads' => true,
         'hr' => true,

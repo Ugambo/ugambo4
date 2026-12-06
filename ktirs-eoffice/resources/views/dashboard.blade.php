@@ -13,7 +13,7 @@
     <div class="mb-6">
         <h2 class="text-xl font-semibold text-gray-900">Welcome, {{ $user->name }}</h2>
         <p class="text-sm text-gray-500">
-            {{ $user->designation ?: $user->rank->label() }}@if($user->directorate) · {{ $user->directorate->name }}@endif
+            {{ $user->designation ?: $user->rank->label() }}@if($user->directorate && ! str_contains((string) $user->designation, $user->directorate->name)) · {{ $user->directorate->name }}@endif
             · {{ now()->format('l, j F Y') }}
         </p>
     </div>
@@ -38,8 +38,12 @@
     <div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <section class="card xl:col-span-2">
             <div class="card-header"><h3 class="font-semibold">Awaiting my action</h3><a href="{{ route('inbox.index') }}" class="text-sm text-brand-700 hover:underline">Open inbox</a></div>
-            <div class="card-body text-sm text-gray-500">
-                Nothing yet. Memos, letters and requests that reach you will be listed here, most urgent first (from Phase 2).
+            <div class="card-body space-y-2">
+                @forelse($awaiting as $doc)
+                    <x-doc.card :document="$doc" mode="inbox" :sla="$sla" />
+                @empty
+                    <p class="text-sm text-gray-500">Nothing is waiting for you. <a href="{{ route('documents.create') }}" class="text-brand-700 underline">Write a memo</a>.</p>
+                @endforelse
             </div>
         </section>
 
@@ -53,7 +57,7 @@
         <section class="card mt-6">
             <div class="card-header">
                 <h3 class="font-semibold">Organisation-wide: pending by directorate</h3>
-                <span class="text-xs text-gray-500">Figures go live with e-Memo (Phase 2)</span>
+                <span class="text-xs text-gray-500">Overdue = with one person over {{ $sla }} working days</span>
             </div>
             <div class="overflow-x-auto">
                 <table class="table">
@@ -64,7 +68,28 @@
                             <td class="font-medium">{{ $row['directorate']->name }} <span class="text-gray-400">({{ $row['directorate']->abbreviation }})</span></td>
                             <td>{{ $row['directorate']->head?->name ?? '—' }}</td>
                             <td class="text-right">{{ $row['pending'] }}</td>
-                            <td class="text-right">{{ $row['overdue'] }}</td>
+                            <td @class(['text-right', 'font-bold text-red-600' => $row['overdue']])>{{ $row['overdue'] }}</td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    @endif
+
+    @if($oldest && $oldest->isNotEmpty())
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Longest overdue</h3></div>
+            <div class="overflow-x-auto">
+                <table class="table">
+                    <thead><tr><th>Reference</th><th>Subject</th><th>With</th><th class="text-right">Working days</th></tr></thead>
+                    <tbody>
+                    @foreach($oldest as $doc)
+                        <tr>
+                            <td class="font-mono text-xs"><a href="{{ route('documents.show', $doc) }}" class="text-brand-700 hover:underline">{{ $doc->reference }}</a></td>
+                            <td class="max-w-xs truncate">{{ $doc->subject }}</td>
+                            <td>{{ $doc->holder?->name }}</td>
+                            <td class="text-right font-bold text-red-600">{{ $doc->daysPending() }}</td>
                         </tr>
                     @endforeach
                     </tbody>

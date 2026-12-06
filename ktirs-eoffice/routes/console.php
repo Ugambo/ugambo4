@@ -1,8 +1,21 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+/*
+| One cron entry runs everything (see DEPLOY.md):
+|   * * * * * cd /home/USER/eoffice && php artisan schedule:run >> /dev/null 2>&1
+*/
+
+// Process queued emails/notifications for up to ~50 seconds each minute, then exit.
+// No long-running worker is needed on shared hosting.
+Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')
+    ->everyMinute()
+    ->withoutOverlapping(5);
+
+// Daily reminder of overdue items (working days only)
+Schedule::command('eoffice:overdue-reminders')->weekdays()->at('07:30');
+
+// Housekeeping
+Schedule::command('queue:prune-failed --hours=720')->daily();
+Schedule::command('model:prune')->daily();
