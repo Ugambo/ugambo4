@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Rank;
+use App\Support\FinanceAccess;
 use App\Support\RevenueAccess;
 use App\Support\Roles;
 use Database\Factories\UserFactory;
@@ -193,6 +194,19 @@ class User extends Authenticatable
     }
 
     private ?bool $canSeeRevenueCache = null;
+
+    /** Sees the Finance menu: Finance & Accounts, auditors, the EC, and Directors and EDs for their own budgets. */
+    public function canSeeFinance(): bool
+    {
+        return $this->canSeeFinanceCache ??= FinanceAccess::hasAny($this);
+    }
+
+    private ?bool $canSeeFinanceCache = null;
+
+    public function canManageFinance(): bool
+    {
+        return $this->can(Roles::MANAGE_FINANCE);
+    }
 
     public function canManageRevenue(): bool
     {

@@ -145,7 +145,20 @@
                 {{-- Voucher details --}}
                 <div x-show="type === 'voucher'" x-cloak class="grid grid-cols-1 gap-4 rounded-md border border-gold-200 bg-gold-50/50 p-3 sm:grid-cols-2">
                     <x-form.input name="meta[payee_name]" label="Payee" :value="$meta['payee_name'] ?? ''" />
-                    <x-form.input name="meta[budget_head]" label="Budget head / sub-head" :value="$meta['budget_head'] ?? ''" />
+                    @if($budgetLines->isNotEmpty())
+                        <div>
+                            <label for="meta_budget_line_id" class="form-label">Budget line <span class="text-red-600">*</span></label>
+                            <select id="meta_budget_line_id" name="meta[budget_line_id]" class="form-input">
+                                <option value="">Choose the line it is charged to…</option>
+                                @foreach($budgetLines as $bl)
+                                    <option value="{{ $bl['id'] }}" @selected((int) old('meta.budget_line_id', $meta['budget_line_id'] ?? 0) === $bl['id'])>{{ $bl['label'] }} — ₦{{ number_format($bl['available'], 2) }} left</option>
+                                @endforeach
+                            </select>
+                            @error('meta.budget_line_id')<p class="form-error">{{ $message }}</p>@enderror
+                        </div>
+                    @else
+                        <x-form.input name="meta[budget_head]" label="Budget head / sub-head" :value="$meta['budget_head'] ?? ''" />
+                    @endif
                     <x-form.input name="meta[payee_bank]" label="Payee bank" :value="$meta['payee_bank'] ?? ''" />
                     <x-form.input name="meta[payee_account]" label="Account number" :value="$meta['payee_account'] ?? ''" inputmode="numeric" />
                     @error('meta.payee_name')<p class="form-error sm:col-span-2">{{ $message }}</p>@enderror

@@ -58,6 +58,10 @@ class Setting extends Model
             'revenue_return_due_day' => ['Monthly collection returns due by day', 'int', ['required', 'integer', 'min:1', 'max:28'], 'Revenue',
                 'Each office\'s return for a month is due by this day of the following month. Offices that have not sent it are reminded the next day.'],
 
+            'budget_control' => ['When a payment voucher exceeds its budget line', 'select', ['required', 'in:warn,block'], 'Finance',
+                'warn: approvers and Finance see that the line does not have enough left. block: the final approval is refused until the budget is adjusted (supplementary budget or virement).',
+                ['warn' => 'Warn the approver', 'block' => 'Refuse the final approval']],
+
             'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
             'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',
                 'public: anyone with the code sees reference, date, signatories and status. login: staff must sign in.',

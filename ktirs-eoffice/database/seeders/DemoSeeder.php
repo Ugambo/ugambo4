@@ -96,6 +96,7 @@ class DemoSeeder extends Seeder
         $make('DEMO-0034', 'Safiya Abdullahi', Rank::Staff, 'P.A. to the Executive Director, Corporate Service')->update(['pa_to_id' => $ed2->id]);
         $make('DEMO-0035', 'Musa Garba', Rank::Staff, 'Store Officer', $dirs['AGSD'], null, [Roles::STOREKEEPER]);
         $make('DEMO-0036', 'Jamilu Abdullahi', Rank::Staff, 'Revenue Accountant', $dirs['RAD'], null, [Roles::REVENUE_ACCOUNTING]);
+        $make('DEMO-0037', 'Ladidi Usman', Rank::Staff, 'Accounts Officer', $dirs['FAD'], null, [Roles::ACCOUNTS]);
 
         // An Area Revenue Office: its Controller and an officer on the collections desk
         $funtua = Department::where('abbreviation', 'ARO-FUN')->first();
@@ -117,13 +118,13 @@ class DemoSeeder extends Seeder
             $u, SignatureImage::normalise(DemoSignature::png($u->name), removeWhite: false)
         ));
 
-        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class, DemoRegistrySeeder::class, DemoFilesSeeder::class, DemoCircularsSeeder::class, DemoStoresSeeder::class, DemoRevenueSeeder::class]);
+        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class, DemoRegistrySeeder::class, DemoFilesSeeder::class, DemoCircularsSeeder::class, DemoStoresSeeder::class, DemoRevenueSeeder::class, DemoFinanceSeeder::class]);
 
         $this->command?->newLine();
         $this->command?->warn('  DEMO USERS (sample data, shown once)');
         $this->command?->line('  Sign in with a staff ID, e.g. DEMO-0001 (EC), DEMO-0010 (Director, Field Operations), DEMO-0011 (staff)');
         $this->command?->line("  Shared demo password: {$password}");
-        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Revenue Operations), DEMO-0034 (ED Corporate Service). Storekeeper: DEMO-0035. Revenue Accountant: DEMO-0036. Area Revenue Controller, Funtua: DEMO-0040 (officer DEMO-0041).');
+        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Revenue Operations), DEMO-0034 (ED Corporate Service). Storekeeper: DEMO-0035. Revenue Accountant: DEMO-0036. Accounts officer: DEMO-0037. Area Revenue Controller, Funtua: DEMO-0040 (officer DEMO-0041).');
         $this->command?->line('  Deactivate all DEMO- users and retire their HR records before go-live.');
         $this->command?->newLine();
     }

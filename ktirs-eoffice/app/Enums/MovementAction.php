@@ -23,6 +23,9 @@ enum MovementAction: string
     case Filed = 'filed';
     case StoreIssued = 'store_issued';
     case StoreClosed = 'store_closed';
+    case Paid = 'paid';
+    case PaymentReversed = 'payment_reversed';
+    case PaymentClosed = 'payment_closed';
 
     public function label(): string
     {
@@ -45,6 +48,9 @@ enum MovementAction: string
             self::Filed => 'Put into a file',
             self::StoreIssued => 'Items issued by the store',
             self::StoreClosed => 'Closed by the store',
+            self::Paid => 'Payment recorded by Finance',
+            self::PaymentReversed => 'Payment reversed by Finance',
+            self::PaymentClosed => 'Closed for payment by Finance',
         };
     }
 
@@ -57,8 +63,8 @@ enum MovementAction: string
     public function dotClasses(): string
     {
         return match ($this) {
-            self::Approved, self::LeaveGranted, self::Dispatched, self::StoreIssued => 'bg-brand-600',
-            self::StoreClosed => 'bg-orange-500',
+            self::Approved, self::LeaveGranted, self::Dispatched, self::StoreIssued, self::Paid => 'bg-brand-600',
+            self::StoreClosed, self::PaymentClosed, self::PaymentReversed => 'bg-orange-500',
             self::Received, self::SentForDispatch => 'bg-indigo-500',
             self::HandedOver => 'bg-violet-500',
             self::Rejected => 'bg-red-600',

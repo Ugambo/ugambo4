@@ -178,6 +178,21 @@
         </section>
     @endif
 
+    @if($financePanel)
+        @php $fp = $financePanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Finance &amp; Accounts</h3><a href="{{ route('finance.payments.index') }}" class="text-sm text-brand-700 hover:underline">Payments</a></div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-4">
+                <div><dt class="text-gray-500">Approved vouchers waiting for payment</dt><dd class="text-2xl font-bold {{ $fp['waiting'] && $fp['canRecord'] ? 'text-gold-800' : '' }}"><a href="{{ route('finance.payments.index') }}" class="hover:underline">{{ $fp['waiting'] }}</a></dd></div>
+                <div><dt class="text-gray-500">Still to pay on them</dt><dd class="text-2xl font-bold"><a href="{{ route('finance.reports', ['report' => 'outstanding']) }}" class="hover:underline">₦{{ number_format($fp['outstanding']) }}</a></dd></div>
+                <div><dt class="text-gray-500">Paid this month</dt><dd class="text-2xl font-bold"><a href="{{ route('finance.reports', ['report' => 'payments', 'from' => now()->startOfMonth()->toDateString()]) }}" class="hover:underline">₦{{ number_format($fp['paidMonth']) }}</a></dd></div>
+                <div><dt class="text-gray-500">{{ $fp['year'] }} budget used</dt>
+                    <dd class="text-2xl font-bold"><a href="{{ route('finance.budget.index') }}" class="hover:underline">{{ $fp['revised'] > 0 ? number_format($fp['used'] / $fp['revised'] * 100, 1).'%' : '—' }}</a></dd>
+                    <dd class="text-xs text-gray-500">₦{{ number_format($fp['used']) }} paid and committed of ₦{{ number_format($fp['revised']) }}</dd></div>
+            </dl>
+        </section>
+    @endif
+
     @if($storesPanel)
         <section class="card mt-6">
             <div class="card-header"><h3 class="font-semibold">Stores</h3><a href="{{ route('stores.index') }}" class="text-sm text-brand-700 hover:underline">Stores overview</a></div>

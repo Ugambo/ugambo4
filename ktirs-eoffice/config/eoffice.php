@@ -44,6 +44,9 @@ return [
     'senior_grade_level' => 7,
     'revenue_return_due_day' => 10,
 
+    // Finance: 'warn' or 'block' a final approval that would overspend the voucher's budget line
+    'budget_control' => 'warn',
+
     /*
     | Directorate registers: besides the people in a document's trail, these may
     | read (not act on) a directorate's non-confidential activities:

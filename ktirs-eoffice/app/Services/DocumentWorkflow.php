@@ -5,11 +5,14 @@ namespace App\Services;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\MovementAction;
+use App\Enums\PaymentStatus;
 use App\Enums\StoreRequisitionStatus;
 use App\Models\Document;
 use App\Models\DocumentMovement;
 use App\Models\User;
 use App\Notifications\DocumentActivity;
+use App\Services\Finance\BudgetService;
+use App\Services\Finance\PaymentService;
 use App\Services\Stores\StoreService;
 use App\Support\ReferenceNumber;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +93,10 @@ class DocumentWorkflow
                 if ($doc->type === DocumentType::StoreRequisition) {
                     $doc->store_status = StoreRequisitionStatus::Awaiting;
                 }
+                if ($doc->type === DocumentType::Voucher) {
+                    app(BudgetService::class)->assertWithinBudget($doc);
+                    $doc->pay_status = PaymentStatus::Awaiting;
+                }
             }
             $doc->save();
 
@@ -103,6 +110,9 @@ class DocumentWorkflow
 
             if ($final && $doc->type === DocumentType::StoreRequisition) {
                 app(StoreService::class)->requisitionApproved($doc);
+            }
+            if ($final && $doc->type === DocumentType::Voucher) {
+                app(PaymentService::class)->voucherApproved($doc);
             }
 
             return $movement;
@@ -284,6 +294,12 @@ class DocumentWorkflow
     public function recordStore(Document $doc, User $storekeeper, MovementAction $action, string $minute): DocumentMovement
     {
         return $this->record($doc, $action, $storekeeper, $storekeeper, null, $minute);
+    }
+
+    /** Notes on the minute trail that Finance paid a voucher, reversed a payment, or closed it for payment. */
+    public function recordFinance(Document $doc, User $officer, MovementAction $action, string $minute): DocumentMovement
+    {
+        return $this->record($doc, $action, $officer, $officer, null, $minute);
     }
 
     /** Notes on the minute trail that the document was put into (or moved between) files. */

@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Enums\Rank;
 use App\Enums\ReturnStatus;
+use App\Models\BudgetAdjustment;
+use App\Models\BudgetAllocation;
+use App\Models\BudgetLine;
 use App\Models\Circular;
 use App\Models\Delegation;
 use App\Models\Department;
@@ -16,6 +19,7 @@ use App\Models\FileRequest;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
 use App\Models\OfficeFile;
+use App\Models\Payment;
 use App\Models\Posting;
 use App\Models\RevenueCentre;
 use App\Models\RevenueReturn;
@@ -27,6 +31,7 @@ use App\Models\StockVoucher;
 use App\Models\Store;
 use App\Models\TaxHead;
 use App\Models\User;
+use App\Services\Finance\BudgetService;
 use App\Support\Roles;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -137,6 +142,19 @@ class SeederTest extends TestCase
         $this->assertSame([ReturnStatus::Submitted, 'DEMO-0041', 'DEMO-0040'], [$funtua->status, $funtua->preparer->staff_id, $funtua->submitter->staff_id]);
         $this->assertTrue(User::where('staff_id', 'DEMO-0010')->sole()->notifications()->where('data->headline', 'Collection return submitted: Funtua Area Revenue Office')->exists());
         $this->assertSame(0, RevenueReturn::whereColumn('total_collected', '!=', 'total_banked')->count());
+
+        // Finance: 13 budget lines for this year and last, a supplementary budget and a virement, six approved vouchers
+        $this->assertSame(1, User::role(Roles::ACCOUNTS)->count());
+        $this->assertSame(13, BudgetLine::count());
+        $this->assertSame(26, BudgetAllocation::count());
+        $this->assertSame(3, BudgetAdjustment::count());
+        $payStatus = Document::where('type', 'voucher')->whereNotNull('pay_status')->get()->countBy(fn ($d) => $d->pay_status->value)->all();
+        $this->assertEquals(['paid' => 2, 'part_paid' => 1, 'awaiting' => 3], $payStatus);
+        $this->assertSame([4, 1], [Payment::count(), Payment::whereNotNull('reversed_at')->count()]);
+        $this->assertSame(0, Document::where('type', 'voucher')->whereNull('budget_line_id')->count(), 'every demo voucher is charged to a line');
+        $agsdFurniture = BudgetLine::where('code', '23010112')->sole();
+        $f = app(BudgetService::class)->line($agsdFurniture, 2026);
+        $this->assertSame([2_250_000.0, 2_250_000.0], [$f['paid'], $f['committed']]);
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void

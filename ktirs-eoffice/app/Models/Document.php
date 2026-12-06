@@ -6,6 +6,7 @@ use App\Enums\DeliveryMethod;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\MovementAction;
+use App\Enums\PaymentStatus;
 use App\Enums\StockVoucherKind;
 use App\Enums\StoreRequisitionStatus;
 use App\Enums\Urgency;
@@ -62,6 +63,7 @@ class Document extends Model
             'received_at' => 'datetime',
             'received_via' => DeliveryMethod::class,
             'store_status' => StoreRequisitionStatus::class,
+            'pay_status' => PaymentStatus::class,
         ];
     }
 
@@ -98,6 +100,18 @@ class Document extends Model
     public function storeIssues(): HasMany
     {
         return $this->hasMany(StockVoucher::class)->where('kind', StockVoucherKind::Issue->value);
+    }
+
+    /** The budget line a payment voucher is charged to. */
+    public function budgetLine(): BelongsTo
+    {
+        return $this->belongsTo(BudgetLine::class);
+    }
+
+    /** Payments recorded by Finance against this voucher (reversed ones included). */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderBy('paid_on')->orderBy('id');
     }
 
     public function holder(): BelongsTo

@@ -87,6 +87,18 @@
             </div>
         @endif
 
+        @if($user->canSeeFinance())
+            @php
+                $toPay = $user->canManageFinance() ? \App\Models\Document::where('type', 'voucher')->whereIn('pay_status', ['awaiting', 'part_paid'])->where('created_by', '!=', $user->id)->count() : 0;
+            @endphp
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Finance</p>
+                <x-sidebar-link route="finance.payments.index" match="finance.payments.*" icon="banknotes" label="Payments" :count="$toPay ?: null" />
+                <x-sidebar-link route="finance.budget.index" match="finance.budget.*" icon="book" label="Budget" />
+                <x-sidebar-link route="finance.reports" match="finance.reports" icon="chart" label="Finance reports" />
+            </div>
+        @endif
+
         @if($user->canSeeStores())
             @php
                 $storePending = \App\Models\StockVoucher::where('status', 'pending')->whereIn('store_id', $user->isEc() ? \App\Models\Store::pluck('id') : $user->approvesStores())->where('recorded_by', '!=', $user->id)->count();

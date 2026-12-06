@@ -17,6 +17,9 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentPdfController;
 use App\Http\Controllers\Files\FileActionController;
 use App\Http\Controllers\Files\FileController;
+use App\Http\Controllers\Finance\BudgetController;
+use App\Http\Controllers\Finance\FinanceReportController;
+use App\Http\Controllers\Finance\PaymentController;
 use App\Http\Controllers\Hr\HrController;
 use App\Http\Controllers\Hr\LeaveController;
 use App\Http\Controllers\Hr\LeaveTypeController;
@@ -43,6 +46,7 @@ use App\Http\Controllers\Stores\StoreController;
 use App\Http\Controllers\Stores\StoreReportController;
 use App\Http\Controllers\Stores\VoucherController;
 use App\Http\Controllers\VerifyController;
+use App\Services\Finance\FinanceReportService;
 use App\Services\Revenue\RevenueReportService;
 use App\Services\Stores\StoreReportService;
 use App\Support\Roles;
@@ -259,6 +263,31 @@ Route::middleware('auth')->group(function () {
         Route::put('setup/tax-heads/{taxHead}', [RevenueSetupController::class, 'updateHead'])->name('setup.heads.update');
         Route::post('setup/offices', [RevenueSetupController::class, 'storeCentre'])->name('setup.centres.store');
         Route::put('setup/offices/{centre}', [RevenueSetupController::class, 'updateCentre'])->name('setup.centres.update');
+    });
+
+    // Finance & Accounts: the budget, payment of approved vouchers, finance reports (access checked in the controllers)
+    Route::prefix('finance')->name('finance.')->group(function () {
+        Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
+        Route::get('payments/new/{document}', [PaymentController::class, 'create'])->name('payments.create');
+        Route::post('payments/new/{document}', [PaymentController::class, 'store'])->name('payments.store');
+        Route::post('vouchers/{document}/close', [PaymentController::class, 'close'])->name('payments.close');
+        Route::get('payments/{payment}', [PaymentController::class, 'show'])->name('payments.show');
+        Route::get('payments/{payment}/pdf', [PaymentController::class, 'pdf'])->middleware('throttle:60,1')->name('payments.pdf');
+        Route::get('payments/{payment}/attachments/{attachment}', [PaymentController::class, 'attachment'])->name('payments.attachment');
+        Route::post('payments/{payment}/reverse', [PaymentController::class, 'reverse'])->name('payments.reverse');
+
+        Route::get('budget', [BudgetController::class, 'index'])->name('budget.index');
+        Route::post('budget/lines', [BudgetController::class, 'storeLine'])->name('budget.lines.store');
+        Route::get('budget/import', [BudgetController::class, 'importForm'])->name('budget.import');
+        Route::get('budget/import/template', [BudgetController::class, 'template'])->name('budget.template');
+        Route::post('budget/import', [BudgetController::class, 'import'])->middleware('throttle:10,1')->name('budget.import.store');
+        Route::get('budget/lines/{line}', [BudgetController::class, 'show'])->name('budget.show');
+        Route::put('budget/lines/{line}', [BudgetController::class, 'updateLine'])->name('budget.lines.update');
+        Route::put('budget/lines/{line}/allocation', [BudgetController::class, 'allocate'])->name('budget.allocate');
+        Route::post('budget/lines/{line}/adjustments', [BudgetController::class, 'adjust'])->name('budget.adjust');
+
+        Route::get('reports/{report?}', [FinanceReportController::class, 'show'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(FinanceReportService::REPORTS))->name('reports');
     });
 
     Route::prefix('admin')->name('admin.')->group(function () {

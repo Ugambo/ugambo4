@@ -88,10 +88,44 @@
         @elseif($document->type === \App\Enums\DocumentType::Voucher)
             <dl class="grid grid-cols-1 gap-2 rounded-md bg-gold-50 p-3 text-sm sm:grid-cols-2">
                 <div><dt class="text-gray-500">Payee</dt><dd class="font-medium">{{ $meta['payee_name'] ?? '—' }}</dd></div>
-                <div><dt class="text-gray-500">Budget head</dt><dd class="font-medium">{{ $meta['budget_head'] ?? '—' }}</dd></div>
+                <div><dt class="text-gray-500">{{ $document->budget_line_id ? 'Budget line' : 'Budget head' }}</dt><dd class="font-medium">{{ $meta['budget_head'] ?? '—' }}</dd></div>
                 <div><dt class="text-gray-500">Bank</dt><dd class="font-medium">{{ $meta['payee_bank'] ?? '—' }}</dd></div>
                 <div><dt class="text-gray-500">Account</dt><dd class="font-mono">{{ $meta['payee_account'] ?? '—' }}</dd></div>
             </dl>
+            @php
+                $budgetCheck = ! $document->isDraft() && ($document->pay_status === null || $document->pay_status->isOpen()) ? app(\App\Services\Finance\BudgetService::class)->check($document) : null;
+                $voucherPayments = $document->pay_status ? $document->payments()->get() : collect();
+            @endphp
+            @if($budgetCheck)
+                <p @class(['rounded-md border p-3 text-sm', 'border-red-300 bg-red-50 text-red-900' => $budgetCheck['exceeds'], 'border-gray-200 bg-gray-50 text-gray-700' => ! $budgetCheck['exceeds']])>
+                    @if($budgetCheck['exceeds'])<strong>Over budget.</strong>@endif
+                    Left on {{ $budgetCheck['line']->code }} {{ $budgetCheck['line']->name }} this year: <strong>₦{{ number_format($budgetCheck['available'], 2) }}</strong>;
+                    this voucher: <strong>₦{{ number_format($budgetCheck['amount'], 2) }}</strong>.
+                    @if($budgetCheck['exceeds']) A supplementary budget or a virement is needed before it is paid.@endif
+                </p>
+            @endif
+            @if($document->pay_status)
+                <div class="rounded-md border border-gold-200 bg-gold-50/60 p-3 text-sm">
+                    <p class="flex flex-wrap items-center gap-2">
+                        <span class="font-semibold text-gold-900">With Finance &amp; Accounts:</span>
+                        <span class="badge {{ $document->pay_status->badgeClasses() }}">{{ $document->pay_status->label() }}</span>
+                        @if(auth()->user() && app(\App\Services\Finance\PaymentService::class)->mayRecord(auth()->user(), $document))
+                            <a href="{{ route('finance.payments.create', $document) }}" class="btn-primary btn-sm ml-auto">Record payment</a>
+                        @endif
+                    </p>
+                    @if($voucherPayments->isNotEmpty())
+                        <ul class="mt-2 space-y-1">
+                            @foreach($voucherPayments as $pay)
+                                <li @class(['line-through text-gray-500' => $pay->isReversed()])>
+                                    @if(auth()->user()?->canSeeFinance())<a href="{{ route('finance.payments.show', $pay) }}" class="font-mono text-xs text-brand-700 hover:underline">{{ $pay->number }}</a>@else<span class="font-mono text-xs">{{ $pay->number }}</span>@endif
+                                    · {{ $pay->paid_on->format('j M Y') }} · ₦{{ number_format($pay->gross_amount, 2) }} (net ₦{{ number_format($pay->net_amount, 2) }}) · {{ $pay->method->label() }}
+                                    @if($pay->isReversed())<span class="no-underline">· reversed</span>@endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            @endif
         @elseif($document->type === \App\Enums\DocumentType::StoreRequisition)
             <p class="text-sm"><span class="text-gray-500">Store:</span> <span class="font-medium">{{ $meta['store'] ?? '—' }}</span>
                 @if(!empty($meta['needed_by']))· <span class="text-gray-500">Needed by:</span> <span class="font-medium">{{ \Illuminate\Support\Carbon::parse($meta['needed_by'])->format('j M Y') }}</span>@endif</p>

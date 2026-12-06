@@ -22,7 +22,8 @@ files and approvals moving online between directorates.
 | 8 | Stores: stores and catalogue, receipts, issues against approved store requisitions, returns, transfers, adjustments and write-offs with approval, stock counts, bin cards, stores reports | **Done** |
 | — | The real KTIRS structure: Directorates under EDs, Departments under Directors, the EC's units, Area Revenue Offices (18 of 21 so far) with their desks; organisation chart; structure import | **Done** |
 | 9a | Revenue: monthly collection returns from every office (controller → Director Field Operations → Revenue Accounting), targets per office and tax head, performance reports, late returns | **Done** |
-| 9 | Other department modules: Accounts/Finance, ICT, Transport, Legal, Tax Audit and Compliance, Taxpayer Service (taxpayers from the TMS later; no money is handled here) | Next |
+| 9b | Finance & Accounts: the budget by economic code (appropriation, supplementary budgets, reductions, virements, import), payment vouchers charged to budget lines, payments register with deductions at source, finance reports | **Done** |
+| 9 | Other department modules: ICT, Transport, Legal, Tax Audit and Compliance, Taxpayer Service (taxpayers from the TMS later; no money is handled here) | Next |
 | 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
 
 ## Run it locally
@@ -52,6 +53,7 @@ Sign in with an **email or staff ID**:
 | HR officer · Registry officer · Secretary to the EC | `DEMO-0030` · `DEMO-0031` · `DEMO-0032` |
 | Storekeeper (Main Store) | `DEMO-0035` |
 | Revenue Accountant (Revenue Accounting) | `DEMO-0036` |
+| Accounts officer (Finance & Accounts) | `DEMO-0037` |
 
 All `DEMO-` users share the demo password printed by the seeder. Demo users are only seeded outside
 production (or with `EOFFICE_SEED_DEMO=true`). Deactivate them before go-live.
@@ -483,6 +485,60 @@ php artisan db:seed --class=RevenueSeeder                # tax heads, and an off
 Then give the Revenue Accounting officer role to the Revenue Accounting staff (*Admin → Users*), check the tax heads
 and offices (*Revenue → Tax heads and offices*), and import this year's targets (*Revenue → Targets → Import*).
 
+## What Phase 9b contains
+
+**Finance & Accounts** (sidebar → *Finance*; for Accounts officers, Directors and EDs over their departments,
+auditors and the EC). No money moves in the e-Office: Finance pays through the bank or the treasury system as
+before, and records here what was paid.
+
+- **The budget** (*Finance → Budget*): lines by economic code, each personnel, overhead or capital, for one
+  department or agency-wide. For each year a line has its **appropriation**, then **supplementary budgets**,
+  **reductions** and **virements** (moving budget from one line to another), each with the approval reference.
+  The screens show, for every line, the revised budget, what approved vouchers have **committed** and not yet been
+  paid, what has been **paid**, and what is **available**. A reduction or virement can never take away more than
+  is left, and the appropriation can never be set below what is already paid and committed.
+- **Import from Excel (CSV):** `code, name, category, department_code, year, amount`. The template is the current
+  budget, ready to change and import again. Every row is checked first; if any has a problem, nothing is imported.
+- **Payment vouchers charged to the budget:** when budget lines exist, a payment voucher must name the line it is
+  charged to (its department's or an agency-wide one); the form shows what is left on each. Approvers see the
+  budget check on the voucher, in red when it is more than is left. *Admin → Settings → Finance* chooses whether
+  that only **warns** (the default) or **blocks** the final approval until a supplementary budget or virement.
+- **Finance is told to pay:** at final approval the voucher waits for payment and the Accounts officers are
+  notified. *Finance → Payments* lists approved vouchers waiting for payment, oldest first, with the days waiting.
+- **Recording a payment** (`KTIRS/FIN/PAY/{YEAR}/{SEQ}`): date, method (bank transfer, treasury e-payment, cheque,
+  cash), transaction or cheque reference, the KTIRS account paid from, the gross amount, **withholding tax, VAT,
+  stamp duty** and other deductions, the net paid (worked out as you type), a note and the payment advice or
+  transfer slip attached. A voucher can be paid in parts. Each payment is minuted on the voucher, logged, and
+  the voucher's writer and approver are told. Whoever raised a voucher cannot record its payment.
+- **Corrections:** a payment recorded in error is **reversed** with a reason (never deleted) and the voucher waits
+  for payment again. A voucher that will not be paid in full can be **closed for payment**, which ends what it
+  commits on the budget. A printable payment record (PDF) goes on the voucher file.
+- **Reports** (Excel (CSV) or PDF; exports are recorded): budget performance by line; spending by department and by
+  category; the payments register; vouchers waiting for payment; deductions to remit by month and by payment;
+  monthly spending against the revised budget.
+- **Dashboard:** vouchers waiting for payment and what is still to pay on them, paid this month, and the budget used
+  this year, over the departments you see. The sidebar shows Finance how many vouchers are waiting.
+- **Roles:** the new *Accounts officer* role keeps the budget and records payments. Auditors can view all finance.
+  Directors and EDs see their departments' budget and payments; the EC sees everything.
+
+Demo data: 13 budget lines for this year (and last year's appropriation), a supplementary budget and a virement;
+six approved vouchers: two paid in full (one with withholding tax), one half paid with WHT, VAT and stamp duty,
+one paid and then reversed, and two waiting for the Accounts officer (DEMO-0037). The voucher already with the
+Director of Field Operations is charged to Field Operations' printing line. All codes, amounts and payees are
+fictitious.
+
+### Upgrading an existing install to Phase 9b
+
+```bash
+php artisan migrate                                      # budget lines, appropriations, adjustments, payments; budget line and payment status on vouchers
+php artisan db:seed --class=RolesAndPermissionsSeeder    # the Accounts officer role and the finance permissions
+```
+
+Then give the Accounts officer role to the Finance & Accounts staff (*Admin → Users*), import this year's budget
+(*Finance → Budget → Import from Excel*), and choose warn or block for over-budget vouchers (*Admin → Settings →
+Finance*). Vouchers approved before the upgrade are not in the payments queue; vouchers sent after the budget is
+imported must name a budget line.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -557,6 +613,13 @@ app/Services/Revenue/ReturnService.php preparing, submitting, verifying, queryin
 app/Services/Revenue/RevenueReportService.php   the four revenue reports
 app/Http/Controllers/Revenue/          returns board and returns, targets and import, reports, tax heads and offices
 app/Console/Commands/RevenueLateReminders.php
+app/Models/{BudgetLine,BudgetAllocation,BudgetAdjustment,Payment}.php   finance
+app/Enums/{BudgetCategory,BudgetAdjustmentKind,PaymentStatus,PaymentMethod}.php
+app/Support/FinanceAccess.php          which departments' budget and payments a person sees
+app/Services/Finance/BudgetService.php budget figures (revised, committed, paid, available), changes, the voucher check
+app/Services/Finance/PaymentService.php   the payments queue, recording, reversing, closing
+app/Services/Finance/FinanceReportService.php   the six finance reports
+app/Http/Controllers/Finance/          payments, budget and import, reports
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

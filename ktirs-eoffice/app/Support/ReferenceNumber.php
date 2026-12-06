@@ -10,6 +10,7 @@ use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\DocumentSequence;
 use App\Models\OfficeFile;
+use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\StockVoucher;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,12 @@ final class ReferenceNumber
     public static function storeVoucher(StockVoucherKind $kind): string
     {
         return self::make('STR', $kind->code(), fn (string $ref) => StockVoucher::where('number', $ref)->exists());
+    }
+
+    /** Payment number, e.g. KTIRS/FIN/PAY/2027/0001 (one series per year). */
+    public static function payment(): string
+    {
+        return self::make('FIN', 'PAY', fn (string $ref) => Payment::where('number', $ref)->exists());
     }
 
     /** Dispatch register number, e.g. KTIRS/REG/DSP/2027/0001. */

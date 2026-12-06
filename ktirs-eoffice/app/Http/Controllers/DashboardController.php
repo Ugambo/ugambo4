@@ -8,6 +8,7 @@ use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\FileRequestStatus;
 use App\Enums\ReturnStatus;
+use App\Models\BudgetLine;
 use App\Models\Circular;
 use App\Models\Delegation;
 use App\Models\Directorate;
@@ -15,6 +16,7 @@ use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\FileRequest;
 use App\Models\OfficeFile;
+use App\Models\Payment;
 use App\Models\RevenueCentre;
 use App\Models\RevenueReturn;
 use App\Models\RevenueTarget;
@@ -23,7 +25,10 @@ use App\Models\StockLevel;
 use App\Models\StockVoucher;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\Finance\BudgetService;
+use App\Services\Finance\PaymentService;
 use App\Services\Revenue\ReturnService;
+use App\Support\FinanceAccess;
 use App\Support\Office;
 use App\Support\RevenueAccess;
 use App\Support\WorkingDays;
@@ -140,7 +145,25 @@ class DashboardController extends Controller
             ];
         }
 
+        // Finance: approved vouchers waiting for payment, what was paid this month, and the budget used this year
+        $financePanel = null;
+        if ($user->canSeeFinance()) {
+            $deptIds = FinanceAccess::directorateIds($user);
+            $queue = app(PaymentService::class)->queue()->when($deptIds !== null, fn ($c) => $c->whereIn('directorate_id', $deptIds))->values();
+            $lineIds = BudgetLine::when($deptIds !== null, fn ($q) => $q->whereIn('directorate_id', $deptIds ?: [0]))->pluck('id');
+            $figures = collect(app(BudgetService::class)->figures($lineIds, now()->year));
+            $financePanel = [
+                'waiting' => $queue->count(),
+                'outstanding' => $queue->sum(fn ($v) => (float) $v->total_amount - (float) $v->paid_sum),
+                'paidMonth' => (float) Payment::standing()->whereBetween('paid_on', [now()->startOfMonth()->toDateString(), now()->toDateString()])
+                    ->when($deptIds !== null, fn ($q) => $q->whereHas('voucher', fn ($v) => $v->whereIn('directorate_id', $deptIds ?: [0])))->sum('gross_amount'),
+                'revised' => (float) $figures->sum('revised'), 'used' => (float) $figures->sum('paid') + (float) $figures->sum('committed'),
+                'year' => now()->year, 'canRecord' => $user->canManageFinance(),
+            ];
+        }
+
         return view('dashboard', [
+            'financePanel' => $financePanel,
             'revenuePanel' => $revenuePanel,
             'storesPanel' => $storesPanel,
             'toConfirm' => $toConfirm,

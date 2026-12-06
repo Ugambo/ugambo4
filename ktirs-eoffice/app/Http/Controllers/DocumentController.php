@@ -8,6 +8,7 @@ use App\Enums\FileClassification;
 use App\Enums\Urgency;
 use App\Http\Controllers\Files\FileActionController;
 use App\Http\Controllers\Hr\LeaveController;
+use App\Models\BudgetLine;
 use App\Models\Department;
 use App\Models\Directorate;
 use App\Models\Document;
@@ -22,6 +23,7 @@ use App\Policies\DocumentPolicy;
 use App\Services\DocumentSigner;
 use App\Services\DocumentWorkflow;
 use App\Services\Files\FileService;
+use App\Services\Finance\BudgetService;
 use App\Services\Hr\LeaveService;
 use App\Services\Routing;
 use App\Support\Attachments;
@@ -238,6 +240,7 @@ class DocumentController extends Controller
             'authorHasHrRecord' => (bool) $staff,
             'requireFile' => Setting::requireFile(),
             'stores' => Store::options(),
+            'budgetLines' => app(BudgetService::class)->optionsFor($author, (int) now()->year),
             'catalogue' => StockItem::active()->with('levels')->orderBy('code')->get()->mapWithKeys(fn (StockItem $i) => [strtoupper($i->code) => [
                 'code' => $i->code, 'name' => $i->name, 'unit' => $i->unit,
                 'stock' => $i->levels->mapWithKeys(fn ($l) => [$l->store_id => (float) $l->quantity])->all(),
@@ -288,6 +291,7 @@ class DocumentController extends Controller
             'meta.payee_bank' => ['nullable', 'string', 'max:100'],
             'meta.payee_account' => ['nullable', 'string', 'max:30', 'regex:/^[0-9\- ]*$/'],
             'meta.budget_head' => ['nullable', 'string', 'max:100'],
+            'meta.budget_line_id' => ['nullable', 'integer', Rule::exists('budget_lines', 'id')->where('is_active', true)],
             'meta.store' => ['nullable', 'string', 'max:100'],
             'meta.store_id' => ['nullable', 'integer', Rule::exists('stores', 'id')->where('is_active', true)],
             'meta.needed_by' => ['nullable', 'date'],
@@ -413,6 +417,7 @@ class DocumentController extends Controller
                 'total_amount' => $type->hasAmounts() ? collect($items)->sum('amount') : null,
             ]);
             $doc->store_id = $type === DocumentType::StoreRequisition ? ($meta['store_id'] ?? null) : null;
+            $doc->budget_line_id = $type === DocumentType::Voucher ? ($meta['budget_line_id'] ?? null) : null;
             // A draft names the file it is meant for; it is filed when sent
             if (! $doc->exists || $doc->isDraft()) {
                 $doc->file_id = $file?->id;
@@ -522,7 +527,7 @@ class DocumentController extends Controller
         $keys = match ($type) {
             DocumentType::LeaveApplication => ['leave_type_id', 'start_date', 'end_date', 'relief_user_id', 'contact_address', 'contact_phone'],
             DocumentType::HrRequest => ['request_kind', 'period_from', 'period_to'],
-            DocumentType::Voucher => ['payee_name', 'payee_bank', 'payee_account', 'budget_head'],
+            DocumentType::Voucher => ['payee_name', 'payee_bank', 'payee_account', 'budget_head', 'budget_line_id'],
             DocumentType::StoreRequisition => ['store_id', 'store', 'needed_by'],
             DocumentType::Report => ['period_from', 'period_to'],
             DocumentType::Outgoing => ['recipient_name', 'recipient_title', 'recipient_organisation', 'recipient_address', 'recipient_email', 'salutation', 'their_reference', 'their_date'],
@@ -530,7 +535,7 @@ class DocumentController extends Controller
         };
 
         $meta = array_filter(array_intersect_key($meta, array_flip($keys)), fn ($v) => $v !== null && $v !== '');
-        foreach (['leave_type_id', 'relief_user_id', 'store_id'] as $id) {
+        foreach (['leave_type_id', 'relief_user_id', 'store_id', 'budget_line_id'] as $id) {
             if (isset($meta[$id])) {
                 $meta[$id] = (int) $meta[$id];
             }
@@ -538,6 +543,10 @@ class DocumentController extends Controller
         // A requisition to a store in the catalogue carries the store's name for the PDF
         if (isset($meta['store_id'])) {
             $meta['store'] = Store::whereKey($meta['store_id'])->value('name');
+        }
+        // A voucher charged to a budget line carries the line's code and name for the PDF
+        if (isset($meta['budget_line_id']) && ($line = BudgetLine::with('directorate')->find($meta['budget_line_id']))) {
+            $meta['budget_head'] = $line->label();
         }
 
         return $meta;
@@ -570,6 +579,12 @@ class DocumentController extends Controller
             }
             if (collect($items)->contains(fn ($i) => $i['amount'] === null)) {
                 $errors['items'] = 'Every voucher line needs an amount.';
+            }
+            $lineId = (int) ($data['meta']['budget_line_id'] ?? 0);
+            if (! $lineId && BudgetLine::active()->exists()) {
+                $errors['meta.budget_line_id'] = 'Choose the budget line this payment is charged to.';
+            } elseif ($lineId && ! BudgetLine::active()->forDirectorate($author->directorate_id)->whereKey($lineId)->exists()) {
+                $errors['meta.budget_line_id'] = 'That budget line belongs to another department.';
             }
         }
         if ($type === DocumentType::StoreRequisition && collect($items)->contains(fn ($i) => ! $i['quantity'])) {
