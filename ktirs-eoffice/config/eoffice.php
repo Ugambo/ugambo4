@@ -1,0 +1,51 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| KTIRS e-Office defaults
+|--------------------------------------------------------------------------
+| These are the starting values. Most of them can be changed by the Super
+| Admin under Admin → Settings; the saved value then takes precedence.
+*/
+
+return [
+
+    // Organisation details used on screens and the PDF letterhead
+    'org_name' => env('EOFFICE_ORG_NAME', 'Katsina State Internal Revenue Service'),
+    'org_short_name' => 'KTIRS',
+    'org_address' => 'Revenue House, Katsina, Katsina State, Nigeria',
+    'org_phone' => '',
+    'org_email' => '',
+    'org_website' => 'irs.kt.gov.ng',
+
+    // Workflow
+    'sla_working_days' => 3,
+    'reference_format' => 'KTIRS/{DIR}/{TYPE}/{YEAR}/{SEQ}',
+    'reference_seq_padding' => 4,
+
+    // Uploads
+    'max_upload_mb' => 10,
+    'allowed_extensions' => 'pdf,jpg,jpeg,png,docx,xlsx',
+
+    // Security
+    'session_idle_minutes' => (int) env('SESSION_LIFETIME', 30),
+    'login_max_attempts' => 5,
+    'login_lockout_minutes' => 15,
+
+    // Verification page: 'public' (limited details, no login) or 'login'
+    'verify_mode' => 'public',
+
+    /*
+    | Who a user may send to (used from Phase 2). Each rule can be switched off.
+    |  same_directorate  – anyone in the sender's own directorate
+    |  directorate_heads – the Director (head) of any directorate
+    |  hr                – anyone holding the HR role
+    |  higher_ranks      – anyone of a more senior rank
+    */
+    'routing' => [
+        'same_directorate' => true,
+        'directorate_heads' => true,
+        'hr' => true,
+        'higher_ranks' => true,
+    ],
+];

@@ -1,0 +1,81 @@
+@php
+    $editing = $user->exists;
+    $deptMap = $directorates->mapWithKeys(fn ($d) => [$d->id => $d->departments->map(fn ($dp) => ['id' => $dp->id, 'name' => $dp->name])->values()]);
+@endphp
+<x-app-layout :title="$editing ? 'Edit '.$user->name : 'New user'">
+    <x-slot name="header">{{ $editing ? 'Edit user: '.$user->name : 'New user' }}</x-slot>
+
+    <form method="POST" action="{{ $editing ? route('admin.users.update', $user) : route('admin.users.store') }}" class="mx-auto max-w-4xl space-y-6"
+          x-data="{ dir: '{{ old('directorate_id', $user->directorate_id) }}', dept: '{{ old('department_id', $user->department_id) }}', map: @js($deptMap) }">
+        @csrf
+        @if($editing) @method('PUT') @endif
+
+        <div class="card">
+            <div class="card-header"><h2 class="font-semibold">Identity</h2></div>
+            <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <x-form.input name="name" label="Full name" :value="$user->name" required />
+                <x-form.input name="staff_id" label="Staff ID" :value="$user->staff_id" required help="Letters, numbers, / - _ ." />
+                <x-form.input name="email" label="Official email" type="email" :value="$user->email" required />
+                <x-form.input name="phone" label="Phone" type="tel" :value="$user->phone" />
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h2 class="font-semibold">Rank and posting</h2></div>
+            <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <x-form.select name="rank" label="Rank" :options="$ranks" :value="$user->rank" required />
+                <x-form.input name="designation" label="Designation / title" :value="$user->designation" placeholder="e.g. Senior Revenue Officer" />
+                <div>
+                    <label for="directorate_id" class="form-label">Directorate</label>
+                    <select id="directorate_id" name="directorate_id" class="form-input" x-model="dir" @change="dept = ''">
+                        <option value="">None (e.g. Office of the EC)</option>
+                        @foreach($directorates as $d)<option value="{{ $d->id }}">{{ $d->name }} ({{ $d->abbreviation }})</option>@endforeach
+                    </select>
+                    @error('directorate_id')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label for="department_id" class="form-label">Department / unit</label>
+                    <select id="department_id" name="department_id" class="form-input" x-model="dept" :disabled="!dir">
+                        <option value="">None</option>
+                        <template x-for="d in (map[dir] || [])" :key="d.id">
+                            <option :value="d.id" x-text="d.name" :selected="String(d.id) === String(dept)"></option>
+                        </template>
+                    </select>
+                    @error('department_id')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h2 class="font-semibold">Functional roles and access</h2></div>
+            <div class="card-body space-y-4">
+                <fieldset>
+                    <legend class="form-label">Roles</legend>
+                    <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        @foreach($roles as $value => $label)
+                            <label class="flex items-center gap-2 text-sm">
+                                <input type="checkbox" name="roles[]" value="{{ $value }}" class="rounded border-gray-300 text-brand-700 focus:ring-brand-600" @checked(in_array($value, old('roles', $userRoles)))>
+                                {{ $label }}
+                            </label>
+                        @endforeach
+                    </div>
+                    @error('roles')<p class="form-error">{{ $message }}</p>@enderror
+                </fieldset>
+                <x-form.checkbox name="audit_confidential" label="May audit confidential documents" :checked="$canAuditConfidential"
+                                 help="Special permission. Without it, nobody outside a confidential memo's trail (except the EC) can open it, administrators included." />
+                <x-form.checkbox name="email_notifications" label="Send email notifications" :checked="$user->email_notifications" />
+                <x-form.checkbox name="is_active" label="Account active (can sign in)" :checked="$user->is_active" />
+                @error('is_active')<p class="form-error">{{ $message }}</p>@enderror
+            </div>
+        </div>
+
+        @unless($editing)
+            <p class="text-sm text-gray-600">A temporary password will be generated and shown once on the next screen. The user must change it at first sign-in.</p>
+        @endunless
+
+        <div class="flex gap-2">
+            <button class="btn-primary">{{ $editing ? 'Save changes' : 'Create user' }}</button>
+            <a href="{{ $editing ? route('admin.users.show', $user) : route('admin.users.index') }}" class="btn-secondary">Cancel</a>
+        </div>
+    </form>
+</x-app-layout>

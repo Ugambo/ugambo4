@@ -1,0 +1,150 @@
+@php
+    $user = auth()->user();
+    $orgShort = \App\Models\Setting::get('org_short_name');
+    $isAdmin = $user->can('manage users') || $user->can('manage organisation') || $user->can('manage delegations') || $user->can('manage settings') || $user->canViewAuditLog();
+@endphp
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-gray-100">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ isset($title) ? $title.' · ' : '' }}{{ $orgShort }} e-Office</title>
+    <link rel="icon" type="image/png" href="{{ route('branding.logo') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="h-full font-sans text-gray-900 antialiased" x-data="{ sidebarOpen: false }" @keydown.escape="sidebarOpen = false">
+
+{{-- Sidebar: fixed on large screens, slide-in on phones --}}
+<div x-cloak x-show="sidebarOpen" x-transition.opacity class="fixed inset-0 z-40 bg-gray-900/60 lg:hidden" @click="sidebarOpen = false"></div>
+
+<aside :class="{ '!translate-x-0': sidebarOpen }"
+       class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col bg-brand-900 transition-transform duration-200 lg:translate-x-0"
+       aria-label="Main navigation">
+    <div class="flex h-16 shrink-0 items-center gap-3 border-b border-brand-800 px-4">
+        <img src="{{ route('branding.logo') }}" alt="" class="h-10 w-10 rounded-full bg-white object-contain">
+        <div class="leading-tight">
+            <div class="text-sm font-bold tracking-wide text-white">{{ $orgShort }} e-Office</div>
+            <div class="text-[11px] text-brand-300">Paperless Office System</div>
+        </div>
+        <button type="button" class="ml-auto rounded p-1 text-brand-200 hover:text-white lg:hidden" @click="sidebarOpen = false">
+            <span class="sr-only">Close menu</span><x-icon name="x" />
+        </button>
+    </div>
+
+    <nav class="flex-1 space-y-4 overflow-y-auto px-3 py-3">
+        <div class="space-y-1">
+            <x-sidebar-link route="dashboard" icon="home" label="Dashboard" />
+            <x-sidebar-link route="inbox.index" icon="inbox" label="Inbox" soon />
+            <x-sidebar-link route="sent.index" icon="send" label="Sent" soon />
+            <x-sidebar-link route="drafts.index" icon="pencil" label="Drafts" soon />
+        </div>
+
+        <div class="space-y-1">
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Records</p>
+            <x-sidebar-link route="incoming.index" icon="envelope" label="Incoming Letters" soon />
+            <x-sidebar-link route="dispatch.index" icon="truck" label="Dispatch" soon />
+            <x-sidebar-link route="files.index" icon="folder" label="Files" soon />
+        </div>
+
+        <div class="space-y-1">
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Staff</p>
+            <x-sidebar-link route="circulars.index" icon="megaphone" label="Circulars" soon />
+            <x-sidebar-link route="hr_requests.index" icon="user-group" label="HR Requests" soon />
+            @if($user->canApprove() || $user->canViewAuditLog())
+                <x-sidebar-link route="reports.index" icon="chart" label="Reports" soon />
+            @endif
+        </div>
+
+        @if($isAdmin)
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Admin</p>
+                @can('manage users')
+                    <x-sidebar-link route="admin.users.index" match="admin.users.*" icon="users" label="Users" />
+                @endcan
+                @can('manage organisation')
+                    <x-sidebar-link route="admin.directorates.index" match="admin.directorates.*" icon="building" label="Directorates" />
+                    <x-sidebar-link route="admin.departments.index" match="admin.departments.*" icon="squares" label="Departments & Units" />
+                @endcan
+                @can('manage delegations')
+                    <x-sidebar-link route="admin.delegations.index" match="admin.delegations.*" icon="arrows" label="Delegations" />
+                @endcan
+                @can('manage settings')
+                    <x-sidebar-link route="admin.settings.edit" match="admin.settings.*" icon="cog" label="Settings" />
+                @endcan
+                @if($user->canViewAuditLog())
+                    <x-sidebar-link route="admin.audit-log.index" icon="shield" label="Audit Log" />
+                @endif
+            </div>
+        @endif
+    </nav>
+
+    <div class="border-t border-brand-800 px-4 py-3 text-[11px] text-brand-400">
+        {{ \App\Models\Setting::get('org_name') }}
+    </div>
+</aside>
+
+<div class="flex min-h-full flex-col lg:pl-64">
+    {{-- Top bar --}}
+    <header class="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 shadow-sm sm:px-6">
+        <button type="button" class="-ml-1 rounded p-1.5 text-gray-600 hover:bg-gray-100 lg:hidden" @click="sidebarOpen = true">
+            <span class="sr-only">Open menu</span><x-icon name="menu" class="h-6 w-6" />
+        </button>
+
+        <div class="min-w-0 flex-1">
+            @isset($header)
+                <h1 class="truncate text-base font-semibold text-gray-900 sm:text-lg">{{ $header }}</h1>
+            @endisset
+        </div>
+
+        <a href="{{ route('inbox.index') }}" class="relative rounded-full p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700" title="Notifications (Phase 2)">
+            <span class="sr-only">Notifications</span><x-icon name="bell" class="h-6 w-6" />
+        </a>
+
+        <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+            <button type="button" @click="open = !open" class="flex items-center gap-2 rounded-full p-0.5 pr-2 hover:bg-gray-100">
+                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">{{ $user->initials() }}</span>
+                <span class="hidden text-left leading-tight sm:block">
+                    <span class="block text-sm font-medium text-gray-800">{{ $user->name }}</span>
+                    <span class="block text-xs text-gray-500">{{ $user->designation ?: $user->rank->label() }}</span>
+                </span>
+            </button>
+            <div x-cloak x-show="open" x-transition class="absolute right-0 mt-2 w-56 rounded-md border border-gray-200 bg-white py-1 shadow-lg">
+                <div class="border-b border-gray-100 px-4 py-2 text-xs text-gray-500">
+                    {{ $user->staff_id }} · {{ $user->rank->label() }}
+                    @if($user->directorate)<br>{{ $user->directorate->name }}@endif
+                </div>
+                <a href="{{ route('profile.edit') }}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><x-icon name="user" class="h-4 w-4" /> My profile</a>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"><x-icon name="logout" class="h-4 w-4" /> Sign out</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        @if (session('status'))
+            <div class="mb-4 flex items-start gap-2 rounded-md border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800" role="status">
+                <x-icon name="check" class="h-5 w-5 shrink-0" /> <span>{{ session('status') }}</span>
+            </div>
+        @endif
+        @if ($errors->any() && ! ($hideErrorSummary ?? false))
+            <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+                <p class="font-semibold">Please correct the following:</p>
+                <ul class="mt-1 list-inside list-disc">
+                    @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+                </ul>
+            </div>
+        @endif
+
+        {{ $slot }}
+    </main>
+
+    <footer class="border-t border-gray-200 bg-white px-6 py-3 text-xs text-gray-500">
+        {{ $orgShort }} e-Office · Internal use only · Every action is recorded.
+    </footer>
+</div>
+</body>
+</html>

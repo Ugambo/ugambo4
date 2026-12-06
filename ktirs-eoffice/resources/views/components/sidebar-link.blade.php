@@ -1,0 +1,15 @@
+@props(['route', 'icon', 'label', 'match' => null, 'soon' => false])
+@php $active = request()->routeIs($match ?? $route); @endphp
+<a href="{{ route($route) }}"
+   @class([
+       'group flex items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium transition',
+       'bg-brand-800 text-white' => $active,
+       'text-brand-100 hover:bg-brand-800/60 hover:text-white' => ! $active,
+   ])
+   @if($active) aria-current="page" @endif>
+    <x-icon :name="$icon" class="h-5 w-5 shrink-0 {{ $active ? 'text-gold-300' : 'text-brand-300 group-hover:text-gold-300' }}" />
+    <span class="flex-1 truncate">{{ $label }}</span>
+    @if($soon)
+        <span class="rounded bg-brand-950/40 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-300">Soon</span>
+    @endif
+</a>

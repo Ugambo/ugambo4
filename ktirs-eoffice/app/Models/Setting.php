@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
+
+/**
+ * Key/value settings editable by the Super Admin. Values fall back to
+ * config/eoffice.php when not saved. All rows are cached in one cache entry.
+ */
+class Setting extends Model
+{
+    use LogsActivity;
+
+    protected $fillable = ['key', 'value'];
+
+    public const CACHE_KEY = 'eoffice.settings';
+
+    /**
+     * Editable settings: key => [label, type, rules, group, help].
+     * Types: text, textarea, int, select, bool, image.
+     */
+    public static function definitions(): array
+    {
+        return [
+            'org_name' => ['Organisation name', 'text', ['required', 'string', 'max:150'], 'Organisation'],
+            'org_short_name' => ['Short name', 'text', ['required', 'string', 'max:20'], 'Organisation'],
+            'org_address' => ['Address (letterhead)', 'textarea', ['nullable', 'string', 'max:300'], 'Organisation'],
+            'org_phone' => ['Phone (letterhead)', 'text', ['nullable', 'string', 'max:60'], 'Organisation'],
+            'org_email' => ['Email (letterhead)', 'text', ['nullable', 'email', 'max:120'], 'Organisation'],
+            'org_website' => ['Website', 'text', ['nullable', 'string', 'max:120'], 'Organisation'],
+
+            'sla_working_days' => ['SLA (working days before an item is overdue)', 'int', ['required', 'integer', 'min:1', 'max:60'], 'Workflow'],
+            'reference_format' => ['Reference number format', 'text', ['required', 'string', 'max:80', 'regex:/\{SEQ\}/'], 'Workflow',
+                'Placeholders: {DIR} directorate abbreviation, {TYPE} MEMO/IN/OUT/HR, {YEAR}, {SEQ} running number. {SEQ} is required.'],
+            'reference_seq_padding' => ['Running number digits', 'int', ['required', 'integer', 'min:2', 'max:8'], 'Workflow'],
+
+            'max_upload_mb' => ['Maximum size per attachment (MB)', 'int', ['required', 'integer', 'min:1', 'max:100'], 'Uploads'],
+            'allowed_extensions' => ['Allowed file types (comma-separated)', 'text', ['required', 'string', 'max:200', 'regex:/^\s*[a-z0-9]+(\s*,\s*[a-z0-9]+)*\s*$/i'], 'Uploads'],
+
+            'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
+            'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',
+                'public: anyone with the code sees reference, date, signatories and status. login: staff must sign in.',
+                ['public' => 'Public (limited details)', 'login' => 'Login required']],
+        ];
+    }
+
+    public static function allCached(): array
+    {
+        return Cache::rememberForever(self::CACHE_KEY, function () {
+            if (! Schema::hasTable('settings')) {
+                return [];
+            }
+
+            return static::query()->pluck('value', 'key')->all();
+        });
+    }
+
+    public static function get(string $key, mixed $default = null): mixed
+    {
+        $all = static::allCached();
+        if (array_key_exists($key, $all) && $all[$key] !== null && $all[$key] !== '') {
+            return $all[$key];
+        }
+
+        return config('eoffice.'.$key, $default);
+    }
+
+    public static function put(string $key, mixed $value): void
+    {
+        static::updateOrCreate(['key' => $key], ['value' => $value]);
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logOnly(['key', 'value'])->logOnlyDirty()->useLogName('admin');
+    }
+}
