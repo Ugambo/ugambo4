@@ -20,6 +20,7 @@ enum MovementAction: string
     case Received = 'received';
     case SentForDispatch = 'sent_for_dispatch';
     case Dispatched = 'dispatched';
+    case Filed = 'filed';
 
     public function label(): string
     {
@@ -39,6 +40,7 @@ enum MovementAction: string
             self::Received => 'Received and logged by Registry',
             self::SentForDispatch => 'Sent to Registry for dispatch',
             self::Dispatched => 'Dispatched by Registry',
+            self::Filed => 'Put into a file',
         };
     }
 
@@ -56,7 +58,7 @@ enum MovementAction: string
             self::HandedOver => 'bg-violet-500',
             self::Rejected => 'bg-red-600',
             self::Returned, self::ClarificationRequested => 'bg-gold-500',
-            self::Closed, self::Noted => 'bg-slate-500',
+            self::Closed, self::Noted, self::Filed => 'bg-slate-500',
             self::Recalled => 'bg-gray-400',
             self::Commented => 'bg-sky-400',
             default => 'bg-brand-400',

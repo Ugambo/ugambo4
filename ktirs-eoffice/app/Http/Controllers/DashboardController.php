@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Enums\DispatchStatus;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
+use App\Enums\FileRequestStatus;
 use App\Models\Delegation;
 use App\Models\Directorate;
 use App\Models\Dispatch;
 use App\Models\Document;
+use App\Models\FileRequest;
+use App\Models\OfficeFile;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\WorkingDays;
@@ -71,7 +74,19 @@ class DashboardController extends Controller
             ];
         }
 
+        // Files: what this person holds, and requests waiting for them as custodian (or Registry)
+        $filesPanel = [
+            'with_me' => OfficeFile::where('holder_id', $user->id)->orderBy('due_back_on')->limit(6)->get(),
+            'to_decide' => FileRequest::where('status', FileRequestStatus::Pending->value)
+                ->whereHas('file', fn ($f) => $user->isFileManager() ? $f : $f->where('custodian_id', $user->id))->count(),
+            'overdue' => $user->isFileManager() ? OfficeFile::overdue()->count() : null,
+        ];
+        if ($filesPanel['with_me']->isEmpty() && ! $filesPanel['to_decide'] && ! $user->isFileManager()) {
+            $filesPanel = null;
+        }
+
         return view('dashboard', [
+            'filesPanel' => $filesPanel,
             'registry' => $registry,
             'user' => $user,
             'myWork' => $myWork,

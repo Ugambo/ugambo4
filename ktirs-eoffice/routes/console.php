@@ -23,3 +23,6 @@ Schedule::command('model:prune')->daily();
 // HR: postings take effect on their date; monthly retirement notice to HR
 Schedule::command('hr:apply-postings')->dailyAt('00:15');
 Schedule::command('hr:retirement-reminders')->monthlyOn(1, '08:00');
+
+// Files kept past their return date
+Schedule::command('files:overdue-reminders')->weekdays()->at('07:40');

@@ -17,6 +17,10 @@
 
     <dl class="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1.5 border-b border-gray-100 px-4 py-4 text-sm sm:px-6">
         <dt class="text-gray-500">Ref.</dt><dd class="font-mono font-semibold">{{ $document->displayReference() }}</dd>
+        @if($document->file && auth()->user()?->can('view', $document->file))
+            <dt class="text-gray-500">File</dt>
+            <dd><a href="{{ route('files.show', $document->file) }}" class="font-mono text-xs font-semibold text-brand-800 hover:underline">{{ $document->file->file_number }}</a> <span class="text-gray-700">{{ $document->file->title }}</span></dd>
+        @endif
         @if($isIncoming)
             <dt class="text-gray-500">Received</dt><dd>{{ $document->received_at?->format('j F Y, H:i') }}@if($document->received_via) <span class="text-gray-500">· {{ $document->received_via->label() }}</span>@endif</dd>
             <dt class="text-gray-500">From</dt>

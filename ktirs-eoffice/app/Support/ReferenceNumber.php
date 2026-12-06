@@ -3,9 +3,11 @@
 namespace App\Support;
 
 use App\Enums\DocumentType;
+use App\Enums\FileCategory;
 use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\DocumentSequence;
+use App\Models\OfficeFile;
 use App\Models\Setting;
 use Illuminate\Support\Facades\DB;
 
@@ -32,6 +34,29 @@ final class ReferenceNumber
     public static function dispatch(): string
     {
         return self::make(self::REGISTRY, 'DSP', fn (string $ref) => Dispatch::where('dispatch_number', $ref)->exists());
+    }
+
+    /**
+     * New file number from the file number format, e.g. KTIRS/DIRA/POL/0001.
+     * The running number is per directorate and category and never resets.
+     */
+    public static function file(?string $directorateAbbr, FileCategory $category): string
+    {
+        $dir = $directorateAbbr ?: 'EC';
+        $number = self::next("FILE|{$dir}|{$category->code()}");
+        $padding = (int) Setting::get('reference_seq_padding', 4);
+        $format = (string) (Setting::get('file_number_format') ?: 'KTIRS/{DIR}/{CAT}/{SEQ}');
+        $fileNumber = strtr($format, [
+            '{DIR}' => $dir,
+            '{CAT}' => $category->code(),
+            '{YEAR}' => now()->format('Y'),
+            '{SEQ}' => str_pad((string) $number, $padding, '0', STR_PAD_LEFT),
+        ]);
+        while (OfficeFile::withTrashed()->where('file_number', $fileNumber)->exists()) {
+            $fileNumber .= '-'.$number;
+        }
+
+        return $fileNumber;
     }
 
     private static function make(string $dir, string $type, callable $taken): string

@@ -156,6 +156,12 @@ class User extends Authenticatable
     }
 
     /** May open the incoming and dispatch registers (Registry, the EC, auditors). */
+    /** Keeps the file register: opens files, issues and receives them, any file. */
+    public function isFileManager(): bool
+    {
+        return $this->can(Roles::MANAGE_FILES);
+    }
+
     public function canSeeRegistry(): bool
     {
         return $this->isRegistry() || $this->isEc() || $this->can(Roles::AUDIT_DOCUMENTS);

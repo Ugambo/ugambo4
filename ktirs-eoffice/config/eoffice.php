@@ -21,6 +21,7 @@ return [
     // Workflow
     'sla_working_days' => 3,
     'reference_format' => 'KTIRS/{DIR}/{TYPE}/{YEAR}/{SEQ}',
+    'file_number_format' => 'KTIRS/{DIR}/{CAT}/{SEQ}',
     'reference_seq_padding' => 4,
     'public_holidays' => '',
 

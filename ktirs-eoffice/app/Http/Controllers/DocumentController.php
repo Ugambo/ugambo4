@@ -5,17 +5,20 @@ namespace App\Http\Controllers;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\Urgency;
+use App\Http\Controllers\Files\FileActionController;
 use App\Http\Controllers\Hr\LeaveController;
 use App\Models\Department;
 use App\Models\Directorate;
 use App\Models\Document;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
+use App\Models\OfficeFile;
 use App\Models\Setting;
 use App\Models\User;
 use App\Policies\DocumentPolicy;
 use App\Services\DocumentSigner;
 use App\Services\DocumentWorkflow;
+use App\Services\Files\FileService;
 use App\Services\Hr\LeaveService;
 use App\Services\Routing;
 use App\Support\Attachments;
@@ -557,7 +560,7 @@ class DocumentController extends Controller
             'creator', 'composer', 'holder', 'addressedTo', 'directorate', 'department', 'related', 'finalApprover',
             'items', 'attachments.uploader', 'ccUsers',
             'movements.from', 'movements.actedBy', 'movements.to', 'movements.attachments',
-            'signatures', 'pdfs',
+            'signatures', 'pdfs', 'file',
         ]);
 
         if ($document->is_confidential && ! $document->trailUserIds()->contains($user->id)) {
@@ -584,6 +587,9 @@ class DocumentController extends Controller
             'attachmentExtensions' => Attachments::extensions(),
             'leave' => $this->leaveContext($document, $user, $principal),
             'dispatch' => $document->type === DocumentType::Outgoing ? $document->latestDispatch()->first() : null,
+            // File it: anyone in the trail or Registry; moving between files only Registry or the file's custodian
+            'canFile' => FileActionController::mayFile($user, $document)
+                && (! $document->file_id || $user->isFileManager() || $document->file?->custodian_id === $user->id),
             'canSendForDispatch' => $principal !== null && $document->type === DocumentType::Outgoing
                 && $document->status === DocumentStatus::Approved && $document->signatures->contains('kind', 'approval'),
         ]);
@@ -627,6 +633,7 @@ class DocumentController extends Controller
         $data = $request->validate(array_merge([
             'to_user_id' => [in_array($action, ['forward', 'return', 'clarify'], true) ? 'required' : 'nullable', 'integer', 'exists:users,id'],
             'minute' => [$needsReason ? 'required' : 'nullable', 'string', 'max:5000'],
+            'file_id' => ['nullable', 'integer', 'exists:files,id'],
         ], Attachments::rules()), array_merge(Attachments::messages(), [
             'minute.required' => 'Please give a reason.',
             'to_user_id.required' => 'Choose who to send it to.',
@@ -642,7 +649,17 @@ class DocumentController extends Controller
         $to = ! empty($data['to_user_id']) ? User::findOrFail($data['to_user_id']) : null;
         $minute = $data['minute'] ?? null;
 
-        $movement = DB::transaction(function () use ($action, $document, $principal, $user, $to, $minute, $verifiedBy) {
+        // "Close and file": the file is checked before anything changes
+        $file = $action === 'close' && ! empty($data['file_id']) && ! $document->file_id ? OfficeFile::findOrFail($data['file_id']) : null;
+        if ($file) {
+            $this->authorize('addDocument', $file);
+        }
+
+        $movement = DB::transaction(function () use ($action, $document, $principal, $user, $to, $minute, $verifiedBy, $file) {
+            if ($file) {
+                app(FileService::class)->fileDocument($document, $file, $user);
+            }
+
             return match ($action) {
                 'forward' => $this->workflow->forward($document, $principal, $user, $to, $minute),
                 'approve' => $this->workflow->approve($document, $principal, $user, $minute, $to, $verifiedBy),

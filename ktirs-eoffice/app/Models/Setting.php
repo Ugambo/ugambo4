@@ -37,6 +37,8 @@ class Setting extends Model
             'sla_working_days' => ['SLA (working days before an item is overdue)', 'int', ['required', 'integer', 'min:1', 'max:60'], 'Workflow'],
             'reference_format' => ['Reference number format', 'text', ['required', 'string', 'max:80', 'regex:/\{SEQ\}/'], 'Workflow',
                 'Placeholders: {DIR} directorate abbreviation, {TYPE} MEMO/IN/OUT/HR, {YEAR}, {SEQ} running number. {SEQ} is required.'],
+            'file_number_format' => ['File number format', 'text', ['required', 'string', 'max:80', 'regex:/\{SEQ\}/'], 'Workflow',
+                'For new files. Placeholders: {DIR} directorate (EC for the Chairman\'s office), {CAT} PF/POL/SF/TF/ADM/LEG/PRJ/GEN, {SEQ} running number. Existing paper files keep their own numbers.'],
             'reference_seq_padding' => ['Running number digits', 'int', ['required', 'integer', 'min:2', 'max:8'], 'Workflow'],
             'public_holidays' => ['Public holidays (not counted as working days)', 'textarea', ['nullable', 'string', 'max:2000', 'regex:/^[\d\-\s,]*$/'], 'Workflow',
                 'Dates as YYYY-MM-DD, separated by commas or new lines, e.g. 2027-01-01, 2027-05-27.'],

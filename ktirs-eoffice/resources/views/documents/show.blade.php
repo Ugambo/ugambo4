@@ -82,6 +82,22 @@
                     </form>
                 @endif
 
+                @if($canFile)
+                    <form method="POST" action="{{ route('documents.file', $document) }}" class="card card-body space-y-2" x-data="{ open: @js($errors->has('file_id') && ! old('action')) }">
+                        @csrf
+                        <button type="button" class="flex w-full items-center justify-between text-left" @click="open = !open">
+                            <span class="form-label mb-0">{{ $document->file_id ? 'Move to another file' : 'File it' }}</span>
+                            <span class="text-xs text-brand-700" x-text="open ? 'Hide' : 'Choose a file'"></span>
+                        </button>
+                        <div x-show="open" x-cloak class="space-y-2">
+                            <x-file-picker name="file_id" :confidential="$document->is_confidential" required />
+                            @if(! old('action'))@error('file_id')<p class="form-error">{{ $message }}</p>@enderror @endif
+                            <input name="note" maxlength="500" class="form-input text-sm" placeholder="Note (optional)">
+                            <button class="btn-secondary btn-sm">{{ $document->file_id ? 'Move' : 'Put in this file' }}</button>
+                        </div>
+                    </form>
+                @endif
+
                 @if($canCopy)
                         <form method="POST" action="{{ route('documents.copies', $document) }}" class="card card-body space-y-2">
                             @csrf

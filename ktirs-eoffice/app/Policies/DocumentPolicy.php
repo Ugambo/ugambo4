@@ -4,9 +4,11 @@ namespace App\Policies;
 
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
+use App\Enums\FileClassification;
 use App\Enums\MovementAction;
 use App\Models\Document;
 use App\Models\User;
+use App\Support\FileAccess;
 use App\Support\Roles;
 
 /**
@@ -19,6 +21,7 @@ use App\Support\Roles;
  * supervising ED; non-confidential incoming and outgoing letters also by Registry.
  * Confidential documents: only the trail, the EC, and users
  * explicitly given "audit confidential documents" (admins are NOT included).
+ * Anyone who may read a file may also read the documents filed in it.
  */
 class DocumentPolicy
 {
@@ -31,6 +34,12 @@ class DocumentPolicy
         $trail = $document->trailUserIds();
 
         if ($trail->contains($user->id) || $user->isEc()) {
+            return true;
+        }
+        // Whoever may read a file may read what is filed in it (confidential
+        // documents are only ever filed in confidential files)
+        if ($document->file_id && $document->file && FileAccess::canRead($user, $document->file)
+            && (! $document->is_confidential || $document->file->classification === FileClassification::Confidential)) {
             return true;
         }
         if ($document->is_confidential) {

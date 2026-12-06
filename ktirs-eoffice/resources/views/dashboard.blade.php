@@ -98,6 +98,31 @@
         </section>
     @endif
 
+    @if($filesPanel)
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Files</h3><a href="{{ route('files.index') }}" class="text-sm text-brand-700 hover:underline">File registry</a></div>
+            <div class="grid grid-cols-1 gap-4 p-4 text-sm sm:grid-cols-3">
+                <div class="sm:col-span-2">
+                    <p class="mb-2 text-gray-500">Files with you</p>
+                    @forelse($filesPanel['with_me'] as $f)
+                        <a href="{{ route('files.show', $f) }}" class="flex items-baseline justify-between gap-3 border-b border-gray-100 py-1.5 hover:bg-gray-50">
+                            <span class="min-w-0 truncate"><span class="font-mono text-xs font-semibold text-brand-800">{{ $f->file_number }}</span> {{ $f->title }}</span>
+                            <span @class(['shrink-0 text-xs', 'font-semibold text-red-700' => $f->isOverdue(), 'text-gray-500' => ! $f->isOverdue()])>{{ $f->isOverdue() ? 'Overdue since' : 'Return by' }} {{ $f->due_back_on?->format('j M') }}</span>
+                        </a>
+                    @empty
+                        <p class="text-gray-500">None.</p>
+                    @endforelse
+                </div>
+                <dl class="space-y-3">
+                    <div><dt class="text-gray-500">Requests for you to decide</dt><dd class="text-2xl font-bold {{ $filesPanel['to_decide'] ? 'text-gold-800' : '' }}"><a href="{{ route('files.index', ['mine' => 'custody']) }}" class="hover:underline">{{ $filesPanel['to_decide'] }}</a></dd></div>
+                    @if($filesPanel['overdue'] !== null)
+                        <div><dt class="text-gray-500">Files overdue for return</dt><dd class="text-2xl font-bold {{ $filesPanel['overdue'] ? 'text-red-700' : '' }}"><a href="{{ route('files.index', ['where' => 'overdue']) }}" class="hover:underline">{{ $filesPanel['overdue'] }}</a></dd></div>
+                    @endif
+                </dl>
+            </div>
+        </section>
+    @endif
+
     @if($registry)
         <section class="card mt-6">
             <div class="card-header"><h3 class="font-semibold">Registry</h3>

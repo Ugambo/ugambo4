@@ -13,6 +13,8 @@ use App\Http\Controllers\ComingSoonController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentPdfController;
+use App\Http\Controllers\Files\FileActionController;
+use App\Http\Controllers\Files\FileController;
 use App\Http\Controllers\Hr\HrController;
 use App\Http\Controllers\Hr\LeaveController;
 use App\Http\Controllers\Hr\LeaveTypeController;
@@ -126,8 +128,29 @@ Route::middleware('auth')->group(function () {
     Route::post('dispatch/{dispatch}/files', [DispatchController::class, 'addFiles'])->name('dispatch.files.store');
     Route::get('dispatch/{dispatch}/files/{attachment}', [DispatchController::class, 'file'])->name('dispatch.files.show');
 
+    // File registry (access checked by OfficeFilePolicy)
+    Route::get('files', [FileController::class, 'index'])->name('files.index');
+    Route::get('files/create', [FileController::class, 'create'])->name('files.create');
+    Route::get('files/lookup', [FileController::class, 'lookup'])->middleware('throttle:120,1')->name('files.lookup');
+    Route::post('files', [FileController::class, 'store'])->name('files.store');
+    Route::get('files/{file}', [FileController::class, 'show'])->name('files.show');
+    Route::get('files/{file}/edit', [FileController::class, 'edit'])->name('files.edit');
+    Route::put('files/{file}', [FileController::class, 'update'])->name('files.update');
+    Route::get('files/{file}/index.pdf', [FileController::class, 'indexPdf'])->middleware('throttle:30,1')->name('files.index-pdf');
+    Route::post('files/{file}/papers', [FileActionController::class, 'storePaper'])->name('files.papers.store');
+    Route::delete('files/{file}/items/{item}', [FileActionController::class, 'destroyItem'])->name('files.items.destroy');
+    Route::get('files/{file}/items/{item}/pages/{attachment}', [FileActionController::class, 'attachment'])->name('files.items.attachment');
+    Route::post('files/{file}/requests', [FileActionController::class, 'request'])->middleware('throttle:20,1')->name('files.request');
+    Route::post('files/{file}/requests/{fileRequest}/decide', [FileActionController::class, 'decide'])->name('files.requests.decide');
+    Route::post('files/{file}/requests/{fileRequest}/cancel', [FileActionController::class, 'cancel'])->name('files.requests.cancel');
+    Route::post('files/{file}/issue', [FileActionController::class, 'issue'])->name('files.issue');
+    Route::post('files/{file}/return', [FileActionController::class, 'returnFile'])->name('files.return');
+    Route::post('files/{file}/custodian', [FileActionController::class, 'custodian'])->name('files.custodian');
+    Route::post('files/{file}/close', [FileActionController::class, 'close'])->name('files.close');
+    Route::post('documents/{document}/file', [FileActionController::class, 'fileDocument'])->name('documents.file');
+
     $upcoming = [
-        'files' => ['File Registry', 6], 'circulars' => ['Circulars', 7], 'reports' => ['Reports', 7],
+        'circulars' => ['Circulars', 7], 'reports' => ['Reports', 7],
     ];
     foreach ($upcoming as $uri => [$title, $phase]) {
         Route::get('/'.$uri, ComingSoonController::class)

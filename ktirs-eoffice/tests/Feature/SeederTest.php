@@ -8,8 +8,10 @@ use App\Models\Department;
 use App\Models\Directorate;
 use App\Models\Dispatch;
 use App\Models\Document;
+use App\Models\FileRequest;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
+use App\Models\OfficeFile;
 use App\Models\Posting;
 use App\Models\StaffRecord;
 use App\Models\User;
@@ -63,6 +65,13 @@ class SeederTest extends TestCase
         $this->assertSame(1, Document::where('type', 'incoming')->where('is_confidential', true)->count());
         $this->assertSame(2, Dispatch::where('status', 'pending')->count());
         $this->assertSame(1, Dispatch::where('status', 'delivered')->count());
+
+        // File registry samples
+        $this->assertSame(6, OfficeFile::count());
+        $this->assertSame(1, OfficeFile::overdue()->count());
+        $this->assertSame(1, OfficeFile::where('category', 'personal')->whereNotNull('staff_record_id')->count());
+        $this->assertSame(5, Document::whereNotNull('file_id')->count());
+        $this->assertSame(1, FileRequest::where('status', 'pending')->count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -75,6 +84,7 @@ class SeederTest extends TestCase
         $this->assertSame($users, User::count());
         $this->assertSame(1, LeaveRecord::count());
         $this->assertSame(3, Dispatch::count());
+        $this->assertSame(6, OfficeFile::count());
         $this->assertSame(4, Directorate::count());
     }
 }

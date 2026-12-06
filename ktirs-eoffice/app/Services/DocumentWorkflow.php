@@ -272,6 +272,12 @@ class DocumentWorkflow
     }
 
     /** A comment from someone copied or earlier in the trail. Does not move the document. */
+    /** Notes on the minute trail that the document was put into (or moved between) files. */
+    public function recordFiled(Document $doc, User $by, string $minute): DocumentMovement
+    {
+        return $this->record($doc, MovementAction::Filed, $by, $by, null, $minute);
+    }
+
     public function comment(Document $doc, User $user, string $minute): DocumentMovement
     {
         return DB::transaction(function () use ($doc, $user, $minute) {

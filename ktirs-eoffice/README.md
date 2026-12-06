@@ -17,8 +17,8 @@ files and approvals moving online between directorates.
 | 3 | Signatures and PDFs: signature pad/upload, PIN, signed PDF with letterhead, stamp, QR verification, locking | **Done** |
 | 4 | Human Resources: nominal roll, staff records and personnel files, ICT logins linked to HR records, postings/redeployments with handover, leave (apply → Director approves → HR grants), HR requests, HR overview and reports | **Done** |
 | 5 | Registry: incoming correspondence (scans, camera pages, acknowledgment slip), outgoing letters, dispatch register with proof of delivery | **Done** |
-| 6 | File registry: files, attaching documents, legacy uploads, file requests | Next |
-| 7 | Circulars, reports, full audit log with exports | |
+| 6 | File registry: files with classification and custodian, filing documents, uploading older papers, search, file requests and movement card | **Done** |
+| 7 | Circulars, reports, full audit log with exports | Next |
 | 8 | Stores: inventory, receipts, issues against approved store requisitions | |
 | 9 | Department modules: Accounts/Finance, ICT, Transport, Legal, Tax Audit and Compliance, Road Taxes, Revenue Administration, Taxpayer Service (revenue figures imported from Excel/CSV, taxpayers from the TMS; no money is handled here) | |
 | 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
@@ -230,6 +230,44 @@ Registry is anyone holding the *Registry/Records Officer* role (permission *mana
 php artisan migrate
 ```
 
+## What Phase 6 contains
+
+Each file is the digital jacket of a file: number, title, kind (personal, policy, subject, taxpayer, administrative,
+legal, project, other), classification, owning directorate/department, custodian, where the paper jacket is kept, and
+tags. Registry (permission *manage files*, held by the Registry role) opens files and keeps the register.
+
+- **File numbers**: new files are numbered from *File number format* in Admin → Settings (default
+  `KTIRS/{DIR}/{CAT}/{SEQ}`, e.g. `KTIRS/DIRA/POL/0001`; `EC` for the Chairman's office). An existing paper file is
+  entered with the number already on its jacket.
+- **Who can read a file**: always its custodian, whoever has it now, the EC, and the Director and supervising ED of the
+  owning directorate. *Open*: all staff. *Restricted*: staff of the owning directorate (EDs for the Chairman's
+  office), Registry and document auditors; others see that it exists and can ask for it. *Confidential*: no one else
+  (staff personal files also HR, and holders of *audit confidential documents*); its title is not listed to others.
+- **Filing documents**: on any sent document, people in its trail (and Registry) use **File it** and pick a file they
+  may add to; or choose a file in **Close and file**. The document becomes the file's next folio and the minute trail
+  records it. Anyone who may read the file may read what is filed in it. Confidential documents go only into
+  confidential files. Moving a document to another file is for Registry or the file's custodian.
+- **Older papers**: the custodian, Registry or whoever holds the file uploads papers (PDF, or phone photos put
+  together into one PDF) with their reference, date and tags; each becomes the next folio. Registry can take a folio out
+  with a reason; it stays listed as removed and folio numbers are never reused.
+- **Search**: the register searches file numbers, titles, descriptions and tags, and lists papers and filed documents
+  whose title, reference or tags match, in files the person may read.
+- **Requests and movement card**: anyone who can see a file asks for it with a reason and a return date (up to 90
+  days). The custodian (or Registry) approves, which issues it to them, or declines with a reason. The custodian can
+  also issue a file directly. The holder hands it back, or the custodian records it as received back. Every step is on
+  the file's movement card. Holders of overdue files are reminded each weekday; the custodian on the first day and
+  then weekly.
+- **File index PDF**: the list of folios on the letterhead, for printing and keeping on the paper jacket.
+- **Dashboard and menu**: files with you (and their return dates), requests for you to decide, and for Registry the
+  files overdue for return; the Files menu shows the number of requests waiting.
+
+### Upgrading an existing install to Phase 6
+
+```bash
+php artisan migrate
+php artisan db:seed --class=RolesAndPermissionsSeeder   # adds the "manage files" permission to the Registry role
+```
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -240,7 +278,7 @@ The queue and the daily reminders run from one cron entry (no long-running worke
 
 Locally, `php artisan schedule:work` does the same. Scheduled jobs: the queue (every minute), overdue reminders
 (daily), `hr:apply-postings` (daily, 00:15: postings that take effect today) and `hr:retirement-reminders`
-(monthly, on the 1st at 08:00).
+(monthly, on the 1st at 08:00) and `files:overdue-reminders` (weekdays, 07:40).
 
 ## Code map
 
@@ -275,6 +313,11 @@ app/Services/Registry/RegistryService.php   logging incoming letters; dispatch r
 app/Support/ScanBundler.php            photographed pages → one PDF
 app/Http/Controllers/Registry/         incoming register and slip; dispatch register
 app/Policies/DispatchPolicy.php, app/Mail/LetterDispatched.php
+app/Models/{OfficeFile,FileItem,FileRequest,FileMovement}.php   file registry (table "files")
+app/Support/FileAccess.php             who may read or see a file (PHP and SQL, kept in step)
+app/Services/Files/FileService.php     opening files, folios, requests, issue/return, custodian
+app/Http/Controllers/Files/            register, file page, papers, requests; filing a document
+app/Console/Commands/FileOverdueReminders.php
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

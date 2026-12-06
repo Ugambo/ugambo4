@@ -62,7 +62,8 @@
                 <x-sidebar-link route="dispatch.index" match="dispatch.*" icon="truck" label="Dispatch"
                                 :count="$user->isRegistry() ? \App\Models\Dispatch::where('status', 'pending')->count() : null" />
             @endif
-            <x-sidebar-link route="files.index" icon="folder" label="Files" soon />
+            <x-sidebar-link route="files.index" match="files.*" icon="folder" label="Files"
+                            :count="\App\Models\FileRequest::where('status', 'pending')->whereHas('file', fn ($f) => $user->isFileManager() ? $f : $f->where('custodian_id', $user->id))->count() ?: null" />
         </div>
 
         <div class="space-y-1">

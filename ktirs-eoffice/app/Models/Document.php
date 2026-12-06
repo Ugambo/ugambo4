@@ -79,6 +79,12 @@ class Document extends Model
         return $this->belongsTo(User::class, 'addressed_to_id');
     }
 
+    /** The file in the file registry this document has been put into. */
+    public function file(): BelongsTo
+    {
+        return $this->belongsTo(OfficeFile::class, 'file_id');
+    }
+
     public function holder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'current_holder_id');
