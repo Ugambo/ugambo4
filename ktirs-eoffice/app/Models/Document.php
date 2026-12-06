@@ -126,6 +126,26 @@ class Document extends Model
         return $this->hasMany(DocumentRecipient::class);
     }
 
+    public function signatures(): HasMany
+    {
+        return $this->hasMany(Signature::class)->orderBy('signed_at')->orderBy('id');
+    }
+
+    public function pdfs(): HasMany
+    {
+        return $this->hasMany(DocumentPdf::class)->orderBy('version');
+    }
+
+    public function latestPdf(): HasOne
+    {
+        return $this->hasOne(DocumentPdf::class)->latestOfMany('version');
+    }
+
+    public function isLocked(): bool
+    {
+        return $this->locked_at !== null;
+    }
+
     public function attachments(): MorphMany
     {
         return $this->morphMany(Attachment::class, 'attachable');

@@ -20,6 +20,9 @@
                         · @if($m->read_at)<span class="text-brand-700">opened {{ $m->read_at->format('j M, H:i') }}</span>@else<span>not yet opened</span>@endif
                     @endif
                 </div>
+                @if($sig = $document->signatures->firstWhere('movement_id', $m->id))
+                    <div class="mt-1 text-xs font-medium text-brand-800">✍ Signed{{ $sig->is_final ? ' — final approval' : '' }}{{ $sig->with_stamp ? ', office stamp applied' : '' }}</div>
+                @endif
                 @if($m->minute)
                     <blockquote class="mt-1.5 whitespace-pre-line rounded-md border-l-2 border-gray-300 bg-[#fffdf6] px-3 py-2 font-serif text-[15px] italic text-gray-800">{{ $m->minute }}</blockquote>
                 @endif

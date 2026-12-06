@@ -197,6 +197,25 @@
             <textarea id="cover_minute" name="cover_minute" rows="2" class="form-input" placeholder="e.g. Forwarded for your kind consideration and approval, please.">{{ old('cover_minute') }}</textarea>
         </div>
 
+        @php $me = auth()->user(); @endphp
+        <div class="card card-body" x-data="{ sign: @js((bool) old('sign')) }" id="sign-section">
+            @if($me->hasSignature())
+                <label class="flex items-start gap-2 text-sm">
+                    <input type="checkbox" name="sign" value="1" x-model="sign" class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600">
+                    <span><span class="font-medium">Sign it as the author</span>
+                        <span class="block text-xs text-gray-500">Your signature goes on the PDF and the content is locked: you will not be able to recall it. Only when writing in your own name.</span></span>
+                </label>
+                <div x-show="sign" x-cloak class="mt-3">
+                    <label class="form-label" for="signing_secret">{{ $me->hasSigningPin() ? 'Signing PIN (or your password)' : 'Your password' }}</label>
+                    <input id="signing_secret" name="signing_secret" type="password" class="form-input max-w-xs" autocomplete="off" :required="sign" @if($me->hasSigningPin()) inputmode="numeric" @endif>
+                </div>
+            @else
+                <p class="text-sm text-gray-600">To sign documents you write, <a href="{{ route('profile.edit') }}#signature" class="text-brand-700 underline">add your signature</a> on your profile. Sending unsigned is fine: approvers sign when they approve.</p>
+            @endif
+            @error('sign')<p class="form-error">{{ $message }}</p>@enderror
+            @error('signing_secret')<p class="form-error">{{ $message }}</p>@enderror
+        </div>
+
         <div class="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-2 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
             <button name="intent" value="send" class="btn-primary"><x-icon name="send" class="h-4 w-4" /> Send</button>
             <button name="intent" value="draft" class="btn-secondary">Save draft</button>

@@ -45,9 +45,6 @@
             </div>
         </div>
 
-        <div class="card">
-            <div class="card-header"><h2 class="font-semibold">Signature and signing PIN</h2></div>
-            <p class="card-body text-sm text-gray-600">Uploading or drawing your signature, and setting a 6-digit signing PIN, arrive in Phase 3.</p>
-        </div>
+        @include('profile.partials.signature')
     </div>
 </x-app-layout>

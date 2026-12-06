@@ -7,8 +7,10 @@ use App\Models\Delegation;
 use App\Models\Department;
 use App\Models\Directorate;
 use App\Models\User;
+use App\Support\DemoSignature;
 use App\Support\Password;
 use App\Support\Roles;
+use App\Support\SignatureImage;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -92,6 +94,11 @@ class DemoSeeder extends Seeder
             'reason' => 'Secretary to the Executive Chairman (standing delegation)',
             'is_active' => true,
         ]);
+
+        // Sample signatures so DEMO approvers can sign (real staff add their own)
+        User::where('staff_id', 'like', 'DEMO-%')->get()->each(fn (User $u) => SignatureImage::storeFor(
+            $u, SignatureImage::normalise(DemoSignature::png($u->name), removeWhite: false)
+        ));
 
         $this->call(DemoDocumentsSeeder::class);
 

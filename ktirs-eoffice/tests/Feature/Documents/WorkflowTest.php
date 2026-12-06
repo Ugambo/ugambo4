@@ -17,13 +17,13 @@ class WorkflowTest extends DocumentTestCase
     {
         $doc = $this->sent($this->staffA, $this->dirA, ['addressed_to_id' => $this->ec->id]);
 
-        $this->act($this->dirA, $doc, ['action' => 'approve', 'minute' => 'Recommended.', 'to_user_id' => $this->ed->id])->assertSessionHasNoErrors();
+        $this->act($this->dirA, $doc, ['action' => 'approve', 'signing_secret' => 'Password123', 'minute' => 'Recommended.', 'to_user_id' => $this->ed->id])->assertSessionHasNoErrors();
         $doc->refresh();
         $this->assertSame(DocumentStatus::InProgress, $doc->status, 'Approval with forwarding is not final');
         $this->assertSame($this->ed->id, $doc->current_holder_id);
 
-        $this->act($this->ed, $doc, ['action' => 'approve', 'minute' => 'Supported.', 'to_user_id' => $this->ec->id])->assertSessionHasNoErrors();
-        $this->act($this->ec, $doc->fresh(), ['action' => 'approve', 'minute' => 'Approved.', 'to_user_id' => $this->dirA->id])->assertSessionHasNoErrors();
+        $this->act($this->ed, $doc, ['action' => 'approve', 'signing_secret' => 'Password123', 'minute' => 'Supported.', 'to_user_id' => $this->ec->id])->assertSessionHasNoErrors();
+        $this->act($this->ec, $doc->fresh(), ['action' => 'approve', 'signing_secret' => 'Password123', 'minute' => 'Approved.', 'to_user_id' => $this->dirA->id])->assertSessionHasNoErrors();
 
         $doc->refresh();
         $this->assertSame(DocumentStatus::Approved, $doc->status);
@@ -32,7 +32,7 @@ class WorkflowTest extends DocumentTestCase
         $this->assertSame($this->dirA->id, $doc->current_holder_id, 'EC can send it on for execution');
 
         // No approval or rejection after the EC's
-        $this->act($this->dirA, $doc, ['action' => 'approve'])->assertForbidden();
+        $this->act($this->dirA, $doc, ['action' => 'approve', 'signing_secret' => 'Password123'])->assertForbidden();
         $this->act($this->dirA, $doc, ['action' => 'reject', 'minute' => 'No'])->assertSessionHasErrors('action');
 
         $this->assertSame(
@@ -44,7 +44,7 @@ class WorkflowTest extends DocumentTestCase
     public function test_director_approval_without_forwarding_approves_at_that_level(): void
     {
         $doc = $this->sent($this->staffA, $this->dirA);
-        $this->act($this->dirA, $doc, ['action' => 'approve', 'minute' => 'Approved.'])->assertSessionHasNoErrors();
+        $this->act($this->dirA, $doc, ['action' => 'approve', 'signing_secret' => 'Password123', 'minute' => 'Approved.'])->assertSessionHasNoErrors();
 
         $doc->refresh();
         $this->assertSame(DocumentStatus::Approved, $doc->status);
@@ -53,7 +53,7 @@ class WorkflowTest extends DocumentTestCase
 
         // It can still go up for a higher approval
         $this->act($this->dirA, $doc, ['action' => 'forward', 'to_user_id' => $this->ed->id])->assertSessionHasNoErrors();
-        $this->act($this->ed, $doc->fresh(), ['action' => 'approve'])->assertSessionHasNoErrors();
+        $this->act($this->ed, $doc->fresh(), ['action' => 'approve', 'signing_secret' => 'Password123'])->assertSessionHasNoErrors();
         $this->assertSame($this->ed->id, $doc->fresh()->final_approved_by);
     }
 
@@ -72,7 +72,7 @@ class WorkflowTest extends DocumentTestCase
     public function test_staff_and_hod_cannot_approve_or_reject(): void
     {
         $doc = $this->sent($this->staffA, $this->hodA);
-        $this->act($this->hodA, $doc, ['action' => 'approve'])->assertForbidden();
+        $this->act($this->hodA, $doc, ['action' => 'approve', 'signing_secret' => 'Password123'])->assertForbidden();
         $this->act($this->hodA, $doc, ['action' => 'reject', 'minute' => 'No'])->assertSessionHasErrors('action');
         $this->actingAs($this->hodA)->get(route('documents.show', $doc))->assertOk()->assertDontSee('>Approve</button>', false);
     }

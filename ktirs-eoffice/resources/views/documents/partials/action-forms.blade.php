@@ -30,7 +30,13 @@
 </form>
 
 {{-- Approve --}}
-@if($canApprove)
+@if($approvalNeedsPrincipal)
+    <div x-show="panel === 'approve'" class="card-body text-sm text-gray-700">
+        Approval places a signature, so <strong>{{ $principal->name }}</strong> must approve it in person.
+        You can still minute and forward it, or return it.
+    </div>
+@elseif($canApprove)
+    @php $me = auth()->user(); @endphp
     <form x-show="panel === 'approve'" method="POST" action="{{ route('documents.act', $document) }}" enctype="multipart/form-data" class="card-body space-y-3">
         @csrf <input type="hidden" name="action" value="approve">
         <div>
@@ -41,13 +47,28 @@
             <label class="form-label">Then forward to (optional)</label>
             <x-picker name="to_user_id" :options="$recipientOptions" />
             <p class="form-help">
-                @if($principal->isEc()) Your approval is final. Forward it to whoever should carry it out, or keep it and close it later.
+                @if($principal->isEc()) Your approval is final and the office stamp is applied. Forward it to whoever should carry it out, or keep it and close it later.
                 @else Forward it up for further approval (e.g. to the ED or EC), or leave empty to approve at your level.
                 @endif
             </p>
         </div>
-        <p class="text-xs text-gray-500">Signature and PIN for approvals arrive in Phase 3.</p>
-        <button class="btn-primary w-full sm:w-auto">Approve</button>
+        @if($me->hasSignature())
+            <div class="rounded-md border border-brand-200 bg-brand-50 p-3">
+                <div class="flex items-center gap-3">
+                    <img src="{{ route('profile.signature.show') }}" alt="Your signature" class="h-10 max-w-[8rem] object-contain">
+                    <p class="text-xs text-brand-900">Your signature will be placed on the signed PDF and the content locked.</p>
+                </div>
+                <label class="form-label mt-2" for="ap-secret">{{ $me->hasSigningPin() ? 'Signing PIN (or your password)' : 'Your password' }} <span class="text-red-600">*</span></label>
+                <input id="ap-secret" name="signing_secret" type="password" class="form-input max-w-xs" required autocomplete="off" @if($me->hasSigningPin()) inputmode="numeric" @endif>
+                @error('signing_secret')<p class="form-error">{{ $message }}</p>@enderror
+            </div>
+            <button class="btn-primary w-full sm:w-auto">Sign and approve</button>
+        @else
+            <div class="rounded-md border border-gold-300 bg-gold-50 p-3 text-sm text-gold-900">
+                You need a signature before you can approve.
+                <a href="{{ route('profile.edit') }}#signature" class="font-semibold underline">Add your signature</a> (upload or draw it), then come back.
+            </div>
+        @endif
     </form>
 @endif
 

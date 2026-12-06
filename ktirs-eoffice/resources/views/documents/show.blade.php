@@ -9,7 +9,11 @@
         <div class="mb-4 flex flex-wrap items-center gap-2">
             <x-doc.badges :document="$document" />
             @if($document->isOpen() && $document->isOverdue($sla))<span class="badge bg-red-100 text-red-800">Overdue</span>@endif
-            <span class="ml-auto flex gap-2">
+            @if($document->isLocked())<span class="badge bg-brand-100 text-brand-900" title="Signed: the content can no longer change">🔒 Signed</span>@endif
+            <span class="ml-auto flex flex-wrap gap-2">
+                <a href="{{ route('documents.pdf', $document) }}" target="_blank" rel="noopener" class="btn-secondary btn-sm">
+                    {{ $document->pdfs->isNotEmpty() ? 'Signed PDF (v'.$document->pdfs->last()->version.')' : 'Print copy (PDF)' }}
+                </a>
                 @if($canRecall)
                     <form method="POST" action="{{ route('documents.recall', $document) }}" onsubmit="return confirm('Recall this document? It becomes a draft again.')">
                         @csrf <button class="btn-secondary btn-sm">Recall</button>
@@ -49,6 +53,10 @@
                              class="card fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-b-none lg:static lg:max-h-none lg:rounded-b-lg">
                         @include('documents.partials.action-forms')
                     </section>
+                @endif
+
+                @if($document->signatures->isNotEmpty())
+                    @include('documents.partials.signatures')
                 @endif
 
                 @include('documents.partials.timeline')

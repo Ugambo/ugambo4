@@ -14,11 +14,14 @@ files and approvals moving online between directorates.
 |---|---|---|
 | 1 | Foundation: setup, sign-in, ranks/roles, directorates/departments, user admin, layout, dashboard shell, seeders | **Done** |
 | 2 | e-Memo core, extended to all directorate activities (memos, internal letters, reports, payment vouchers, store requisitions): compose, drafts, inbox/sent, movement log, minute, forward, return, approve, cc, confidentiality, urgency, directorate registers, notifications | **Done** |
-| 3 | Signatures and PDFs: signature pad/upload, PIN, signed PDF with letterhead, stamp, QR verification, locking | Next |
-| 4 | Registry: incoming correspondence, acknowledgment slip, outgoing dispatch | |
-| 5 | File registry: files, attaching documents, legacy uploads, file requests | |
-| 6 | Circulars, HR requests, reports, full audit log with exports | |
-| 7 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
+| 3 | Signatures and PDFs: signature pad/upload, PIN, signed PDF with letterhead, stamp, QR verification, locking | **Done** |
+| 4 | Staff records and postings: HR registers every staff member, ICT creates the linked login; postings/redeployments with handover of open items | Next |
+| 5 | Registry: incoming correspondence, acknowledgment slip, outgoing dispatch | |
+| 6 | File registry: files, attaching documents, legacy uploads, file requests | |
+| 7 | Circulars, HR requests, reports, full audit log with exports | |
+| 8 | Stores: inventory, receipts, issues against approved store requisitions | |
+| 9 | Department modules: Accounts/Finance, ICT, Transport, Legal, Tax Audit and Compliance, Road Taxes, Revenue Administration | |
+| 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
 
 ## Run it locally
 
@@ -117,6 +120,26 @@ department of the person it is written for, and carries a reference such as `KTI
 - **Dashboard**: live counts, the items awaiting you, and for the EC/EDs pending and overdue per directorate
   and the longest overdue items.
 
+## What Phase 3 contains
+
+- **Signatures** (My profile → Signature and signing PIN): draw on screen (finger, mouse or stylus) or upload a
+  photo/scan. Images are re-encoded to a clean PNG, scaled, and the white paper background removed. Stored privately.
+- **Signing PIN**: 6 digits, set with the current password; weak PINs (111111, 123456…) refused. Signing needs the PIN
+  or the password; five wrong tries block signing for 15 minutes and are logged.
+- **Approval = signature**: approving needs a signature on file and the PIN/password. A delegate cannot approve for
+  their principal (they can still minute, forward and return). The author may also sign when sending.
+- **Signed PDFs** (`app/Services/DocumentPdfService.php`, `resources/views/pdf/document.blade.php`): letterhead, document
+  details, voucher/requisition lines, body, author and approver signatures, the office stamp on the EC's final approval
+  (the uploaded stamp image, or a printed "APPROVED" box when none is uploaded), the minute trail, and a footer on every
+  page with the verification code and QR code. Each signature creates a new stored version with its own code and a
+  SHA-256 fingerprint; earlier versions remain downloadable. Unsigned documents print as a watermarked working copy.
+- **Locking**: from the first signature the content is locked and cannot be recalled; changes need a new document
+  referring to it.
+- **Verification** (`/verify`): enter or scan the code. Public mode shows reference, date, signatories and status
+  (signatories of confidential documents only to staff who may read it); login mode requires sign-in (Admin → Settings).
+  Anyone can upload a PDF to check it is byte-for-byte the signed file. A superseded version says a later one exists.
+  QR links use `APP_URL`, so set it to the live address before signing anything in production.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -147,6 +170,9 @@ app/Policies/DocumentPolicy.php        who may see and act
 app/Support/{ReferenceNumber,WorkingDays,HtmlBody,Attachments}.php
 app/Notifications/                     document activity and overdue reminders
 app/Console/Commands/SendOverdueReminders.php, routes/console.php (schedule)
+app/Services/{DocumentSigner,DocumentPdfService}.php   signing, stored PDF versions, QR codes
+app/Support/{SignatureImage,SigningGuard}.php          signature image cleaning; PIN/password check and lockout
+app/Http/Controllers/{SignatureController,DocumentPdfController,VerifyController}.php
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

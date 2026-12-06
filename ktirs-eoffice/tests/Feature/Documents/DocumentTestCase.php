@@ -9,8 +9,11 @@ use App\Models\Directorate;
 use App\Models\Document;
 use App\Models\User;
 use App\Services\DocumentWorkflow;
+use App\Support\DemoSignature;
 use App\Support\Roles;
+use App\Support\SignatureImage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -48,6 +51,7 @@ abstract class DocumentTestCase extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake('local');
 
         $this->ec = $this->userOfRank(Rank::ExecutiveChairman, ['name' => 'The EC']);
         $this->ed = $this->userOfRank(Rank::ExecutiveDirector, ['name' => 'The ED']);
@@ -67,6 +71,17 @@ abstract class DocumentTestCase extends TestCase
         $this->a->update(['head_user_id' => $this->dirA->id]);
         $this->b->update(['head_user_id' => $this->dirB->id]);
         $this->deptA->update(['head_user_id' => $this->hodA->id]);
+
+        foreach ([$this->ec, $this->ed, $this->dirA, $this->dirB] as $approver) {
+            $this->giveSignature($approver);
+        }
+    }
+
+    protected function giveSignature(User $user): User
+    {
+        SignatureImage::storeFor($user, SignatureImage::normalise(DemoSignature::png($user->name), removeWhite: false));
+
+        return $user->refresh();
     }
 
     protected function flow(): DocumentWorkflow

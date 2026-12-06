@@ -1,5 +1,5 @@
 <button type="button" class="btn-primary shrink-0" @click="panel = 'forward'"><x-icon name="send" class="h-4 w-4" /> Minute &amp; forward</button>
-@if($canApprove)
+@if($canApprove || $approvalNeedsPrincipal)
     <button type="button" class="btn shrink-0 bg-brand-100 text-brand-900 hover:bg-brand-200" @click="panel = 'approve'"><x-icon name="check" class="h-4 w-4" /> Approve</button>
 @endif
 @if($earlier->isNotEmpty())

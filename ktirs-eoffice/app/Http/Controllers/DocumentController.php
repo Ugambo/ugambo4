@@ -11,11 +11,13 @@ use App\Models\Document;
 use App\Models\Setting;
 use App\Models\User;
 use App\Policies\DocumentPolicy;
+use App\Services\DocumentSigner;
 use App\Services\DocumentWorkflow;
 use App\Services\Routing;
 use App\Support\Attachments;
 use App\Support\HtmlBody;
 use App\Support\Roles;
+use App\Support\SigningGuard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -277,8 +279,17 @@ class DocumentController extends Controller
         $body = HtmlBody::clean($data['body'] ?? null);
         $through = array_values(array_unique(array_diff(array_map('intval', $data['through_ids'] ?? []), [(int) ($data['addressed_to_id'] ?? 0), $author->id])));
 
+        $verifiedBy = null;
         if ($sending) {
             $this->assertReadyToSend($type, $body, $items, $data, $through, $author);
+
+            if ($request->boolean('sign')) {
+                if (! $author->is($user)) {
+                    throw ValidationException::withMessages(['sign' => 'Only '.$author->name.' can sign it. Send it unsigned, or save it as a draft for them.']);
+                }
+                DocumentSigner::assertCanSign($user, 'signing_secret');
+                $verifiedBy = SigningGuard::check($user, $request->input('signing_secret'));
+            }
         }
 
         $related = null;
@@ -329,7 +340,12 @@ class DocumentController extends Controller
         }
 
         $firstId = $through[0] ?? (int) $data['addressed_to_id'];
-        $this->workflow->send($doc->fresh(), $author, $user, User::findOrFail($firstId), $data['cover_minute'] ?? null);
+        DB::transaction(function () use ($doc, $author, $user, $firstId, $data, $verifiedBy) {
+            $sent = $this->workflow->send($doc->fresh(), $author, $user, User::findOrFail($firstId), $data['cover_minute'] ?? null);
+            if ($verifiedBy) {
+                $this->workflow->signAsAuthor($doc->fresh(), $author, $sent, $verifiedBy);
+            }
+        });
 
         return redirect()->route('documents.show', $doc)->with('status', $doc->type->label().' '.$doc->fresh()->reference.' sent.');
     }
@@ -424,6 +440,7 @@ class DocumentController extends Controller
             'creator', 'composer', 'holder', 'addressedTo', 'directorate', 'department', 'related', 'finalApprover',
             'items', 'attachments.uploader', 'ccUsers',
             'movements.from', 'movements.actedBy', 'movements.to', 'movements.attachments',
+            'signatures', 'pdfs',
         ]);
 
         if ($document->is_confidential && ! $document->trailUserIds()->contains($user->id)) {
@@ -438,6 +455,7 @@ class DocumentController extends Controller
             'document' => $document,
             'principal' => $principal,
             'canApprove' => $user->can('approve', $document),
+            'approvalNeedsPrincipal' => $principal && ! $principal->is($user) && $principal->canApprove() && ! $document->isFinallyApproved(),
             'canRecall' => $user->can('recall', $document),
             'canComment' => $user->can('comment', $document),
             'recipientOptions' => $principal ? $this->recipientOptions($this->routing->recipientsFor($principal, $document)) : [],
@@ -468,17 +486,20 @@ class DocumentController extends Controller
             'to_user_id.required' => 'Choose who to send it to.',
         ]));
 
+        $verifiedBy = null;
         if ($action === 'approve') {
             $this->authorize('approve', $document);
+            DocumentSigner::assertCanSign($user, 'signing_secret');
+            $verifiedBy = SigningGuard::check($user, $request->input('signing_secret'));
         }
 
         $to = ! empty($data['to_user_id']) ? User::findOrFail($data['to_user_id']) : null;
         $minute = $data['minute'] ?? null;
 
-        $movement = DB::transaction(function () use ($action, $document, $principal, $user, $to, $minute) {
+        $movement = DB::transaction(function () use ($action, $document, $principal, $user, $to, $minute, $verifiedBy) {
             return match ($action) {
                 'forward' => $this->workflow->forward($document, $principal, $user, $to, $minute),
-                'approve' => $this->workflow->approve($document, $principal, $user, $minute, $to),
+                'approve' => $this->workflow->approve($document, $principal, $user, $minute, $to, $verifiedBy),
                 'return' => $this->workflow->returnTo($document, $principal, $user, $to, $minute),
                 'clarify' => $this->workflow->returnTo($document, $principal, $user, $to, $minute, clarification: true),
                 'reject' => $this->workflow->reject($document, $principal, $user, $minute),

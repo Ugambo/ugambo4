@@ -23,7 +23,7 @@ use Illuminate\Validation\ValidationException;
  */
 class DocumentWorkflow
 {
-    public function __construct(private Routing $routing) {}
+    public function __construct(private Routing $routing, private DocumentSigner $signer) {}
 
     /** Draft → in progress: assigns the reference and hands it to the first recipient. */
     public function send(Document $doc, User $principal, User $actor, User $to, ?string $minute = null): DocumentMovement
@@ -55,22 +55,28 @@ class DocumentWorkflow
     }
 
     /**
-     * Records an approval. Only Director and above; the EC's approval is final.
+     * Records an approval and signs it. Only Director and above, in person (a
+     * delegate cannot sign for their principal); the EC's approval is final.
      * The approver may forward it on in the same step (e.g. Director approves
-     * and sends it up to the ED), or keep it to close/forward later.
+     * and sends it up to the ED), or keep it to close/forward later. The caller
+     * must already have checked the signer's PIN/password ($verifiedBy).
      */
-    public function approve(Document $doc, User $principal, User $actor, ?string $minute, ?User $forwardTo = null): DocumentMovement
+    public function approve(Document $doc, User $principal, User $actor, ?string $minute, ?User $forwardTo = null, string $verifiedBy = 'pin'): DocumentMovement
     {
         $this->assertHolder($doc, $principal);
         $this->assertNotFinal($doc);
         if (! $principal->canApprove()) {
             throw ValidationException::withMessages(['action' => 'Only a Director or higher can approve.']);
         }
+        if (! $actor->is($principal)) {
+            throw ValidationException::withMessages(['action' => 'Approval carries a signature, so '.$principal->name.' must approve in person.']);
+        }
+        DocumentSigner::assertCanSign($principal);
         if ($forwardTo) {
             $this->assertRecipient($principal, $forwardTo, $doc);
         }
 
-        return DB::transaction(function () use ($doc, $principal, $actor, $minute, $forwardTo) {
+        return DB::transaction(function () use ($doc, $principal, $actor, $minute, $forwardTo, $verifiedBy) {
             $final = $principal->isEc() || ! $forwardTo;
             $movement = $this->record($doc, MovementAction::Approved, $principal, $actor, null, $minute);
 
@@ -81,14 +87,22 @@ class DocumentWorkflow
             }
             $doc->save();
 
-            $this->notify($doc, $doc->creator, MovementAction::Approved, $principal, $actor, $minute, exclude: [$principal->id, $actor->id]);
-
             if ($forwardTo) {
                 $this->move($doc, MovementAction::Forwarded, $principal, $actor, $forwardTo, null);
             }
 
+            $this->signer->sign($doc, $principal, 'approval', $final && $principal->isEc(), $movement, $verifiedBy);
+
+            $this->notify($doc, $doc->creator, MovementAction::Approved, $principal, $actor, $minute, exclude: [$principal->id, $actor->id]);
+
             return $movement;
         });
+    }
+
+    /** The author signs at the moment of sending. Locks the content (no recall afterwards). */
+    public function signAsAuthor(Document $doc, User $author, DocumentMovement $sent, string $verifiedBy): void
+    {
+        $this->signer->sign($doc, $author, 'author', false, $sent, $verifiedBy);
     }
 
     /** Final rejection, with reason. The document returns to its author for information and is closed. */

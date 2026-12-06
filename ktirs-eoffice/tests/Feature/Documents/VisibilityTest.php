@@ -88,13 +88,25 @@ class VisibilityTest extends DocumentTestCase
         $this->actingAs($this->staffA2)->get(route('inbox.index'))->assertSee('Test memo')->assertSee('For Director A');
         $this->actingAs($this->staffA2)->get(route('documents.show', $doc))->assertOk()->assertSee('on behalf of');
 
-        $this->actingAs($this->staffA2)->post(route('documents.act', $doc), ['action' => 'approve', 'minute' => 'Approved.', 'to_user_id' => $this->ed->id])
+        $this->actingAs($this->staffA2)->post(route('documents.act', $doc), ['action' => 'forward', 'minute' => 'Seen. Forwarded.', 'to_user_id' => $this->ed->id])
             ->assertSessionHasNoErrors();
 
-        $move = $doc->fresh()->movements->firstWhere('action.value', 'approved');
+        $move = $doc->fresh()->movements->firstWhere('action.value', 'forwarded');
         $this->assertSame($this->dirA->id, $move->from_user_id);
         $this->assertSame($this->staffA2->id, $move->acted_by_id);
         $this->assertSame('Staff A2 on behalf of Director A', $move->actorLabel());
+    }
+
+    public function test_delegate_cannot_approve_because_approval_is_a_signature(): void
+    {
+        Delegation::create(['principal_id' => $this->dirA->id, 'delegate_id' => $this->staffA2->id, 'starts_on' => today(), 'is_active' => true]);
+        $this->giveSignature($this->staffA2);
+        $doc = $this->sent($this->staffA, $this->dirA);
+
+        $this->actingAs($this->staffA2)->get(route('documents.show', $doc))->assertSee('must approve it in person');
+        $this->actingAs($this->staffA2)->post(route('documents.act', $doc), ['action' => 'approve', 'signing_secret' => 'Password123'])
+            ->assertForbidden();
+        $this->assertSame(0, $doc->signatures()->count());
     }
 
     public function test_delegate_cannot_see_or_act_on_confidential(): void

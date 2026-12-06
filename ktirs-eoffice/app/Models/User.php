@@ -54,7 +54,19 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
             'email_notifications' => 'boolean',
+            'signature_updated_at' => 'datetime',
+            'pin_set_at' => 'datetime',
         ];
+    }
+
+    public function hasSignature(): bool
+    {
+        return (bool) $this->signature_path;
+    }
+
+    public function hasSigningPin(): bool
+    {
+        return (bool) $this->signing_pin;
     }
 
     // ---------------------------------------------------------------- relations

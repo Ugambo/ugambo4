@@ -96,7 +96,9 @@ class DocumentPolicy
     {
         $principal = $this->actingPrincipal($user, $document);
 
+        // Approval places a signature, so it is never done under a delegation
         return $principal !== null
+            && $principal->is($user)
             && ! $document->isFinallyApproved()
             && $principal->canApprove();
     }
@@ -104,7 +106,7 @@ class DocumentPolicy
     /** The sender may recall while the first recipient has not yet opened it. */
     public function recall(User $user, Document $document): bool
     {
-        if ($document->status !== DocumentStatus::InProgress) {
+        if ($document->status !== DocumentStatus::InProgress || $document->isLocked()) {
             return false;
         }
         $isAuthor = $document->created_by === $user->id || $document->composed_by === $user->id

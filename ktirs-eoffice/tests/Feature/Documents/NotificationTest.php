@@ -33,7 +33,7 @@ class NotificationTest extends DocumentTestCase
         $this->flow()->addCopies($doc, $this->staffA, [$this->staffB->id]);
         Notification::assertSentTo($this->staffB, DocumentActivity::class);
 
-        $this->actingAs($this->dirA)->post(route('documents.act', $doc), ['action' => 'approve']);
+        $this->actingAs($this->dirA)->post(route('documents.act', $doc), ['action' => 'approve', 'signing_secret' => 'Password123']);
         Notification::assertSentTo($this->staffA, DocumentActivity::class);
     }
 
