@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CircularStatus;
 use App\Enums\DispatchStatus;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\FileRequestStatus;
+use App\Models\Circular;
 use App\Models\Delegation;
 use App\Models\Directorate;
 use App\Models\Dispatch;
@@ -89,7 +91,14 @@ class DashboardController extends Controller
             $filesPanel = null;
         }
 
+        // Recent circulars to this person (current ones only)
+        $circulars = Circular::forUser($user)->where('status', CircularStatus::Published->value)
+            ->where(fn ($q) => $q->whereNull('expires_on')->orWhereDate('expires_on', '>=', today()))
+            ->with(['issuer', 'reads' => fn ($r) => $r->where('user_id', $user->id)])
+            ->orderByDesc('published_at')->limit(5)->get();
+
         return view('dashboard', [
+            'circulars' => $circulars,
             'filesPanel' => $filesPanel,
             'registry' => $registry,
             'user' => $user,

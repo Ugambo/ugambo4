@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Circular;
 use App\Models\DocumentPdf;
 use App\Models\Setting;
 use App\Services\DocumentPdfService;
@@ -37,6 +38,12 @@ class VerifyController extends Controller
 
         $code = DocumentPdfService::normaliseCode($code);
         $pdf = DocumentPdf::with('document.signatures', 'document.pdfs')->where('verification_code', $code)->first();
+        if (! $pdf && ($circular = $this->circular($code))) {
+            activity('circulars')->causedBy($request->user())->performedOn($circular)->event('verified')
+                ->withProperties(['code' => $code, 'ip' => $request->ip(), 'public' => ! $request->user()])->log('Verification page opened');
+
+            return view('verify.circular', $this->circularDetails($request, $circular));
+        }
 
         if ($pdf) {
             activity('documents')->causedBy($request->user())->performedOn($pdf->document)->event('verified')
@@ -57,11 +64,27 @@ class VerifyController extends Controller
         $code = DocumentPdfService::normaliseCode($code);
         $pdf = DocumentPdf::with('document.signatures', 'document.pdfs')->where('verification_code', $code)->first();
         $hash = hash_file('sha256', $request->file('file')->getRealPath());
+        if (! $pdf && ($circular = $this->circular($code))) {
+            return view('verify.circular', $this->circularDetails($request, $circular) + [
+                'fileChecked' => true,
+                'fileMatches' => $circular->pdf_sha256 && hash_equals($circular->pdf_sha256, $hash),
+            ]);
+        }
 
         return view('verify.show', $this->details($request, $code, $pdf) + [
             'fileChecked' => true,
             'fileMatches' => $pdf && hash_equals($pdf->sha256, $hash),
         ]);
+    }
+
+    private function circular(string $code): ?Circular
+    {
+        return Circular::with('issuer')->where('verification_code', $code)->where('status', '!=', 'draft')->first();
+    }
+
+    private function circularDetails(Request $request, Circular $circular): array
+    {
+        return ['circular' => $circular, 'canOpen' => $request->user()?->can('view', $circular) ?? false];
     }
 
     private function details(Request $request, string $code, ?DocumentPdf $pdf): array

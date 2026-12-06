@@ -69,9 +69,10 @@
         <div class="space-y-1">
             <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Staff</p>
             <x-sidebar-link route="hr.my-record" icon="id-card" label="My HR record" />
-            <x-sidebar-link route="circulars.index" icon="megaphone" label="Circulars" soon />
-            @if($user->canApprove() || $user->canViewAuditLog())
-                <x-sidebar-link route="reports.index" icon="chart" label="Reports" soon />
+            <x-sidebar-link route="circulars.index" match="circulars.*" icon="megaphone" label="Circulars"
+                            :count="\App\Models\Circular::waitingFor($user)->count() ?: null" />
+            @if(\App\Support\ReportScope::for($user))
+                <x-sidebar-link route="reports.index" match="reports.*" icon="chart" label="Reports" />
             @endif
         </div>
 

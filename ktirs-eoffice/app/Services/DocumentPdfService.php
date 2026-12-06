@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\DocumentType;
+use App\Models\Circular;
 use App\Models\Document;
 use App\Models\DocumentPdf;
 use App\Models\Setting;
@@ -90,7 +91,8 @@ class DocumentPdfService
         return implode('-', str_split($clean, 4));
     }
 
-    private function newCode(): string
+    /** A verification code not used by any signed PDF or circular. */
+    public function newCode(): string
     {
         do {
             $raw = '';
@@ -98,12 +100,12 @@ class DocumentPdfService
                 $raw .= self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)];
             }
             $code = self::normaliseCode($raw);
-        } while (DocumentPdf::where('verification_code', $code)->exists());
+        } while (DocumentPdf::where('verification_code', $code)->exists() || Circular::where('verification_code', $code)->exists());
 
         return $code;
     }
 
-    private function qr(string $url): string
+    public function qr(string $url): string
     {
         return (new QRCode(new QROptions([
             'outputType' => QROutputInterface::GDIMAGE_PNG,
@@ -119,7 +121,7 @@ class DocumentPdfService
             ?? 'data:image/png;base64,'.base64_encode((string) file_get_contents(public_path('images/ktirs-logo.png')));
     }
 
-    private function privateImageDataUri(?string $path): ?string
+    public function privateImageDataUri(?string $path): ?string
     {
         if (! $path || ! Storage::disk('local')->exists($path)) {
             return null;

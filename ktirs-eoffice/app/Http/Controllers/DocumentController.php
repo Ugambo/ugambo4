@@ -592,9 +592,12 @@ class DocumentController extends Controller
             'signatures', 'pdfs', 'file',
         ]);
 
-        if ($document->is_confidential && ! $document->trailUserIds()->contains($user->id)) {
+        // Every opening of a confidential document is recorded, noting whether the reader is in its trail
+        if ($document->is_confidential) {
+            $inTrail = $document->trailUserIds()->contains($user->id);
             activity('documents')->causedBy($user)->performedOn($document)->event('confidential_view')
-                ->withProperties(['reference' => $document->reference, 'ip' => $request->ip()])->log('Viewed a confidential document (outside its trail)');
+                ->withProperties(['reference' => $document->reference, 'in_trail' => $inTrail, 'ip' => $request->ip()])
+                ->log($inTrail ? 'Viewed a confidential document' : 'Viewed a confidential document (outside its trail)');
         }
 
         $principal = $this->policy->actingPrincipal($user, $document);

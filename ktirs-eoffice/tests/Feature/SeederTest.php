@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\Rank;
+use App\Models\Circular;
 use App\Models\Delegation;
 use App\Models\Department;
 use App\Models\Directorate;
 use App\Models\Dispatch;
 use App\Models\Document;
+use App\Models\FileItem;
 use App\Models\FileRequest;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
@@ -70,14 +72,22 @@ class SeederTest extends TestCase
         $this->assertSame(1, Dispatch::where('status', 'delivered')->count());
 
         // File registry samples
-        $this->assertSame(6, OfficeFile::count());
+        $this->assertSame(7, OfficeFile::count());
         $this->assertSame(1, OfficeFile::overdue()->count());
         $this->assertSame(1, OfficeFile::where('category', 'personal')->whereNotNull('staff_record_id')->count());
         $this->assertSame(5, Document::whereNotNull('file_id')->count());
         $this->assertSame(0, Document::whereIn('type', ['incoming', 'outgoing'])->where('status', '!=', 'draft')->whereNull('office_id')->count(), 'Every letter belongs to an office');
         $this->assertSame(0, Dispatch::whereNull('office_id')->count());
-        $this->assertSame(4, OfficeFile::whereHas('custodian', fn ($q) => $q->whereNotNull('pa_to_id'))->count());
+        $this->assertSame(5, OfficeFile::whereHas('custodian', fn ($q) => $q->whereNotNull('pa_to_id'))->count());
         $this->assertSame(1, FileRequest::where('status', 'pending')->count());
+
+        // Circulars: two published and filed, one draft
+        $this->assertSame(2, Circular::where('status', 'published')->whereNotNull('pdf_path')->count());
+        $this->assertSame(1, Circular::where('status', 'draft')->count());
+        $allStaff = Circular::where('audience', 'all')->where('status', 'published')->sole();
+        $this->assertSame(User::where('is_active', true)->count(), $allStaff->reads()->count());
+        $this->assertSame(9, $allStaff->reads()->whereNotNull('acknowledged_at')->count(), 'eight staff and the EC');
+        $this->assertSame(2, FileItem::whereNotNull('circular_id')->count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -90,7 +100,7 @@ class SeederTest extends TestCase
         $this->assertSame($users, User::count());
         $this->assertSame(1, LeaveRecord::count());
         $this->assertSame(3, Dispatch::count());
-        $this->assertSame(6, OfficeFile::count());
+        $this->assertSame(7, OfficeFile::count());
         $this->assertSame(4, Directorate::count());
     }
 }

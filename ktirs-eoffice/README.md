@@ -18,8 +18,8 @@ files and approvals moving online between directorates.
 | 4 | Human Resources: nominal roll, staff records and personnel files, ICT logins linked to HR records, postings/redeployments with handover, leave (apply → Director approves → HR grants), HR requests, HR overview and reports | **Done** |
 | 5 | Registry: incoming correspondence (scans, camera pages, acknowledgment slip), outgoing letters, dispatch register with proof of delivery | **Done** |
 | 6 | File registry: files with classification and custodian, filing documents, uploading older papers, search, file requests and movement card | **Done** |
-| 7 | Circulars, reports, full audit log with exports | Next |
-| 8 | Stores: inventory, receipts, issues against approved store requisitions | |
+| 7 | Circulars, reports, full audit log with exports | **Done** |
+| 8 | Stores: inventory, receipts, issues against approved store requisitions | Next |
 | 9 | Department modules: Accounts/Finance, ICT, Transport, Legal, Tax Audit and Compliance, Road Taxes, Revenue Administration, Taxpayer Service (revenue figures imported from Excel/CSV, taxpayers from the TMS; no money is handled here) | |
 | 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
 
@@ -309,6 +309,40 @@ Then, in *Admin → Users*, set **P.A. to** on each P.A.'s login. Existing lette
 directorate's ED, or to the EC's office. The filing rule is on from the start. If the files are not ready yet, set it
 to **Optional** in Settings.
 
+## What Phase 7 contains
+
+**Circulars** (sidebar → *Circulars*)
+
+- Issued by the EC, the EDs, Directors and HR. A P.A. can draft one for their principal, who publishes it.
+- **Audience:** all staff, chosen directorates (their EDs are included), or chosen people. A Director can address
+  only their own directorate or chosen people.
+- Publishing takes the issuer's PIN. It gives the circular a reference (`KTIRS/{DIR|EC}/CIR/{year}/{no}`), a signed
+  PDF with a QR verification code, and files it in the chosen file. Everyone it is sent to is notified.
+- A circular can **ask for acknowledgment**. The issuer sees who has read and acknowledged it, by unit, with a list
+  of who has not; can send them a reminder (once a day per person), and can export the list to Excel (CSV).
+- The issuer or the EC can **withdraw** a circular, with a reason. It stays on record, marked withdrawn.
+- The sidebar shows how many circulars are waiting for you; the dashboard lists the latest ones.
+
+**Reports** (sidebar → *Reports*): documents by directorate and status, turnaround time per directorate and per
+officer, overdue items, and correspondence volumes. Each can be
+filtered by period, directorate and kind, and exported to Excel (CSV) or PDF; exports are recorded in the audit log.
+The EC and auditors see the whole Service; an ED or Director sees the directorates they lead; a P.A. sees their
+office. Times are in working days (weekends and public holidays not counted).
+
+**Audit log** (*Admin → Audit log*, for administrators with audit rights, auditors and the EC): sign-ins, every
+opening of a confidential document (noting whether the reader was in its trail), every action, download and admin
+change. Filter by category, event, person, IP address, text and date; export to Excel (CSV) or PDF (the latest
+2,000 entries). Every export is itself recorded.
+
+Demo circulars: an all-staff circular from the EC that asks for acknowledgment, one from Director A (DEMO-0010) to
+Directorate A, and a draft by HR.
+
+### Upgrading an existing install to Phase 7
+
+```bash
+php artisan migrate     # adds circulars and who has read them
+```
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -360,6 +394,11 @@ app/Support/Office.php                 the EC's and EDs' offices: which office a
 app/Services/Files/FileService.php     opening files, folios, requests, issue/return, custodian
 app/Http/Controllers/Files/            register, file page, papers, requests; filing a document
 app/Console/Commands/FileOverdueReminders.php
+app/Services/Circulars/CircularService.php   audience, publishing, reads, acknowledgments, reminders, withdrawal
+app/Http/Controllers/Circulars/        circulars list, compose, tracking, PDF, readers export
+app/Services/Reports/ReportService.php       the four management reports
+app/Support/ReportScope.php            which directorates a person's reports cover
+app/Http/Controllers/Reports/          report screens and CSV/PDF export
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

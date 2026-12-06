@@ -227,6 +227,26 @@ class User extends Authenticatable
         return $directorateId === null ? $office['ec'] : in_array($directorateId, $office['directorates'], true);
     }
 
+    // ---------------------------------------------------------------- circulars
+
+    /** The EC, EDs, Directors and HR issue circulars. */
+    public function canIssueCirculars(): bool
+    {
+        return $this->isExecutive() || $this->rank === Rank::Director || $this->isHr();
+    }
+
+    /**
+     * People this person may write a circular for: themselves, the principal
+     * they are P.A. to, and anyone who has delegated to them.
+     *
+     * @return Collection<int, User>
+     */
+    public function circularIssuers(): Collection
+    {
+        return collect([$this])->merge($this->currentPrincipals())->push($this->paTo)
+            ->filter(fn (?User $u) => $u && $u->is_active && $u->canIssueCirculars())->unique('id')->values();
+    }
+
     /** Admin and EC may read the audit log. */
     public function canViewAuditLog(): bool
     {

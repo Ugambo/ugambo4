@@ -29,6 +29,31 @@ final class WorkingDays
     }
 
     /**
+     * Working days elapsed from $from to $to, counting part days: only the time
+     * that falls on working days counts (a memo handled the same morning is
+     * about 0.1 days). Used for turnaround averages.
+     */
+    public static function elapsed(CarbonInterface $from, CarbonInterface $to): float
+    {
+        if ($to->lte($from)) {
+            return 0.0;
+        }
+        $holidays = self::holidays();
+        $seconds = 0;
+        for ($day = $from->copy()->startOfDay(); $day->lt($to); $day->addDay()) {
+            if ($day->isWeekend() || isset($holidays[$day->toDateString()])) {
+                continue;
+            }
+            $start = $from->gt($day) ? $from : $day;
+            $nextDay = $day->copy()->addDay();
+            $end = $to->lt($nextDay) ? $to : $nextDay;
+            $seconds += max(0, $end->getTimestamp() - $start->getTimestamp());
+        }
+
+        return round($seconds / 86400, 2);
+    }
+
+    /**
      * Start of the day before which something must have arrived to be more
      * than $sla working days old at $now: held_since < cutoff ⇔ between() > $sla.
      */

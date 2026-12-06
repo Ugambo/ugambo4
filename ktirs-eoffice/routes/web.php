@@ -9,7 +9,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BrandingController;
-use App\Http\Controllers\ComingSoonController;
+use App\Http\Controllers\Circulars\CircularController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentPdfController;
@@ -27,6 +27,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Registry\DispatchController;
 use App\Http\Controllers\Registry\IncomingController;
+use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\SignatureController;
 use App\Http\Controllers\VerifyController;
 use App\Support\Roles;
@@ -149,14 +150,26 @@ Route::middleware('auth')->group(function () {
     Route::post('files/{file}/close', [FileActionController::class, 'close'])->name('files.close');
     Route::post('documents/{document}/file', [FileActionController::class, 'fileDocument'])->name('documents.file');
 
-    $upcoming = [
-        'circulars' => ['Circulars', 7], 'reports' => ['Reports', 7],
-    ];
-    foreach ($upcoming as $uri => [$title, $phase]) {
-        Route::get('/'.$uri, ComingSoonController::class)
-            ->defaults('title', $title)->defaults('phase', $phase)
-            ->name(str_replace('-', '_', $uri).'.index');
-    }
+    // Circulars (access checked in the policy)
+    Route::get('circulars', [CircularController::class, 'index'])->name('circulars.index');
+    Route::get('circulars/create', [CircularController::class, 'create'])->name('circulars.create');
+    Route::post('circulars', [CircularController::class, 'store'])->name('circulars.store');
+    Route::get('circulars/{circular}', [CircularController::class, 'show'])->name('circulars.show');
+    Route::get('circulars/{circular}/edit', [CircularController::class, 'edit'])->name('circulars.edit');
+    Route::put('circulars/{circular}', [CircularController::class, 'update'])->name('circulars.update');
+    Route::delete('circulars/{circular}', [CircularController::class, 'destroy'])->name('circulars.destroy');
+    Route::post('circulars/{circular}/publish', [CircularController::class, 'publish'])->middleware('throttle:10,1')->name('circulars.publish');
+    Route::post('circulars/{circular}/acknowledge', [CircularController::class, 'acknowledge'])->name('circulars.acknowledge');
+    Route::post('circulars/{circular}/remind', [CircularController::class, 'remind'])->middleware('throttle:10,1')->name('circulars.remind');
+    Route::post('circulars/{circular}/withdraw', [CircularController::class, 'withdraw'])->name('circulars.withdraw');
+    Route::get('circulars/{circular}/pdf', [CircularController::class, 'pdf'])->name('circulars.pdf');
+    Route::get('circulars/{circular}/readers', [CircularController::class, 'readers'])->name('circulars.readers');
+    Route::get('circulars/{circular}/attachments/{attachment}', [CircularController::class, 'attachment'])->name('circulars.attachment');
+
+    // Management reports (scope checked in the controller)
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('reports/{report}', [ReportController::class, 'show'])->middleware('throttle:60,1')
+        ->whereIn('report', ['status', 'turnaround', 'overdue', 'volumes'])->name('reports.show');
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('permission:'.Roles::MANAGE_USERS)->group(function () {

@@ -74,7 +74,10 @@
                                                 <span class="badge {{ $doc->type->badgeClasses() }}">{{ $doc->type->label() }}</span>
                                             @else
                                                 <span @class(['font-medium', 'line-through' => $item->trashed()])>{{ $item->title }}</span>
-                                                @unless($doc)<span class="badge bg-amber-100 text-amber-900">Paper</span>@endunless
+                                                @if($item->circular_id && ! $item->trashed())
+                                                    <a href="{{ route('circulars.show', $item->circular_id) }}" class="text-xs text-brand-700 hover:underline">Open circular</a>
+                                                    <span class="badge bg-sky-100 text-sky-800">Circular</span>
+                                                @elseif(! $doc)<span class="badge bg-amber-100 text-amber-900">Paper</span>@endif
                                             @endif
                                         </div>
                                         <p class="text-xs text-gray-500">

@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\DocumentType;
 use App\Enums\FileCategory;
+use App\Models\Circular;
 use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\DocumentSequence;
@@ -28,6 +29,12 @@ final class ReferenceNumber
 
         return self::make($dir, $document->type->code(),
             fn (string $ref) => Document::withTrashed()->where('reference', $ref)->exists());
+    }
+
+    /** Circular number, e.g. KTIRS/EC/CIR/2027/0001 (series per issuing directorate or the EC). */
+    public static function circular(?string $directorateAbbr): string
+    {
+        return self::make($directorateAbbr ?: 'EC', 'CIR', fn (string $ref) => Circular::where('reference', $ref)->exists());
     }
 
     /** Dispatch register number, e.g. KTIRS/REG/DSP/2027/0001. */

@@ -36,6 +36,11 @@ class FileItem extends Model
         return $this->belongsTo(OfficeFile::class, 'file_id');
     }
 
+    public function circular(): BelongsTo
+    {
+        return $this->belongsTo(Circular::class);
+    }
+
     public function document(): BelongsTo
     {
         return $this->belongsTo(Document::class);

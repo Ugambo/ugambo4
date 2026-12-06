@@ -6,6 +6,7 @@ use App\Models\Delegation;
 use App\Models\Document;
 use App\Models\User;
 use App\Support\Roles;
+use Spatie\Activitylog\Models\Activity;
 
 class VisibilityTest extends DocumentTestCase
 {
@@ -53,6 +54,12 @@ class VisibilityTest extends DocumentTestCase
         $doc = $this->sent($this->staffA, $this->dirA, ['is_confidential' => true]);
         $this->actingAs($this->ec)->get(route('documents.show', $doc))->assertOk();
         $this->assertDatabaseHas('activity_log', ['subject_id' => $doc->id, 'causer_id' => $this->ec->id, 'description' => 'Viewed a confidential document (outside its trail)']);
+
+        // Views by people in its trail are recorded too
+        $this->actingAs($this->dirA)->get(route('documents.show', $doc))->assertOk();
+        $entry = Activity::where('event', 'confidential_view')->where('causer_id', $this->dirA->id)->sole();
+        $this->assertSame('Viewed a confidential document', $entry->description);
+        $this->assertTrue($entry->properties['in_trail']);
     }
 
     public function test_directorate_register_for_heads_and_supervising_ed(): void

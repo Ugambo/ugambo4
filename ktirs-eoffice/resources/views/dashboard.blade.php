@@ -48,8 +48,22 @@
         </section>
 
         <section class="card">
-            <div class="card-header"><h3 class="font-semibold">Recent circulars</h3></div>
-            <div class="card-body text-sm text-gray-500">No circulars yet (Phase 6).</div>
+            <div class="card-header"><h3 class="font-semibold">Recent circulars</h3><a href="{{ route('circulars.index') }}" class="text-sm text-brand-700 hover:underline">All circulars</a></div>
+            <ul class="divide-y divide-gray-100 text-sm">
+                @forelse($circulars as $c)
+                    @php $mine = $c->reads->first(); $todo = ! $mine?->read_at || ($c->requires_ack && ! $mine?->acknowledged_at); @endphp
+                    <li class="px-4 py-2">
+                        <a href="{{ route('circulars.show', $c) }}" @class(['block truncate hover:underline', 'font-semibold text-gray-900' => $todo, 'text-gray-700' => ! $todo])>{{ $c->title }}</a>
+                        <span class="text-xs text-gray-500">
+                            {{ $c->published_at->format('j M Y') }} · {{ $c->issuer?->designation ?: $c->issuer?->name }}
+                            @if(! $mine?->read_at)<span class="badge ml-1 bg-gold-100 text-gold-900">New</span>
+                            @elseif($c->requires_ack && ! $mine?->acknowledged_at)<span class="badge ml-1 bg-gold-100 text-gold-900">Please acknowledge</span>@endif
+                        </span>
+                    </li>
+                @empty
+                    <li class="px-4 py-3 text-gray-500">No circulars yet.</li>
+                @endforelse
+            </ul>
         </section>
     </div>
 

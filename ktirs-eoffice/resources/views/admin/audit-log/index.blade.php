@@ -1,6 +1,8 @@
 <x-app-layout title="Audit log">
     <x-slot name="header">Audit log</x-slot>
 
+    <p class="mb-3 text-sm text-gray-600">{{ number_format($activities->total()) }} {{ Str::plural('entry', $activities->total()) }} match. Exports are recorded in the log.</p>
+
     <form method="GET" class="card mb-4 grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6">
         <div class="lg:col-span-2">
             <label for="q" class="form-label">Search</label>
@@ -14,15 +16,28 @@
             </select>
         </div>
         <div>
+            <label for="event" class="form-label">Event</label>
+            <select id="event" name="event" class="form-input">
+                <option value="">Any</option>
+                @foreach($events as $e)<option value="{{ $e }}" @selected(($filters['event'] ?? '') === $e)>{{ str_replace('_', ' ', $e) }}</option>@endforeach
+            </select>
+        </div>
+        <div>
             <label for="user" class="form-label">Done by</label>
             <select id="user" name="user" class="form-input">
                 <option value="">Anyone</option>
                 @foreach($users as $u)<option value="{{ $u->id }}" @selected(($filters['user'] ?? '') == $u->id)>{{ $u->name }} ({{ $u->staff_id }})</option>@endforeach
             </select>
         </div>
+        <div><label for="ip" class="form-label">IP address</label><input id="ip" name="ip" value="{{ $filters['ip'] ?? '' }}" class="form-input" placeholder="e.g. 102.89."></div>
         <div><label for="from" class="form-label">From</label><input id="from" type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="form-input"></div>
         <div><label for="to" class="form-label">To</label><input id="to" type="date" name="to" value="{{ $filters['to'] ?? '' }}" class="form-input"></div>
-        <div class="flex gap-2 lg:col-span-6"><button class="btn-primary">Filter</button><a href="{{ route('admin.audit-log.index') }}" class="btn-secondary">Clear</a></div>
+        <div class="flex flex-wrap gap-2 lg:col-span-6">
+            <button class="btn-primary">Filter</button>
+            <a href="{{ route('admin.audit-log.index') }}" class="btn-secondary">Clear</a>
+            <a href="{{ request()->fullUrlWithQuery(['export' => 'csv']) }}" class="btn-secondary sm:ml-auto">Export Excel (CSV)</a>
+            <a href="{{ request()->fullUrlWithQuery(['export' => 'pdf']) }}" class="btn-secondary">Export PDF</a>
+        </div>
     </form>
 
     <div class="card overflow-x-auto">
@@ -34,8 +49,7 @@
                     $props = $a->properties?->toArray() ?? [];
                     $ip = $props['ip'] ?? null;
                     unset($props['ip'], $props['user_agent']);
-                    $subject = $a->subject;
-                    $subjectLabel = $subject ? class_basename($subject).': '.($subject->name ?? $subject->key ?? $subject->reference ?? '#'.$subject->getKey()) : null;
+                    $subjectLabel = \App\Http\Controllers\Admin\AuditLogController::subjectLabel($a);
                 @endphp
                 <tr>
                     <td class="whitespace-nowrap text-xs">{{ $a->created_at->format('j M Y') }}<br>{{ $a->created_at->format('H:i:s') }}</td>

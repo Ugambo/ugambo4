@@ -6,6 +6,7 @@ use App\Enums\FileCategory;
 use App\Enums\FileClassification;
 use App\Enums\FileMovementAction;
 use App\Enums\FileRequestStatus;
+use App\Models\Circular;
 use App\Models\Document;
 use App\Models\FileItem;
 use App\Models\FileMovement;
@@ -104,6 +105,27 @@ class FileService
         }
 
         return $this->fileDocument($doc, $file, $by);
+    }
+
+    /** A published circular goes into its file as a folio carrying the signed PDF. */
+    public function fileCircular(Circular $circular, OfficeFile $file, string $pdfBytes, User $by): FileItem
+    {
+        if ($file->isClosed()) {
+            throw ValidationException::withMessages(['file_id' => "{$file->file_number} is closed. Choose another file."]);
+        }
+
+        return DB::transaction(function () use ($circular, $file, $pdfBytes, $by) {
+            $item = $this->newItem($file, $by, [
+                'title' => 'Circular: '.$circular->title,
+                'reference' => $circular->reference,
+                'item_date' => ($circular->published_at ?? now())->toDateString(),
+            ]);
+            $item->circular_id = $circular->id;
+            $item->save();
+            Attachments::storeBytes($pdfBytes, str_replace('/', '-', (string) $circular->reference).'.pdf', 'application/pdf', $item, $by, 'paper');
+
+            return $item;
+        });
     }
 
     /**
