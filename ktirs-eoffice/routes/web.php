@@ -29,7 +29,14 @@ use App\Http\Controllers\Registry\DispatchController;
 use App\Http\Controllers\Registry\IncomingController;
 use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\SignatureController;
+use App\Http\Controllers\Stores\RequisitionController;
+use App\Http\Controllers\Stores\StockCountController;
+use App\Http\Controllers\Stores\StockItemController;
+use App\Http\Controllers\Stores\StoreController;
+use App\Http\Controllers\Stores\StoreReportController;
+use App\Http\Controllers\Stores\VoucherController;
 use App\Http\Controllers\VerifyController;
+use App\Services\Stores\StoreReportService;
 use App\Support\Roles;
 use Illuminate\Support\Facades\Route;
 
@@ -170,6 +177,49 @@ Route::middleware('auth')->group(function () {
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('reports/{report}', [ReportController::class, 'show'])->middleware('throttle:60,1')
         ->whereIn('report', ['status', 'turnaround', 'overdue', 'volumes'])->name('reports.show');
+
+    // Stores (access checked in the controllers: storekeepers, stores auditors, the EC, approving Directors)
+    Route::prefix('stores')->name('stores.')->group(function () {
+        Route::get('/', [StoreController::class, 'index'])->name('index');
+        Route::get('setup', [StoreController::class, 'setup'])->name('setup');
+        Route::get('setup/create', [StoreController::class, 'create'])->name('create');
+        Route::post('setup', [StoreController::class, 'store'])->name('store');
+        Route::get('setup/{store}/edit', [StoreController::class, 'edit'])->name('edit');
+        Route::put('setup/{store}', [StoreController::class, 'update'])->name('update');
+
+        Route::get('items', [StockItemController::class, 'index'])->name('items.index');
+        Route::get('items/create', [StockItemController::class, 'create'])->name('items.create');
+        Route::post('items', [StockItemController::class, 'store'])->name('items.store');
+        Route::get('items/import', [StockItemController::class, 'importForm'])->name('items.import');
+        Route::get('items/import/template', [StockItemController::class, 'template'])->name('items.template');
+        Route::post('items/import', [StockItemController::class, 'import'])->middleware('throttle:10,1')->name('items.import.store');
+        Route::get('items/{item}', [StockItemController::class, 'show'])->name('items.show');
+        Route::get('items/{item}/edit', [StockItemController::class, 'edit'])->name('items.edit');
+        Route::put('items/{item}', [StockItemController::class, 'update'])->name('items.update');
+        Route::put('items/{item}/levels/{level}', [StockItemController::class, 'bin'])->name('items.bin');
+        Route::get('items/{item}/bin-card', [StoreReportController::class, 'binCard'])->middleware('throttle:60,1')->name('items.bin-card');
+
+        Route::get('requisitions', [RequisitionController::class, 'index'])->name('requisitions.index');
+        Route::get('requisitions/{document}/issue', [RequisitionController::class, 'issueForm'])->name('requisitions.issue');
+        Route::post('requisitions/{document}/issue', [RequisitionController::class, 'issue'])->name('requisitions.issue.store');
+        Route::post('requisitions/{document}/close', [RequisitionController::class, 'close'])->name('requisitions.close');
+
+        Route::get('vouchers', [VoucherController::class, 'index'])->name('vouchers.index');
+        Route::get('vouchers/new/{kind}', [VoucherController::class, 'create'])->name('vouchers.create');
+        Route::post('vouchers/new/{kind}', [VoucherController::class, 'store'])->name('vouchers.store');
+        Route::get('vouchers/{voucher}', [VoucherController::class, 'show'])->name('vouchers.show');
+        Route::get('vouchers/{voucher}/pdf', [VoucherController::class, 'pdf'])->name('vouchers.pdf');
+        Route::get('vouchers/{voucher}/attachments/{attachment}', [VoucherController::class, 'attachment'])->name('vouchers.attachment');
+        Route::post('vouchers/{voucher}/approve', [VoucherController::class, 'approve'])->name('vouchers.approve');
+        Route::post('vouchers/{voucher}/reject', [VoucherController::class, 'reject'])->name('vouchers.reject');
+        Route::post('vouchers/{voucher}/acknowledge', [VoucherController::class, 'acknowledge'])->name('vouchers.acknowledge');
+
+        Route::get('count', [StockCountController::class, 'create'])->name('count.create');
+        Route::post('count', [StockCountController::class, 'store'])->name('count.store');
+
+        Route::get('reports/{report?}', [StoreReportController::class, 'show'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(StoreReportService::REPORTS))->name('reports');
+    });
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('permission:'.Roles::MANAGE_USERS)->group(function () {

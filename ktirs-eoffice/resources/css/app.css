@@ -21,6 +21,7 @@
     .table { @apply min-w-full divide-y divide-gray-200 text-sm; }
     .table th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 bg-gray-50; }
     .table th.text-right { text-align: right; }
+    select.form-input { padding-right: 2.5rem; }
     .table td { @apply px-3 py-2 align-top; }
     .table tbody tr { @apply border-t border-gray-100; }
 

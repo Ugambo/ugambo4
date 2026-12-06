@@ -3,13 +3,10 @@
 namespace App\Http\Controllers\Reports;
 
 use App\Enums\DocumentType;
+use App\Http\Controllers\Concerns\ExportsReports;
 use App\Http\Controllers\Controller;
-use App\Models\Setting;
-use App\Services\DocumentPdfService;
 use App\Services\Reports\ReportService;
-use App\Support\CsvReader;
 use App\Support\ReportScope;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -18,6 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 /** Management reports for the EC, EDs, Directors, office P.A.s and auditors, each limited to their part of the organisation. */
 class ReportController extends Controller
 {
+    use ExportsReports;
+
     public function __construct(private ReportService $reports) {}
 
     public function index(Request $request): View
@@ -60,7 +59,7 @@ class ReportController extends Controller
                 ->withProperties(['report' => $report, 'format' => $export, 'filters' => array_filter($filters), 'ip' => $request->ip()])
                 ->log('Exported report: '.$result['title']);
 
-            return $export === 'csv' ? $this->csv($report, $result, $subtitle) : $this->pdf($report, $result, $subtitle, $user);
+            return $export === 'csv' ? $this->reportCsv('report-'.$report, $result, $subtitle) : $this->reportPdf('report-'.$report, $result, $subtitle, $user);
         }
 
         return view('reports.show', [
@@ -73,39 +72,5 @@ class ReportController extends Controller
             'types' => DocumentType::options(),
             'reports' => ReportService::REPORTS,
         ]);
-    }
-
-    private function csv(string $key, array $result, string $subtitle): Response
-    {
-        return response()->streamDownload(function () use ($result, $subtitle) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, [$result['title']]);
-            fputcsv($out, [$subtitle]);
-            foreach ($result['tables'] as $table) {
-                fputcsv($out, []);
-                fputcsv($out, [$table['title']]);
-                fputcsv($out, array_map(fn ($c) => $c[0], $table['columns']));
-                foreach ($table['rows'] as $row) {
-                    fputcsv($out, array_map(fn ($cell) => CsvReader::safe(is_array($cell) ? $cell['text'] : $cell), $row));
-                }
-                if (! empty($table['foot'])) {
-                    fputcsv($out, array_map(fn ($cell) => CsvReader::safe($cell), $table['foot']));
-                }
-            }
-            fclose($out);
-        }, "report-{$key}-".now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
-    }
-
-    private function pdf(string $key, array $result, string $subtitle, $user): Response
-    {
-        return Pdf::loadView('pdf.report', [
-            'result' => $result,
-            'subtitle' => $subtitle,
-            'org' => ['name' => Setting::get('org_name'), 'short' => Setting::get('org_short_name')],
-            'logo' => app(DocumentPdfService::class)->logoDataUri(),
-            'printedBy' => $user,
-        ])->setPaper('a4', 'landscape')->setOption(['isRemoteEnabled' => false])
-            ->download("report-{$key}-".now()->format('Y-m-d').'.pdf');
     }
 }

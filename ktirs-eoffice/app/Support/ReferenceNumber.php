@@ -4,12 +4,14 @@ namespace App\Support;
 
 use App\Enums\DocumentType;
 use App\Enums\FileCategory;
+use App\Enums\StockVoucherKind;
 use App\Models\Circular;
 use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\DocumentSequence;
 use App\Models\OfficeFile;
 use App\Models\Setting;
+use App\Models\StockVoucher;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -35,6 +37,12 @@ final class ReferenceNumber
     public static function circular(?string $directorateAbbr): string
     {
         return self::make($directorateAbbr ?: 'EC', 'CIR', fn (string $ref) => Circular::where('reference', $ref)->exists());
+    }
+
+    /** Store voucher number, e.g. KTIRS/STR/SIV/2027/0001 (one series per kind and year). */
+    public static function storeVoucher(StockVoucherKind $kind): string
+    {
+        return self::make('STR', $kind->code(), fn (string $ref) => StockVoucher::where('number', $ref)->exists());
     }
 
     /** Dispatch register number, e.g. KTIRS/REG/DSP/2027/0001. */

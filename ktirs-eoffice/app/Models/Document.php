@@ -6,6 +6,8 @@ use App\Enums\DeliveryMethod;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\MovementAction;
+use App\Enums\StockVoucherKind;
+use App\Enums\StoreRequisitionStatus;
 use App\Enums\Urgency;
 use App\Support\Roles;
 use App\Support\WorkingDays;
@@ -59,6 +61,7 @@ class Document extends Model
             'external_date' => 'date',
             'received_at' => 'datetime',
             'received_via' => DeliveryMethod::class,
+            'store_status' => StoreRequisitionStatus::class,
         ];
     }
 
@@ -83,6 +86,18 @@ class Document extends Model
     public function file(): BelongsTo
     {
         return $this->belongsTo(OfficeFile::class, 'file_id');
+    }
+
+    /** The store a store requisition is addressed to. */
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
+    }
+
+    /** Store vouchers issued against this requisition. */
+    public function storeIssues(): HasMany
+    {
+        return $this->hasMany(StockVoucher::class)->where('kind', StockVoucherKind::Issue->value);
     }
 
     public function holder(): BelongsTo

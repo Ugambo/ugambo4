@@ -30,6 +30,11 @@
               get total() { return this.items.reduce((s, i) => s + (this.lineAmount(i) || 0), 0) },
               money(n) { return n === null ? '' : '₦' + n.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
               addItem() { this.items.push({ item_code: '', description: '', unit: '', quantity: null, unit_price: null }) },
+              catalogue: @js((object) $catalogue),
+              storeId: @js((string) old('meta.store_id', $meta['store_id'] ?? '')),
+              stockItem(i) { return this.catalogue[(i.item_code || '').trim().toUpperCase()] || null },
+              fillFromCatalogue(i) { const c = this.stockItem(i); if (c) { i.item_code = c.code; i.description = c.name; i.unit = c.unit } },
+              inStock(i) { const c = this.stockItem(i); if (!c || !this.storeId) return ''; const q = c.stock[this.storeId] || 0; return q > 0 ? 'In stock: ' + q.toLocaleString() + ' ' + c.unit : 'Out of stock at this store' },
               refreshRoute() {
                   this.$nextTick(() => {
                       const through = [...this.$root.querySelectorAll('input[name=\'through_ids[]\']')].map(i => this.names[i.value]);
@@ -148,7 +153,18 @@
 
                 {{-- Store requisition details --}}
                 <div x-show="type === 'store_requisition'" x-cloak class="grid grid-cols-1 gap-4 rounded-md border border-orange-200 bg-orange-50/50 p-3 sm:grid-cols-2">
-                    <x-form.input name="meta[store]" label="Store" :value="$meta['store'] ?? ''" placeholder="e.g. Main Store, Stationery Store" />
+                    @if($stores)
+                        <div>
+                            <label for="meta_store_id" class="form-label">Store <span class="text-red-600">*</span></label>
+                            <select id="meta_store_id" name="meta[store_id]" x-model="storeId" class="form-input">
+                                <option value="">Choose the store…</option>
+                                @foreach($stores as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
+                            </select>
+                            @error('meta.store_id')<p class="form-error">{{ $message }}</p>@enderror
+                        </div>
+                    @else
+                        <x-form.input name="meta[store]" label="Store" :value="$meta['store'] ?? ''" placeholder="e.g. Main Store, Stationery Store" />
+                    @endif
                     <x-form.input name="meta[needed_by]" label="Needed by" type="date" :value="$meta['needed_by'] ?? ''" />
                 </div>
 
@@ -222,7 +238,7 @@
                     <div class="mt-2 space-y-2">
                         <template x-for="(item, i) in items" :key="i">
                             <div class="grid grid-cols-12 gap-2 rounded-md border border-gray-200 p-2">
-                                <input x-show="!hasAmounts" :name="`items[${i}][item_code]`" x-model="item.item_code" placeholder="Item code" class="form-input col-span-4 mt-0 sm:col-span-2">
+                                <input x-show="!hasAmounts" :name="`items[${i}][item_code]`" x-model="item.item_code" @change="fillFromCatalogue(item)" list="stock-catalogue" placeholder="Item code" class="form-input col-span-4 mt-0 sm:col-span-2">
                                 <input :name="`items[${i}][description]`" x-model="item.description" placeholder="Description" class="form-input mt-0" :class="hasAmounts ? 'col-span-12 sm:col-span-5' : 'col-span-8 sm:col-span-5'">
                                 <input x-show="!hasAmounts" :name="`items[${i}][unit]`" x-model="item.unit" placeholder="Unit (e.g. ream)" class="form-input col-span-4 mt-0 sm:col-span-2">
                                 <input :name="`items[${i}][quantity]`" x-model="item.quantity" type="number" step="0.01" min="0" placeholder="Qty" class="form-input col-span-4 mt-0 sm:col-span-2">
@@ -233,9 +249,16 @@
                                     <span x-show="hasAmounts" class="text-xs font-medium text-gray-700" x-text="money(lineAmount(item))"></span>
                                     <button type="button" class="text-gray-400 hover:text-red-600" @click="items.splice(i, 1); if (!items.length) addItem()" aria-label="Remove line">&times;</button>
                                 </div>
+                                <p x-show="!hasAmounts && inStock(item)" x-text="inStock(item)" class="col-span-12 -mt-1 text-xs" :class="inStock(item).startsWith('Out') ? 'text-red-700' : 'text-gray-500'"></p>
                             </div>
                         </template>
                     </div>
+                    @if($catalogue)
+                        <datalist id="stock-catalogue">
+                            @foreach($catalogue as $c)<option value="{{ $c['code'] }}">{{ $c['name'] }} ({{ $c['unit'] }})</option>@endforeach
+                        </datalist>
+                        <p x-show="!hasAmounts" class="mt-1 text-xs text-gray-500">Type an item code or pick one from the store catalogue to fill in the name and unit.</p>
+                    @endif
                     <p x-show="hasAmounts" class="mt-2 text-right text-sm">Total: <strong x-text="money(total)"></strong></p>
                 </div>
 

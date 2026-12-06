@@ -19,8 +19,8 @@ files and approvals moving online between directorates.
 | 5 | Registry: incoming correspondence (scans, camera pages, acknowledgment slip), outgoing letters, dispatch register with proof of delivery | **Done** |
 | 6 | File registry: files with classification and custodian, filing documents, uploading older papers, search, file requests and movement card | **Done** |
 | 7 | Circulars, reports, full audit log with exports | **Done** |
-| 8 | Stores: inventory, receipts, issues against approved store requisitions | Next |
-| 9 | Department modules: Accounts/Finance, ICT, Transport, Legal, Tax Audit and Compliance, Road Taxes, Revenue Administration, Taxpayer Service (revenue figures imported from Excel/CSV, taxpayers from the TMS; no money is handled here) | |
+| 8 | Stores: stores and catalogue, receipts, issues against approved store requisitions, returns, transfers, adjustments and write-offs with approval, stock counts, bin cards, stores reports | **Done** |
+| 9 | Department modules: Accounts/Finance, ICT, Transport, Legal, Tax Audit and Compliance, Road Taxes, Revenue Administration, Taxpayer Service (revenue figures imported from Excel/CSV, taxpayers from the TMS; no money is handled here) | Next |
 | 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
 
 ## Run it locally
@@ -47,6 +47,7 @@ Sign in with an **email or staff ID**:
 | Directors of Directorates A–D | `DEMO-0010`, `DEMO-0013`, `DEMO-0016`, `DEMO-0019` |
 | Staff (two per directorate) | `DEMO-0011`, `DEMO-0012`, `DEMO-0014` … `DEMO-0021` |
 | HR officer · Registry officer · Secretary to the EC | `DEMO-0030` · `DEMO-0031` · `DEMO-0032` |
+| Storekeeper (Main Store) | `DEMO-0035` |
 
 All `DEMO-` users share the demo password printed by the seeder. Demo users are only seeded outside
 production (or with `EOFFICE_SEED_DEMO=true`). Deactivate them before go-live.
@@ -343,6 +344,50 @@ Directorate A, and a draft by HR.
 php artisan migrate     # adds circulars and who has read them
 ```
 
+## What Phase 8 contains
+
+**Stores** (sidebar → *Stores*; for storekeepers, auditors, the EC and the Directors who approve for a store)
+
+- **Stores and catalogue.** Each store has a code, a location, a keeper and a directorate. The catalogue holds every
+  item with its code, category, unit and reorder level. Stock is kept per store, at a weighted average cost, and can
+  never go below zero. Items can be imported from Excel (CSV) with their opening balances (*Items → Import from Excel (CSV)*).
+- **Receipts** (Store Receipt Voucher, SRV): supplier, their reference, the order, who inspected, quantities and unit
+  costs, with the delivery note or invoice attached.
+- **Issues against approved store requisitions.** When a store requisition is finally approved, the storekeeper is
+  notified. They issue what is in stock (all at once or in parts) on a Store Issue Voucher (SIV); the issue is
+  minuted on the requisition, and the requester is asked to confirm they received the items. A requisition shows
+  what has been issued and what remains, and the keeper can close it when nothing more will be issued.
+- **Returns** (SRN), **transfers** between stores (STV), and **adjustments and write-offs** (damaged, expired, lost,
+  found, correction). Adjustments, and stock counts that find a difference, wait for approval by the Director of the
+  store's directorate (or the EC). Whoever recorded a voucher cannot approve it.
+- **Stock counts:** a count sheet for a store; differences become an adjustment awaiting approval.
+- **Bin card** for each item in each store: every movement with its running balance.
+- **Reports:** stock position and value, items at or below their reorder level, consumption by directorate,
+  receipts by supplier, count differences, and requisitions with what remains to issue. Each can be filtered and
+  exported to Excel (CSV) or PDF; exports are recorded in the audit log.
+- Every voucher has a reference (`KTIRS/STR/{SRV|SIV|SRN|ADJ|STV|STC|OPN}/{year}/{no}`) and a PDF.
+- Notifications for requisitions to issue, adjustments to approve, and items that fall to their reorder level.
+- When composing a store requisition, the officer picks the store and can fill each line from the catalogue,
+  seeing what is in stock.
+- **Roles:** the new *Storekeeper* role manages the stores. Auditors can view them.
+
+Demo data: a Main Store (keeper DEMO-0035, Directorate C) and a Plates Store (Directorate D), 14 items with opening
+balances and receipts, one requisition issued in part and confirmed, one waiting to be issued, and a write-off
+waiting for Director C (DEMO-0016).
+
+**Also changed:** the correspondence-volumes report now counts circulars, and the ICT admin login is no longer
+counted as staff when a circular goes to all staff.
+
+### Upgrading an existing install to Phase 8
+
+```bash
+php artisan migrate                                      # stores, items, stock, vouchers and movements
+php artisan db:seed --class=RolesAndPermissionsSeeder    # the Storekeeper role and the stores permissions
+```
+
+Then give the Storekeeper role to the store officers (*Admin → Users*), set up the stores (*Stores → Stores* tab),
+and import the catalogue with opening balances (*Stores → Items → Import from Excel (CSV)*).
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -399,6 +444,12 @@ app/Http/Controllers/Circulars/        circulars list, compose, tracking, PDF, r
 app/Services/Reports/ReportService.php       the four management reports
 app/Support/ReportScope.php            which directorates a person's reports cover
 app/Http/Controllers/Reports/          report screens and CSV/PDF export
+app/Http/Controllers/Concerns/ExportsReports.php   CSV and PDF export of any report
+app/Models/{Store,StockItem,StockLevel,StockVoucher,StockVoucherLine,StockMovement}.php   stores
+app/Enums/{StockCategory,StockVoucherKind,StockVoucherStatus,AdjustmentReason,StoreRequisitionStatus}.php
+app/Services/Stores/StoreService.php   posting vouchers, average cost, issues against requisitions, approvals
+app/Services/Stores/StoreReportService.php   the six stores reports
+app/Http/Controllers/Stores/           stores, items, requisitions to issue, vouchers, counts, reports and bin cards
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

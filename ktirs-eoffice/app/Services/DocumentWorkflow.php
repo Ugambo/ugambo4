@@ -5,10 +5,12 @@ namespace App\Services;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\MovementAction;
+use App\Enums\StoreRequisitionStatus;
 use App\Models\Document;
 use App\Models\DocumentMovement;
 use App\Models\User;
 use App\Notifications\DocumentActivity;
+use App\Services\Stores\StoreService;
 use App\Support\ReferenceNumber;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -85,6 +87,9 @@ class DocumentWorkflow
                 $doc->status = DocumentStatus::Approved;
                 $doc->approved_at = now();
                 $doc->final_approved_by = $principal->id;
+                if ($doc->type === DocumentType::StoreRequisition) {
+                    $doc->store_status = StoreRequisitionStatus::Awaiting;
+                }
             }
             $doc->save();
 
@@ -95,6 +100,10 @@ class DocumentWorkflow
             $this->signer->sign($doc, $principal, 'approval', $final && $principal->isEc(), $movement, $verifiedBy);
 
             $this->notify($doc, $doc->creator, MovementAction::Approved, $principal, $actor, $minute, exclude: [$principal->id, $actor->id]);
+
+            if ($final && $doc->type === DocumentType::StoreRequisition) {
+                app(StoreService::class)->requisitionApproved($doc);
+            }
 
             return $movement;
         });
@@ -271,13 +280,19 @@ class DocumentWorkflow
         });
     }
 
-    /** A comment from someone copied or earlier in the trail. Does not move the document. */
+    /** Notes on the minute trail that the store issued items against a requisition, or closed it. */
+    public function recordStore(Document $doc, User $storekeeper, MovementAction $action, string $minute): DocumentMovement
+    {
+        return $this->record($doc, $action, $storekeeper, $storekeeper, null, $minute);
+    }
+
     /** Notes on the minute trail that the document was put into (or moved between) files. */
     public function recordFiled(Document $doc, User $by, string $minute): DocumentMovement
     {
         return $this->record($doc, MovementAction::Filed, $by, $by, null, $minute);
     }
 
+    /** A comment from someone copied or earlier in the trail. Does not move the document. */
     public function comment(Document $doc, User $user, string $minute): DocumentMovement
     {
         return DB::transaction(function () use ($doc, $user, $minute) {

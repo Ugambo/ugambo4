@@ -15,6 +15,8 @@ use App\Models\LeaveRecord;
 use App\Models\LeaveType;
 use App\Models\OfficeFile;
 use App\Models\Setting;
+use App\Models\StockItem;
+use App\Models\Store;
 use App\Models\User;
 use App\Policies\DocumentPolicy;
 use App\Services\DocumentSigner;
@@ -235,6 +237,11 @@ class DocumentController extends Controller
             'hrRequestKinds' => self::HR_REQUEST_KINDS,
             'authorHasHrRecord' => (bool) $staff,
             'requireFile' => Setting::requireFile(),
+            'stores' => Store::options(),
+            'catalogue' => StockItem::active()->with('levels')->orderBy('code')->get()->mapWithKeys(fn (StockItem $i) => [strtoupper($i->code) => [
+                'code' => $i->code, 'name' => $i->name, 'unit' => $i->unit,
+                'stock' => $i->levels->mapWithKeys(fn ($l) => [$l->store_id => (float) $l->quantity])->all(),
+            ]])->all(),
         ];
     }
 
@@ -282,6 +289,7 @@ class DocumentController extends Controller
             'meta.payee_account' => ['nullable', 'string', 'max:30', 'regex:/^[0-9\- ]*$/'],
             'meta.budget_head' => ['nullable', 'string', 'max:100'],
             'meta.store' => ['nullable', 'string', 'max:100'],
+            'meta.store_id' => ['nullable', 'integer', Rule::exists('stores', 'id')->where('is_active', true)],
             'meta.needed_by' => ['nullable', 'date'],
             'meta.period_from' => ['nullable', 'date'],
             'meta.period_to' => ['nullable', 'date', 'after_or_equal:meta.period_from'],
@@ -404,6 +412,7 @@ class DocumentController extends Controller
                 'external_party' => $type === DocumentType::Outgoing ? ($meta['recipient_organisation'] ?? $meta['recipient_name'] ?? null) : null,
                 'total_amount' => $type->hasAmounts() ? collect($items)->sum('amount') : null,
             ]);
+            $doc->store_id = $type === DocumentType::StoreRequisition ? ($meta['store_id'] ?? null) : null;
             // A draft names the file it is meant for; it is filed when sent
             if (! $doc->exists || $doc->isDraft()) {
                 $doc->file_id = $file?->id;
@@ -514,17 +523,21 @@ class DocumentController extends Controller
             DocumentType::LeaveApplication => ['leave_type_id', 'start_date', 'end_date', 'relief_user_id', 'contact_address', 'contact_phone'],
             DocumentType::HrRequest => ['request_kind', 'period_from', 'period_to'],
             DocumentType::Voucher => ['payee_name', 'payee_bank', 'payee_account', 'budget_head'],
-            DocumentType::StoreRequisition => ['store', 'needed_by'],
+            DocumentType::StoreRequisition => ['store_id', 'store', 'needed_by'],
             DocumentType::Report => ['period_from', 'period_to'],
             DocumentType::Outgoing => ['recipient_name', 'recipient_title', 'recipient_organisation', 'recipient_address', 'recipient_email', 'salutation', 'their_reference', 'their_date'],
             default => [],
         };
 
         $meta = array_filter(array_intersect_key($meta, array_flip($keys)), fn ($v) => $v !== null && $v !== '');
-        foreach (['leave_type_id', 'relief_user_id'] as $id) {
+        foreach (['leave_type_id', 'relief_user_id', 'store_id'] as $id) {
             if (isset($meta[$id])) {
                 $meta[$id] = (int) $meta[$id];
             }
+        }
+        // A requisition to a store in the catalogue carries the store's name for the PDF
+        if (isset($meta['store_id'])) {
+            $meta['store'] = Store::whereKey($meta['store_id'])->value('name');
         }
 
         return $meta;
@@ -561,6 +574,9 @@ class DocumentController extends Controller
         }
         if ($type === DocumentType::StoreRequisition && collect($items)->contains(fn ($i) => ! $i['quantity'])) {
             $errors['items'] = 'Every requisition line needs a quantity.';
+        }
+        if ($type === DocumentType::StoreRequisition && empty($data['meta']['store_id']) && Store::active()->exists()) {
+            $errors['meta.store_id'] = 'Choose the store you are requesting from.';
         }
 
         $first = User::find($through[0] ?? (int) ($data['addressed_to_id'] ?? 0));

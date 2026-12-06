@@ -21,6 +21,8 @@ enum MovementAction: string
     case SentForDispatch = 'sent_for_dispatch';
     case Dispatched = 'dispatched';
     case Filed = 'filed';
+    case StoreIssued = 'store_issued';
+    case StoreClosed = 'store_closed';
 
     public function label(): string
     {
@@ -41,6 +43,8 @@ enum MovementAction: string
             self::SentForDispatch => 'Sent to Registry for dispatch',
             self::Dispatched => 'Dispatched by Registry',
             self::Filed => 'Put into a file',
+            self::StoreIssued => 'Items issued by the store',
+            self::StoreClosed => 'Closed by the store',
         };
     }
 
@@ -53,7 +57,8 @@ enum MovementAction: string
     public function dotClasses(): string
     {
         return match ($this) {
-            self::Approved, self::LeaveGranted, self::Dispatched => 'bg-brand-600',
+            self::Approved, self::LeaveGranted, self::Dispatched, self::StoreIssued => 'bg-brand-600',
+            self::StoreClosed => 'bg-orange-500',
             self::Received, self::SentForDispatch => 'bg-indigo-500',
             self::HandedOver => 'bg-violet-500',
             self::Rejected => 'bg-red-600',

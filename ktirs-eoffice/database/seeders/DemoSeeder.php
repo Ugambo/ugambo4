@@ -89,6 +89,8 @@ class DemoSeeder extends Seeder
         $secretary->update(['pa_to_id' => $ec->id]);
         $make('DEMO-0033', 'Hadiza Lawal', Rank::Staff, 'P.A. to the Executive Director (Operations)')->update(['pa_to_id' => $ed1->id]);
         $make('DEMO-0034', 'Safiya Abdullahi', Rank::Staff, 'P.A. to the Executive Director (Corporate Services)')->update(['pa_to_id' => $ed2->id]);
+        $dirC = $dirs['DIRC'];
+        $make('DEMO-0035', 'Musa Garba', Rank::Staff, 'Store Officer', $dirC, $dirC->departments()->first(), [Roles::STOREKEEPER]);
 
         Delegation::create([
             'principal_id' => $ec->id,
@@ -104,13 +106,13 @@ class DemoSeeder extends Seeder
             $u, SignatureImage::normalise(DemoSignature::png($u->name), removeWhite: false)
         ));
 
-        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class, DemoRegistrySeeder::class, DemoFilesSeeder::class, DemoCircularsSeeder::class]);
+        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class, DemoRegistrySeeder::class, DemoFilesSeeder::class, DemoCircularsSeeder::class, DemoStoresSeeder::class]);
 
         $this->command?->newLine();
         $this->command?->warn('  DEMO USERS (sample data, shown once)');
         $this->command?->line('  Sign in with a staff ID, e.g. DEMO-0001 (EC), DEMO-0010 (Director, Directorate A), DEMO-0011 (staff)');
         $this->command?->line("  Shared demo password: {$password}");
-        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Operations), DEMO-0034 (ED Corporate).');
+        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Operations), DEMO-0034 (ED Corporate). Storekeeper: DEMO-0035.');
         $this->command?->line('  Deactivate all DEMO- users and retire their HR records before go-live.');
         $this->command?->newLine();
     }

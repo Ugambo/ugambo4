@@ -15,6 +15,9 @@ use App\Models\Document;
 use App\Models\FileRequest;
 use App\Models\OfficeFile;
 use App\Models\Setting;
+use App\Models\StockLevel;
+use App\Models\StockVoucher;
+use App\Models\Store;
 use App\Models\User;
 use App\Support\Office;
 use App\Support\WorkingDays;
@@ -97,7 +100,24 @@ class DashboardController extends Controller
             ->with(['issuer', 'reads' => fn ($r) => $r->where('user_id', $user->id)])
             ->orderByDesc('published_at')->limit(5)->get();
 
+        // Stores: the keeper's queue, adjustments for the approver, and items issued to this person to confirm
+        $storesPanel = null;
+        if ($user->canSeeStores()) {
+            $approves = $user->isEc() ? Store::pluck('id')->all() : $user->approvesStores();
+            $storesPanel = [
+                'awaiting' => Document::whereIn('store_status', ['awaiting', 'part_issued'])->count(),
+                'low' => StockLevel::low()->count(),
+                'to_approve' => StockVoucher::where('status', 'pending')->whereIn('store_id', $approves ?: [0])->where('recorded_by', '!=', $user->id)->count(),
+                'unconfirmed' => StockVoucher::where('kind', 'issue')->where('status', 'posted')->whereNull('acknowledged_at')->count(),
+            ];
+        }
+        $toConfirm = StockVoucher::where('kind', 'issue')->where('status', 'posted')->whereNull('acknowledged_at')
+            ->where(fn ($q) => $q->where('party_user_id', $user->id)->orWhereHas('document', fn ($d) => $d->where('created_by', $user->id)))
+            ->with('document')->latest('id')->limit(5)->get();
+
         return view('dashboard', [
+            'storesPanel' => $storesPanel,
+            'toConfirm' => $toConfirm,
             'circulars' => $circulars,
             'filesPanel' => $filesPanel,
             'registry' => $registry,

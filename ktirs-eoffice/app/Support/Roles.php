@@ -18,6 +18,8 @@ final class Roles
 
     public const AUDITOR = 'auditor';
 
+    public const STOREKEEPER = 'storekeeper';
+
     // Permissions
     public const MANAGE_USERS = 'manage users';
 
@@ -43,6 +45,12 @@ final class Roles
     /** Register and maintain staff records, postings, status, leave. */
     public const MANAGE_STAFF = 'manage staff records';
 
+    /** Keep the stores: items, receipts, issues against approved requisitions, returns, transfers, counts. */
+    public const MANAGE_STORES = 'manage stores';
+
+    /** Read stock, vouchers and stores reports (without changing anything). */
+    public const VIEW_STORES = 'view stores';
+
     /** Read the full nominal roll (without editing). */
     public const VIEW_STAFF = 'view staff records';
 
@@ -54,6 +62,7 @@ final class Roles
             self::REGISTRY => 'Registry/Records Officer',
             self::SECRETARY => 'Secretary/PA',
             self::AUDITOR => 'Auditor (document audit rights)',
+            self::STOREKEEPER => 'Storekeeper',
         ];
     }
 
@@ -78,7 +87,8 @@ final class Roles
             self::SECRETARY => [],
             // Explicit audit rights over non-confidential documents. Confidential
             // access is a separate permission granted directly to a named user.
-            self::AUDITOR => [self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG, self::VIEW_STAFF],
+            self::AUDITOR => [self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG, self::VIEW_STAFF, self::VIEW_STORES],
+            self::STOREKEEPER => [self::MANAGE_STORES, self::VIEW_STORES],
         ];
     }
 

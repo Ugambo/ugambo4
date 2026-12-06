@@ -7,6 +7,7 @@ use App\Enums\DispatchStatus;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\MovementAction;
+use App\Models\Circular;
 use App\Models\Directorate;
 use App\Models\Dispatch;
 use App\Models\Document;
@@ -34,7 +35,7 @@ class ReportService
         'status' => ['Documents by directorate and status', 'How many documents each directorate sent in the period, and where they stand now.'],
         'turnaround' => ['Turnaround time', 'How long documents take from sending to completion, per directorate, and how long each officer takes to act on what reaches them.'],
         'overdue' => ['Overdue items', 'Everything open that has been with the same person longer than the service standard.'],
-        'volumes' => ['Correspondence volumes', 'Documents and letters per month, how letters arrived, who wrote most, and dispatch outcomes.'],
+        'volumes' => ['Correspondence volumes', 'Documents, letters and circulars per month, how letters arrived, who wrote most, and dispatch outcomes.'],
     ];
 
     private const MAX_ROWS = 1000;
@@ -243,6 +244,21 @@ class ReportService
         }
         $foot[] = $docs->count();
 
+        // Circulars published in the period (not a document type, so in their own column)
+        if (! ($f['type'] ?? null)) {
+            $circulars = $scope->apply(Circular::query()->whereNotNull('published_at'))
+                ->whereBetween('published_at', [$f['from'], $f['to']])->pluck('published_at');
+            foreach ($rows as $i => $row) {
+                $key = array_keys($months)[$i];
+                $n = $circulars->filter(fn ($d) => $d->format('Y-m') === $key)->count();
+                array_splice($rows[$i], count($row) - 1, 0, [$n]);
+                $rows[$i][count($rows[$i]) - 1] += $n;
+            }
+            array_splice($foot, count($foot) - 1, 0, [$circulars->count()]);
+            $foot[count($foot) - 1] += $circulars->count();
+            $circularColumn = [['Circulars', 'right']];
+        }
+
         $incoming = $docs->where('type', DocumentType::Incoming);
         $via = $incoming->groupBy(fn ($d) => $d->received_via?->value ?? '')->map->count()->sortDesc();
         $senders = $incoming->groupBy(fn ($d) => trim((string) $d->external_party))->map->count()->sortDesc()->take(10);
@@ -253,9 +269,9 @@ class ReportService
         return ['tables' => [
             [
                 'title' => 'Per month',
-                'columns' => array_merge([['Month', 'left']], array_map(fn ($t) => [$t->label(), 'right'], $used), [['Total', 'right']]),
+                'columns' => array_merge([['Month', 'left']], array_map(fn ($t) => [$t->label(), 'right'], $used), $circularColumn ?? [], [['Total', 'right']]),
                 'rows' => $rows, 'foot' => $foot,
-                'note' => 'Incoming letters by date received; everything else by date sent.',
+                'note' => 'Incoming letters by date received; circulars by date published; everything else by date sent.',
             ],
             [
                 'title' => 'Incoming letters by how they arrived',

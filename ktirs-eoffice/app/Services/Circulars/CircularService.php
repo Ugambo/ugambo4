@@ -15,6 +15,7 @@ use App\Services\DocumentPdfService;
 use App\Services\DocumentSigner;
 use App\Services\Files\FileService;
 use App\Support\ReferenceNumber;
+use App\Support\Roles;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,9 @@ class CircularService
      */
     public function audienceIds(Circular $circular): Collection
     {
-        $active = User::active();
+        // ICT administrator logins with no HR record are not staff, so "all staff" leaves them out
+        $active = User::active()->where(fn ($q) => $q->has('staffRecord')
+            ->orWhereDoesntHave('roles', fn ($r) => $r->where('name', Roles::SUPER_ADMIN)));
 
         $ids = match ($circular->audience) {
             CircularAudience::All => $active->pluck('id'),

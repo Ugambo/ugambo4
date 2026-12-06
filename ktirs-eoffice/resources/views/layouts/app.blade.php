@@ -76,6 +76,21 @@
             @endif
         </div>
 
+        @if($user->canSeeStores())
+            @php
+                $storePending = \App\Models\StockVoucher::where('status', 'pending')->whereIn('store_id', $user->isEc() ? \App\Models\Store::pluck('id') : $user->approvesStores())->where('recorded_by', '!=', $user->id)->count();
+                $storeOpen = $user->canManageStores() ? \App\Models\Document::whereIn('store_status', ['awaiting', 'part_issued'])->count() : 0;
+            @endphp
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Stores</p>
+                <x-sidebar-link route="stores.index" icon="cube" label="Stores overview" :count="$storePending ?: null" />
+                <x-sidebar-link route="stores.requisitions.index" match="stores.requisitions.*" icon="inbox" label="Requisitions" :count="$storeOpen ?: null" />
+                <x-sidebar-link route="stores.items.index" match="stores.items.*" icon="squares" label="Items and stock" />
+                <x-sidebar-link route="stores.vouchers.index" match="stores.vouchers.*" icon="book" label="Vouchers" />
+                <x-sidebar-link route="stores.reports" match="stores.reports" icon="chart" label="Stores reports" />
+            </div>
+        @endif
+
         @if($hrRoll)
             <div class="space-y-1">
                 <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Human Resources</p>

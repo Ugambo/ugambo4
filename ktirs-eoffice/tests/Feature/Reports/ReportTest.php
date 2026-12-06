@@ -81,7 +81,7 @@ class ReportTest extends DocumentTestCase
         $this->sent($this->staffA, $this->dirA, ['type' => 'report', 'subject' => 'Monthly report']);
 
         $this->actingAs($this->ec)->get(route('reports.show', 'volumes'))->assertOk()
-            ->assertSee(now()->format('M Y'))->assertSee('Memo')->assertSee('Report');
+            ->assertSee(now()->format('M Y'))->assertSee('Memo')->assertSee('Report')->assertSee('Circulars');
 
         $csv = $this->actingAs($this->ec)->get(route('reports.show', ['report' => 'volumes', 'export' => 'csv']))->assertOk()->streamedContent();
         $this->assertStringContainsString('Correspondence volumes', $csv);

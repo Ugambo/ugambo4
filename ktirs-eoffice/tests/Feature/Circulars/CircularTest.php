@@ -43,12 +43,14 @@ class CircularTest extends DocumentTestCase
     public function test_the_ec_publishes_a_signed_circular_to_all_staff(): void
     {
         Notification::fake();
+        $ictAdmin = $this->admin();
         $this->actingAs($this->ec)->post(route('circulars.store'), $this->payload())->assertSessionHasNoErrors();
 
         $c = Circular::sole();
+        $this->assertFalse($c->reads()->where('user_id', $ictAdmin->id)->exists(), 'ICT admin logins are not staff');
         $this->assertSame(CircularStatus::Published, $c->status);
         $this->assertMatchesRegularExpression('#/EC/CIR/\d{4}/0001$#', $c->reference);
-        $this->assertSame(User::active()->count(), $c->recipients_count);
+        $this->assertSame(User::active()->count() - 1, $c->recipients_count);
         $this->assertSame($c->recipients_count, $c->reads()->count());
         $this->assertNotNull($c->reads()->where('user_id', $this->ec->id)->value('acknowledged_at'), 'The issuer has read it');
         $this->assertStringStartsWith('%PDF', Storage::disk('local')->get($c->pdf_path));

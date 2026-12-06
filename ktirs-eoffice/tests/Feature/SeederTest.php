@@ -16,6 +16,10 @@ use App\Models\LeaveType;
 use App\Models\OfficeFile;
 use App\Models\Posting;
 use App\Models\StaffRecord;
+use App\Models\StockItem;
+use App\Models\StockLevel;
+use App\Models\StockVoucher;
+use App\Models\Store;
 use App\Models\User;
 use App\Support\Roles;
 use Database\Seeders\DatabaseSeeder;
@@ -81,11 +85,24 @@ class SeederTest extends TestCase
         $this->assertSame(5, OfficeFile::whereHas('custodian', fn ($q) => $q->whereNotNull('pa_to_id'))->count());
         $this->assertSame(1, FileRequest::where('status', 'pending')->count());
 
+        // Stores: two stores, a requisition issued in part and confirmed, one waiting, a write-off for approval
+        $this->assertSame(1, User::role(Roles::STOREKEEPER)->count());
+        $this->assertSame(2, Store::count());
+        $this->assertSame(14, StockItem::count());
+        $this->assertSame(1, Document::where('store_status', 'part_issued')->count());
+        $this->assertSame(1, Document::where('store_status', 'awaiting')->count());
+        $this->assertSame(1, StockVoucher::where('kind', 'issue')->whereNotNull('acknowledged_at')->count());
+        $this->assertSame(1, StockVoucher::where('status', 'pending')->count());
+        $this->assertSame(0, StockLevel::where('quantity', '<', 0)->count());
+        $this->assertSame('70.00', StockLevel::whereHas('item', fn ($q) => $q->where('code', 'STN-001'))->value('quantity'), '60 + 40 received − 30 issued');
+        $this->assertTrue(User::where('staff_id', 'DEMO-0035')->sole()->canSeeStores());
+        $this->assertTrue(User::where('staff_id', 'DEMO-0016')->sole()->canSeeStores(), 'Director C approves for the Main Store');
+
         // Circulars: two published and filed, one draft
         $this->assertSame(2, Circular::where('status', 'published')->whereNotNull('pdf_path')->count());
         $this->assertSame(1, Circular::where('status', 'draft')->count());
         $allStaff = Circular::where('audience', 'all')->where('status', 'published')->sole();
-        $this->assertSame(User::where('is_active', true)->count(), $allStaff->reads()->count());
+        $this->assertSame(User::where('is_active', true)->count() - 1, $allStaff->reads()->count(), 'everyone but the ICT admin login');
         $this->assertSame(9, $allStaff->reads()->whereNotNull('acknowledged_at')->count(), 'eight staff and the EC');
         $this->assertSame(2, FileItem::whereNotNull('circular_id')->count());
     }

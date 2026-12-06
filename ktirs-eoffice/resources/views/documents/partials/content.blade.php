@@ -95,6 +95,27 @@
         @elseif($document->type === \App\Enums\DocumentType::StoreRequisition)
             <p class="text-sm"><span class="text-gray-500">Store:</span> <span class="font-medium">{{ $meta['store'] ?? '—' }}</span>
                 @if(!empty($meta['needed_by']))· <span class="text-gray-500">Needed by:</span> <span class="font-medium">{{ \Illuminate\Support\Carbon::parse($meta['needed_by'])->format('j M Y') }}</span>@endif</p>
+            @if($document->store_status)
+                @php $issues = $document->storeIssues()->orderBy('id')->get(); @endphp
+                <div class="rounded-md border border-orange-200 bg-orange-50/60 p-3 text-sm">
+                    <p class="flex flex-wrap items-center gap-2">
+                        <span class="font-semibold text-orange-900">With the store:</span>
+                        <span class="badge {{ $document->store_status->badgeClasses() }}">{{ $document->store_status->label() }}</span>
+                        @if(auth()->user()?->canManageStores() && $document->store_status->isOpen())
+                            <a href="{{ route('stores.requisitions.issue', $document) }}" class="btn-primary btn-sm ml-auto">Issue items</a>
+                        @endif
+                    </p>
+                    @if($issues->isNotEmpty())
+                        <ul class="mt-2 space-y-1">
+                            @foreach($issues as $v)
+                                <li><a href="{{ route('stores.vouchers.show', $v) }}" class="font-mono text-xs text-brand-700 hover:underline">{{ $v->number }}</a>
+                                    · {{ $v->occurred_at->format('j M Y') }}
+                                    · {{ $v->acknowledged_at ? 'received '.$v->acknowledged_at->format('j M') : 'receipt not yet confirmed' }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            @endif
         @elseif($document->type === \App\Enums\DocumentType::LeaveApplication && ($leave ?? null))
             @php $d = fn ($k) => ! empty($meta[$k]) ? \Illuminate\Support\Carbon::parse($meta[$k]) : null; @endphp
             <dl class="grid grid-cols-2 gap-2 rounded-md bg-teal-50 p-3 text-sm sm:grid-cols-4">

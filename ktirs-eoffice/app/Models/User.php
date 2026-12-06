@@ -164,6 +164,27 @@ class User extends Authenticatable
         return $this->can(Roles::MANAGE_FILES);
     }
 
+    /** Keeps the stores (storekeeper role). */
+    public function canManageStores(): bool
+    {
+        return $this->can(Roles::MANAGE_STORES);
+    }
+
+    /** Stores whose adjustments and count differences this person approves. @return int[] */
+    public function approvesStores(): array
+    {
+        return $this->approvesStoresCache ??= Store::with('directorate.head')->get()->filter(fn (Store $s) => $s->approver()?->is($this))->pluck('id')->values()->all();
+    }
+
+    /** @var int[]|null memo for approvesStores() within a request */
+    private ?array $approvesStoresCache = null;
+
+    /** May open the stores: storekeepers, stores auditors, the EC, and Directors who approve for a store. */
+    public function canSeeStores(): bool
+    {
+        return $this->canManageStores() || $this->can(Roles::VIEW_STORES) || $this->isEc() || $this->approvesStores() !== [];
+    }
+
     /** May open the incoming and dispatch registers (Registry, P.A.s, the EC, auditors). */
     public function canSeeRegistry(): bool
     {

@@ -26,6 +26,18 @@
         </div>
     @endif
 
+    @if($toConfirm->isNotEmpty())
+        <div class="mb-6 rounded-md border border-gold-300 bg-gold-50 px-4 py-3 text-sm text-gold-900">
+            <p class="font-medium">Store items issued to you: please confirm you received them.</p>
+            <ul class="mt-1 space-y-0.5">
+                @foreach($toConfirm as $v)
+                    <li><a href="{{ route('stores.vouchers.show', $v) }}" class="font-mono text-xs text-brand-800 underline">{{ $v->number }}</a>
+                        {{ $v->document ? 'for '.$v->document->reference : '' }} · {{ $v->occurred_at->format('j M') }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <section aria-label="My work" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         @foreach($myWork as $item)
             <a href="{{ route($item['route']) }}" class="card border-l-4 {{ $tones[$item['tone']] }} p-4 transition hover:shadow-md">
@@ -147,6 +159,18 @@
                 <div><dt class="text-gray-500">Letters not yet filed</dt><dd class="text-2xl font-bold {{ $registry['unfiled'] ? 'text-purple-700' : '' }}"><a href="{{ route('incoming.index', ['state' => 'unfiled']) }}" class="hover:underline">{{ $registry['unfiled'] }}</a></dd></div>
                 <div><dt class="text-gray-500">Waiting for dispatch</dt><dd class="text-2xl font-bold {{ $registry['awaiting_dispatch'] ? 'text-gold-800' : '' }}"><a href="{{ route('dispatch.index', ['status' => 'pending']) }}" class="hover:underline">{{ $registry['awaiting_dispatch'] }}</a></dd></div>
                 <div><dt class="text-gray-500">Dispatched, delivery not confirmed</dt><dd class="text-2xl font-bold"><a href="{{ route('dispatch.index', ['status' => 'dispatched']) }}" class="hover:underline">{{ $registry['awaiting_delivery'] }}</a></dd></div>
+            </dl>
+        </section>
+    @endif
+
+    @if($storesPanel)
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Stores</h3><a href="{{ route('stores.index') }}" class="text-sm text-brand-700 hover:underline">Stores overview</a></div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-4">
+                <div><dt class="text-gray-500">Requisitions waiting to be issued</dt><dd class="text-2xl font-bold {{ $storesPanel['awaiting'] ? 'text-gold-800' : '' }}"><a href="{{ route('stores.requisitions.index') }}" class="hover:underline">{{ $storesPanel['awaiting'] }}</a></dd></div>
+                <div><dt class="text-gray-500">Items to reorder</dt><dd class="text-2xl font-bold {{ $storesPanel['low'] ? 'text-red-700' : '' }}"><a href="{{ route('stores.reports', 'reorder') }}" class="hover:underline">{{ $storesPanel['low'] }}</a></dd></div>
+                <div><dt class="text-gray-500">Adjustments for you to approve</dt><dd class="text-2xl font-bold {{ $storesPanel['to_approve'] ? 'text-gold-800' : '' }}"><a href="{{ route('stores.vouchers.index', ['status' => 'pending']) }}" class="hover:underline">{{ $storesPanel['to_approve'] }}</a></dd></div>
+                <div><dt class="text-gray-500">Issues not yet confirmed by the receiver</dt><dd class="text-2xl font-bold"><a href="{{ route('stores.vouchers.index', ['unconfirmed' => 1]) }}" class="hover:underline">{{ $storesPanel['unconfirmed'] }}</a></dd></div>
             </dl>
         </section>
     @endif
