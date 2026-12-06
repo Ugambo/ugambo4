@@ -20,7 +20,7 @@
             </select>
         </div>
         <div>
-            <label for="directorate" class="form-label">Directorate (from or to)</label>
+            <label for="directorate" class="form-label">Department (from or to)</label>
             <select id="directorate" name="directorate" class="form-input">
                 <option value="">All</option>
                 @foreach($directorates as $d)<option value="{{ $d->id }}" @selected(($filters['directorate'] ?? '') == $d->id)>{{ $d->abbreviation }}</option>@endforeach

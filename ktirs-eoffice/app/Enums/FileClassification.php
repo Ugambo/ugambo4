@@ -28,7 +28,7 @@ enum FileClassification: string
     {
         return match ($this) {
             self::Open => 'All staff can read it.',
-            self::Restricted => 'Staff of the owning directorate, its Director and supervising ED.',
+            self::Restricted => 'Staff of the owning department, its Director and their Executive Director.',
             self::Confidential => 'Only the Director and supervising ED (HR for staff personal files). Its title is hidden from others.',
         };
     }

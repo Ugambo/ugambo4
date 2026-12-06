@@ -237,7 +237,7 @@
                                     <p class="rounded-md bg-violet-50 p-2 text-sm text-violet-900">A posting is already waiting to take effect on {{ $pendingPosting->effective_date->format('j M Y') }}. Cancel it in the history first to record another.</p>
                                 @endif
                                 <div>
-                                    <label for="to_directorate_id" class="form-label">New directorate</label>
+                                    <label for="to_directorate_id" class="form-label">New department</label>
                                     <select id="to_directorate_id" name="to_directorate_id" class="form-input" x-model="dir" @change="dept = ''">
                                         <option value="">None (Office of the EC)</option>
                                         @foreach($directorates as $d)<option value="{{ $d->id }}">{{ $d->name }} ({{ $d->abbreviation }})</option>@endforeach
@@ -245,7 +245,7 @@
                                     @error('to_directorate_id')<p class="form-error">{{ $message }}</p>@enderror
                                 </div>
                                 <div>
-                                    <label for="to_department_id" class="form-label">Department / unit</label>
+                                    <label for="to_department_id" class="form-label">Unit / Area Revenue Office</label>
                                     <select id="to_department_id" name="to_department_id" class="form-input" x-model="dept" :disabled="!dir">
                                         <option value="">None</option>
                                         <template x-for="d in (map[dir] || [])" :key="d.id"><option :value="d.id" x-text="d.name" :selected="String(d.id) === String(dept)"></option></template>
@@ -259,7 +259,7 @@
                                 <x-form.input name="new_designation" label="New designation (optional)" />
                                 <div class="grid grid-cols-2 gap-3">
                                     <x-form.select name="new_rank" label="New rank (optional)" :options="\App\Enums\Rank::options()" placeholder="No change" />
-                                    <x-form.select name="head_of" label="Will head" :options="['directorate' => 'The directorate', 'department' => 'The department']" placeholder="Neither" />
+                                    <x-form.select name="head_of" label="Will head" :options="['directorate' => 'The department (as Director)', 'department' => 'The unit (as Head of Unit or Area Revenue Controller)']" placeholder="Neither" />
                                 </div>
                                 <div>
                                     <label class="form-label">Hand over open items to</label>

@@ -61,7 +61,7 @@
                             </label>
                         @endforeach
                     </div>
-                    <p class="form-help">Directors issue circulars to their own directorate or to chosen people. Choosing directorates also reaches the Executive Directors over them.</p>
+                    <p class="form-help">Directors issue circulars to their own department or to chosen people. Choosing departments also reaches their Executive Directors.</p>
                     @error('audience')<p class="form-error">{{ $message }}</p>@enderror
                 </fieldset>
 

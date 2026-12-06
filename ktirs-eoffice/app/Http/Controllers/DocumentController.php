@@ -99,14 +99,14 @@ class DocumentController extends Controller
                 $scope['directorates'],
                 Department::whereIn('id', $scope['departments'])->pluck('directorate_id')->all()
             ))->get();
-        abort_if($directorates->isEmpty(), 403, 'You do not oversee a directorate or department register.');
+        abort_if($directorates->isEmpty(), 403, 'You do not oversee a department or unit register.');
 
         $query = Document::visibleTo($user)->latest('sent_at');
         if (! $all) {
             $query->where(fn ($q) => $q->whereIn('directorate_id', $scope['directorates'])->orWhereIn('department_id', $scope['departments']));
         }
 
-        return $this->listing($request, $query, 'register', 'Directorate register', 'All activities of the directorates and departments you oversee.', $directorates);
+        return $this->listing($request, $query, 'register', 'Department register', 'All activities of the departments and units you oversee.', $directorates);
     }
 
     /** Search everything the user may read. */

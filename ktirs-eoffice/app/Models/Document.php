@@ -267,7 +267,7 @@ class Document extends Model
         $departments = [];
         if ($rules['heads'] ?? false) {
             $directorates = Directorate::where('head_user_id', $user->id)->pluck('id')->all();
-            $departments = Department::where('head_user_id', $user->id)->pluck('id')->all();
+            $departments = Department::idsHeadedBy($user);
         }
         if ($rules['supervising_ed'] ?? false) {
             $directorates = array_merge($directorates, Directorate::where('supervising_ed_id', $user->id)->pluck('id')->all());

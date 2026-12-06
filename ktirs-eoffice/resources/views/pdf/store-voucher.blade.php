@@ -41,7 +41,7 @@
     <tr><td class="k">{{ $voucher->kind === K::Transfer ? 'From store' : 'Store' }}</td><td>{{ $voucher->store->name }} ({{ $voucher->store->code }})</td>
         @if($voucher->toStore)<td class="k">To store</td><td>{{ $voucher->toStore->name }}</td>@endif</tr>
     @if($voucher->supplier)<tr><td class="k">Supplier</td><td>{{ $voucher->supplier }}</td><td class="k">Invoice / LPO</td><td>{{ $voucher->supplier_reference ?: '—' }} / {{ $voucher->order_reference ?: '—' }}</td></tr>@endif
-    @if($voucher->document)<tr><td class="k">Requisition</td><td>{{ $voucher->document->reference }}</td><td class="k">Directorate</td><td>{{ $voucher->directorate?->name ?? 'Office of the EC' }}</td></tr>@endif
+    @if($voucher->document)<tr><td class="k">Requisition</td><td>{{ $voucher->document->reference }}</td><td class="k">Department</td><td>{{ $voucher->directorate?->name ?? 'Office of the EC' }}</td></tr>@endif
     @if($voucher->party)<tr><td class="k">{{ $voucher->kind === K::Return ? 'Returned by' : 'Issued to' }}</td><td>{{ $voucher->party->name }}</td>
         @if($voucher->collected_by)<td class="k">Collected by</td><td>{{ $voucher->collected_by }}</td>@endif</tr>@endif
     @if($voucher->reason)<tr><td class="k">Reason</td><td colspan="3">{{ $voucher->reason->label() }}</td></tr>@endif

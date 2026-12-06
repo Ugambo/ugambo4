@@ -48,7 +48,7 @@ class DemoRegistrySeeder extends Seeder
             }
         };
 
-        // 1. A letter to the EC, minuted down to Director A
+        // 1. A letter to the EC, minuted down to the Director of Field Operations
         $first = $at(6, fn () => $registry->logIncoming([
             'external_party' => 'Sample State Ministry of Finance',
             'sender_name' => 'Permanent Secretary',
@@ -61,10 +61,10 @@ class DemoRegistrySeeder extends Seeder
             'urgency' => Urgency::Urgent->value,
             'is_confidential' => false,
         ], [$this->sampleScan('Request for monthly IGR performance returns')], true, $clerk, $ec, 'Delivered by hand. Original kept in Registry.'));
-        $at(5, fn () => $flow->forward($first->fresh(), $ec, $ec, $ed, 'ED, please treat with Director A.'));
+        $at(5, fn () => $flow->forward($first->fresh(), $ec, $ec, $ed, 'ED, please treat with the Director of Field Operations.'));
         $at(4, fn () => $flow->forward($first->fresh(), $ed, $ed, $dirA, 'Prepare the returns and a reply for EC\'s signature.'));
 
-        // 2. A letter to Director B, still on their desk
+        // 2. A letter to the Director of Personal Income Tax, still on their desk
         $at(1, fn () => $registry->logIncoming([
             'external_party' => 'Sunrise Bottling Company Ltd (sample)',
             'external_reference' => 'SBC/TAX/014',

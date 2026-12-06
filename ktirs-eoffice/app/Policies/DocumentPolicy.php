@@ -79,7 +79,8 @@ class DocumentPolicy
         if (($rules['heads'] ?? false) && $document->directorate && $document->directorate->head_user_id === $user->id) {
             return true;
         }
-        if (($rules['heads'] ?? false) && $document->department && $document->department->head_user_id === $user->id) {
+        if (($rules['heads'] ?? false) && $document->department && ($document->department->head_user_id === $user->id
+            || $document->department->parent?->head_user_id === $user->id)) {
             return true;
         }
 

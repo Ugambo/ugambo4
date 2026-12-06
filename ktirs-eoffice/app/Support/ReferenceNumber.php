@@ -15,7 +15,7 @@ use App\Models\StockVoucher;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Builds references such as KTIRS/DIRA/MEMO/2027/0001 from the format in Settings.
+ * Builds references such as KTIRS/PITD/MEMO/2027/0001 from the format in Settings.
  * The running number is per directorate, type and year, taken under a row lock.
  * Registry entries (incoming letters, dispatches) use one central series, REG.
  */
@@ -52,7 +52,7 @@ final class ReferenceNumber
     }
 
     /**
-     * New file number from the file number format, e.g. KTIRS/DIRA/POL/0001.
+     * New file number from the file number format, e.g. KTIRS/PITD/POL/0001.
      * The running number is per directorate and category and never resets.
      */
     public static function file(?string $directorateAbbr, FileCategory $category): string

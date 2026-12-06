@@ -67,7 +67,7 @@ class CircularService
         }
         $recipients = $this->audienceIds($circular);
         if ($recipients->count() < 2 && $circular->audience !== CircularAudience::Users) {
-            throw ValidationException::withMessages(['audience' => 'Nobody active is in the chosen directorates.']);
+            throw ValidationException::withMessages(['audience' => 'Nobody active is in the chosen departments.']);
         }
 
         DB::transaction(function () use ($circular, $issuer, $verifiedBy, $file, $recipients) {

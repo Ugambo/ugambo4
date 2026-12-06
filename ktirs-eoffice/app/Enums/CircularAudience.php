@@ -12,7 +12,7 @@ enum CircularAudience: string
     {
         return match ($this) {
             self::All => 'All staff',
-            self::Directorates => 'Chosen directorates',
+            self::Directorates => 'Chosen departments',
             self::Users => 'Chosen people',
         };
     }

@@ -17,7 +17,7 @@
             <select id="type" name="type" class="form-input"><option value="">All</option>@foreach($types as $t)<option value="{{ $t->id }}" @selected(($filters['type'] ?? '') == $t->id)>{{ $t->name }}</option>@endforeach</select>
         </div>
         <div>
-            <label for="directorate" class="form-label">Directorate</label>
+            <label for="directorate" class="form-label">Department</label>
             <select id="directorate" name="directorate" class="form-input"><option value="">All</option>@foreach($directorates as $d)<option value="{{ $d->id }}" @selected(($filters['directorate'] ?? '') == $d->id)>{{ $d->abbreviation }}</option>@endforeach</select>
         </div>
         <div>

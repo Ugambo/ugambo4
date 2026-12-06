@@ -216,7 +216,7 @@ class UserController extends Controller
         if (! empty($data['department_id'])) {
             $department = Department::find($data['department_id']);
             if ((int) $department->directorate_id !== (int) ($data['directorate_id'] ?? 0)) {
-                throw ValidationException::withMessages(['department_id' => 'The department must belong to the selected directorate.']);
+                throw ValidationException::withMessages(['department_id' => 'The unit must belong to the selected department.']);
             }
         }
 

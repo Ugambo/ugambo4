@@ -6,6 +6,7 @@ use App\Enums\Rank;
 use App\Models\Delegation;
 use App\Models\Department;
 use App\Models\Directorate;
+use App\Models\ExecutiveDirectorate;
 use App\Models\User;
 use App\Support\DemoSignature;
 use App\Support\Password;
@@ -15,9 +16,11 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Sample (DEMO) staff for demonstrations and training: 1 EC, 2 EDs,
- * 4 Directors, 1 HR officer, 1 Registry officer, 1 Secretary to the EC
- * and 8 staff. All share one random password, printed once.
+ * Sample (DEMO) staff for demonstrations and training, placed in the real
+ * KTIRS structure: 1 EC, 4 EDs, 4 Directors (Field Operations, Personal
+ * Income Tax, Administration & General Services, Finance & Accounts) with two
+ * officers each, an Area Revenue Controller (Funtua) and an officer there,
+ * an HR officer, a Registry officer, P.A.s and a storekeeper. All share one random password, printed once.
  * Staff IDs start with DEMO- so they are easy to find and deactivate.
  */
 class DemoSeeder extends Seeder
@@ -56,41 +59,48 @@ class DemoSeeder extends Seeder
         };
 
         $ec = $make('DEMO-0001', 'Abdullahi Musa', Rank::ExecutiveChairman, 'Executive Chairman');
-        $ed1 = $make('DEMO-0002', 'Hauwa Ibrahim', Rank::ExecutiveDirector, 'Executive Director (Operations)');
-        $ed2 = $make('DEMO-0003', 'Sani Bello', Rank::ExecutiveDirector, 'Executive Director (Corporate Services)');
+        $eds = ExecutiveDirectorate::orderBy('sort_order')->get()->keyBy('abbreviation');
+        $edUsers = [];
+        foreach ([['DEMO-0002', 'Hauwa Ibrahim', 'ROD'], ['DEMO-0003', 'Sani Bello', 'CSD'], ['DEMO-0004', 'Kabiru Sani', 'SCD'], ['DEMO-0005', 'Rabi Aliyu', 'DSD']] as [$id, $name, $code]) {
+            $directorate = $eds[$code];
+            $edUsers[$code] = $make($id, $name, Rank::ExecutiveDirector, 'Executive Director, '.str_replace(' Directorate', '', $directorate->name));
+            $directorate->update(['ed_user_id' => $edUsers[$code]->id]);
+        }
+        [$ed1, $ed2] = [$edUsers['ROD'], $edUsers['CSD']];
 
-        $directorNames = ['DIRA' => 'Aminu Lawal', 'DIRB' => 'Fatima Yusuf', 'DIRC' => 'Usman Abubakar', 'DIRD' => 'Zainab Garba'];
+        // Four Directors, each with two officers at headquarters
+        $directorNames = ['FOD' => 'Aminu Lawal', 'PITD' => 'Fatima Yusuf', 'AGSD' => 'Usman Abubakar', 'FAD' => 'Zainab Garba'];
         $staffNames = [
-            'DIRA' => ['Bashir Kabir', 'Maryam Sulaiman'],
-            'DIRB' => ['Ibrahim Danjuma', 'Aisha Mohammed'],
-            'DIRC' => ['Yusuf Aliyu', 'Khadija Haruna'],
-            'DIRD' => ['Mustapha Idris', 'Rakiya Shehu'],
+            'FOD' => ['Bashir Kabir', 'Maryam Sulaiman'],
+            'PITD' => ['Ibrahim Danjuma', 'Aisha Mohammed'],
+            'AGSD' => ['Yusuf Aliyu', 'Khadija Haruna'],
+            'FAD' => ['Mustapha Idris', 'Rakiya Shehu'],
         ];
 
         $n = 10;
         foreach ($directorNames as $abbr => $name) {
             $dir = $dirs[$abbr];
             $director = $make('DEMO-'.str_pad((string) $n++, 4, '0', STR_PAD_LEFT), $name, Rank::Director, 'Director, '.$dir->name, $dir);
-            $dir->update([
-                'head_user_id' => $director->id,
-                'supervising_ed_id' => in_array($abbr, ['DIRA', 'DIRB']) ? $ed1->id : $ed2->id,
-            ]);
+            $dir->update(['head_user_id' => $director->id]);
             foreach ($staffNames[$abbr] as $i => $staffName) {
-                $dept = $dir->departments()->orderBy('name')->skip($i)->first();
-                $make('DEMO-'.str_pad((string) $n++, 4, '0', STR_PAD_LEFT), $staffName, Rank::Staff, $i === 0 ? 'Senior Revenue Officer' : 'Revenue Officer', $dir, $dept);
+                $make('DEMO-'.str_pad((string) $n++, 4, '0', STR_PAD_LEFT), $staffName, Rank::Staff, $i === 0 ? 'Senior Revenue Officer' : 'Revenue Officer', $dir);
             }
         }
 
-        $dirA = $dirs['DIRA'];
-        $make('DEMO-0030', 'Halima Abdulkadir', Rank::Staff, 'HR Officer', $dirA, $dirA->departments()->first(), [Roles::HR]);
-        $make('DEMO-0031', 'Nasiru Umar', Rank::Staff, 'Registry Officer', $dirA, $dirA->departments()->first(), [Roles::REGISTRY]);
+        $make('DEMO-0030', 'Halima Abdulkadir', Rank::Staff, 'HR Officer', $dirs['HCMD'], null, [Roles::HR]);
+        $make('DEMO-0031', 'Nasiru Umar', Rank::Staff, 'Registry Officer', $dirs['AGSD'], null, [Roles::REGISTRY]);
         $secretary = $make('DEMO-0032', 'Binta Salisu', Rank::Staff, 'P.A. to the Executive Chairman', null, null, [Roles::SECRETARY]);
         // Each office has a P.A. for its letters, dispatches and files
         $secretary->update(['pa_to_id' => $ec->id]);
-        $make('DEMO-0033', 'Hadiza Lawal', Rank::Staff, 'P.A. to the Executive Director (Operations)')->update(['pa_to_id' => $ed1->id]);
-        $make('DEMO-0034', 'Safiya Abdullahi', Rank::Staff, 'P.A. to the Executive Director (Corporate Services)')->update(['pa_to_id' => $ed2->id]);
-        $dirC = $dirs['DIRC'];
-        $make('DEMO-0035', 'Musa Garba', Rank::Staff, 'Store Officer', $dirC, $dirC->departments()->first(), [Roles::STOREKEEPER]);
+        $make('DEMO-0033', 'Hadiza Lawal', Rank::Staff, 'P.A. to the Executive Director, Revenue Operations')->update(['pa_to_id' => $ed1->id]);
+        $make('DEMO-0034', 'Safiya Abdullahi', Rank::Staff, 'P.A. to the Executive Director, Corporate Service')->update(['pa_to_id' => $ed2->id]);
+        $make('DEMO-0035', 'Musa Garba', Rank::Staff, 'Store Officer', $dirs['AGSD'], null, [Roles::STOREKEEPER]);
+
+        // An Area Revenue Office: its Controller and an officer on the collections desk
+        $funtua = Department::where('abbreviation', 'ARO-FUN')->first();
+        $controller = $make('DEMO-0040', 'Ahmed Tukur', Rank::HeadOfDepartment, 'Area Revenue Controller, Funtua', $dirs['FOD'], $funtua);
+        $funtua->update(['head_user_id' => $controller->id]);
+        $make('DEMO-0041', 'Sadiya Bala', Rank::Staff, 'Revenue Officer', $dirs['FOD'], Department::where('abbreviation', 'FUN-COL')->first());
 
         Delegation::create([
             'principal_id' => $ec->id,
@@ -110,9 +120,9 @@ class DemoSeeder extends Seeder
 
         $this->command?->newLine();
         $this->command?->warn('  DEMO USERS (sample data, shown once)');
-        $this->command?->line('  Sign in with a staff ID, e.g. DEMO-0001 (EC), DEMO-0010 (Director, Directorate A), DEMO-0011 (staff)');
+        $this->command?->line('  Sign in with a staff ID, e.g. DEMO-0001 (EC), DEMO-0010 (Director, Field Operations), DEMO-0011 (staff)');
         $this->command?->line("  Shared demo password: {$password}");
-        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Operations), DEMO-0034 (ED Corporate). Storekeeper: DEMO-0035.');
+        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Revenue Operations), DEMO-0034 (ED Corporate Service). Storekeeper: DEMO-0035. Area Revenue Controller, Funtua: DEMO-0040.');
         $this->command?->line('  Deactivate all DEMO- users and retire their HR records before go-live.');
         $this->command?->newLine();
     }

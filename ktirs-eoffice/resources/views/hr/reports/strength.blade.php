@@ -8,7 +8,7 @@
         <table class="table">
             <thead>
                 <tr>
-                    <th>Directorate</th><th class="text-right">Total</th><th class="text-right">M</th><th class="text-right">F</th>
+                    <th>Department</th><th class="text-right">Total</th><th class="text-right">M</th><th class="text-right">F</th>
                     @foreach($ranks as $r)<th class="hidden text-right md:table-cell">{{ $r->shortLabel() }}</th>@endforeach
                     <th class="hidden text-right lg:table-cell">GL 1–6</th><th class="hidden text-right lg:table-cell">GL 7–12</th><th class="hidden text-right lg:table-cell">GL 13–17</th>
                     <th class="text-right">No login</th>

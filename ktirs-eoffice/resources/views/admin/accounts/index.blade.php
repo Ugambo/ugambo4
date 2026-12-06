@@ -27,7 +27,7 @@
         <form method="GET" class="card grid grid-cols-1 gap-3 p-4 sm:grid-cols-4">
             <div class="sm:col-span-2"><label for="q" class="form-label">Search</label><input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-input" placeholder="Name or file number"></div>
             <div>
-                <label for="directorate" class="form-label">Directorate</label>
+                <label for="directorate" class="form-label">Department</label>
                 <select id="directorate" name="directorate" class="form-input"><option value="">All</option>@foreach($directorates as $d)<option value="{{ $d->id }}" @selected(($filters['directorate'] ?? '') == $d->id)>{{ $d->abbreviation }}</option>@endforeach</select>
             </div>
             <div class="flex items-end gap-2"><button class="btn-primary">Filter</button><a href="{{ route('admin.accounts.index') }}" class="btn-secondary">Clear</a></div>

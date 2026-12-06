@@ -12,7 +12,7 @@
                 <x-form.input name="letter_date" label="Date of the letter" type="date" :max="now()->toDateString()" required />
                 <x-form.input name="subject" label="Subject" required class="sm:col-span-2" />
                 <div>
-                    <label for="directorate_id" class="form-label">From directorate</label>
+                    <label for="directorate_id" class="form-label">From department</label>
                     <select id="directorate_id" name="directorate_id" class="form-input">
                         <option value="">Office of the EC / none</option>
                         @foreach($directorates as $d)<option value="{{ $d->id }}" @selected(old('directorate_id') == $d->id)>{{ $d->name }}</option>@endforeach

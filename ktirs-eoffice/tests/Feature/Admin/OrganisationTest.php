@@ -79,7 +79,7 @@ class OrganisationTest extends TestCase
         $outsider = User::factory()->inDirectorate(Directorate::factory()->create())->create();
 
         $this->actingAs($admin)->post(route('admin.departments.store'), [
-            'directorate_id' => $dir->id, 'name' => 'X', 'type' => 'department', 'head_user_id' => $outsider->id,
+            'directorate_id' => $dir->id, 'name' => 'X', 'type' => 'unit', 'head_user_id' => $outsider->id,
         ])->assertSessionHasErrors('head_user_id');
     }
 
@@ -90,9 +90,9 @@ class OrganisationTest extends TestCase
         $b = Directorate::factory()->create();
         Department::factory()->create(['directorate_id' => $a->id, 'name' => 'Admin']);
 
-        $this->actingAs($admin)->post(route('admin.departments.store'), ['directorate_id' => $a->id, 'name' => 'Admin', 'type' => 'department'])
+        $this->actingAs($admin)->post(route('admin.departments.store'), ['directorate_id' => $a->id, 'name' => 'Admin', 'type' => 'unit'])
             ->assertSessionHasErrors('name');
-        $this->actingAs($admin)->post(route('admin.departments.store'), ['directorate_id' => $b->id, 'name' => 'Admin', 'type' => 'department'])
+        $this->actingAs($admin)->post(route('admin.departments.store'), ['directorate_id' => $b->id, 'name' => 'Admin', 'type' => 'unit'])
             ->assertSessionHasNoErrors();
     }
 }

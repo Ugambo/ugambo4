@@ -25,8 +25,8 @@
                     <li><strong>gender</strong>: male or female (M/F also accepted).</li>
                     <li><strong>rank</strong>: {{ collect($ranks)->map(fn ($r) => $r->value.' ('.$r->label().')')->join(', ') }}.</li>
                     <li><strong>employment_type</strong> (blank = permanent): {{ implode(', ', array_keys($employmentTypes)) }}.</li>
-                    <li><strong>directorate</strong>: abbreviation or full name, e.g. {{ $directorates->pluck('abbreviation')->join(', ') }}. Blank for the Office of the EC.</li>
-                    <li><strong>department</strong>: name or abbreviation within that directorate.</li>
+                    <li><strong>directorate</strong>: the department's code or full name, e.g. {{ $directorates->pluck('abbreviation')->join(', ') }}. Blank for the Office of the EC.</li>
+                    <li><strong>department</strong>: the unit or Area Revenue Office (name or code) within that department.</li>
                     <li><strong>Dates</strong>: YYYY-MM-DD or DD/MM/YYYY.</li>
                     <li>Personal details such as NIN, bank and pension are entered on each record afterwards, not in bulk.</li>
                 </ul>

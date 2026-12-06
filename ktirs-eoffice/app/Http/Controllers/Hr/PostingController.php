@@ -86,20 +86,20 @@ class PostingController extends Controller
             'handover_to_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
         ], [
             'effective_date.after_or_equal' => 'A posting can be back-dated by at most 90 days.',
-        ], ['to_directorate_id' => 'new directorate', 'to_department_id' => 'new department', 'handover_to_id' => 'handover officer']);
+        ], ['to_directorate_id' => 'new department', 'to_department_id' => 'new unit', 'handover_to_id' => 'handover officer']);
 
         if (! empty($data['to_department_id']) && (int) Department::find($data['to_department_id'])->directorate_id !== (int) ($data['to_directorate_id'] ?? 0)) {
-            throw ValidationException::withMessages(['to_department_id' => 'The department must belong to the new directorate.']);
+            throw ValidationException::withMessages(['to_department_id' => 'The unit must belong to the new department.']);
         }
         if ((int) ($data['to_directorate_id'] ?? 0) === (int) $staff->directorate_id && (int) ($data['to_department_id'] ?? 0) === (int) $staff->department_id
             && empty($data['new_designation']) && empty($data['new_rank']) && empty($data['head_of'])) {
             throw ValidationException::withMessages(['to_directorate_id' => 'That is the officer\'s current unit. Choose where they are going.']);
         }
         if (($data['head_of'] ?? null) === 'directorate' && empty($data['to_directorate_id'])) {
-            throw ValidationException::withMessages(['head_of' => 'Choose the directorate they will head.']);
+            throw ValidationException::withMessages(['head_of' => 'Choose the department they will head.']);
         }
         if (($data['head_of'] ?? null) === 'department' && empty($data['to_department_id'])) {
-            throw ValidationException::withMessages(['head_of' => 'Choose the department they will head.']);
+            throw ValidationException::withMessages(['head_of' => 'Choose the unit they will head.']);
         }
         if (! empty($data['head_of']) && ! $staff->user_id) {
             throw ValidationException::withMessages(['head_of' => 'Headship goes with a login account. Ask ICT to create one first.']);

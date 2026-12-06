@@ -61,7 +61,7 @@ class FileController extends Controller
             return response()->streamDownload(function () use ($query) {
                 $out = fopen('php://output', 'w');
                 fwrite($out, "\xEF\xBB\xBF");
-                fputcsv($out, ['File number', 'Title', 'Category', 'Classification', 'Status', 'Directorate', 'Department', 'Custodian', 'With now', 'Due back', 'Location', 'Folios', 'Tags', 'Opened']);
+                fputcsv($out, ['File number', 'Title', 'Category', 'Classification', 'Status', 'Department', 'Unit', 'Custodian', 'With now', 'Due back', 'Location', 'Folios', 'Tags', 'Opened']);
                 $query->chunk(500, function ($rows) use ($out) {
                     foreach ($rows as $f) {
                         fputcsv($out, array_map([CsvReader::class, 'safe'], [
@@ -119,7 +119,7 @@ class FileController extends Controller
         $data = $this->validated($request, null);
         // A P.A. opens files only for their own office
         if (! $user->isFileManager() && ! $user->paCovers(isset($data['directorate_id']) ? (int) $data['directorate_id'] : null)) {
-            throw ValidationException::withMessages(['directorate_id' => 'You can open files only for directorates in '.Office::label($user->paTo).'.']);
+            throw ValidationException::withMessages(['directorate_id' => 'You can open files only for departments in '.Office::label($user->paTo).'.']);
         }
 
         $file = $this->files->open($data, $request->user());
@@ -173,7 +173,7 @@ class FileController extends Controller
         $data = $this->validated($request, $file);
         $newDir = isset($data['directorate_id']) ? (int) $data['directorate_id'] : null;
         if (! $user->isFileManager() && $newDir !== $file->directorate_id && $user->isPa() && ! $user->paCovers($newDir)) {
-            throw ValidationException::withMessages(['directorate_id' => 'You can move files only between directorates in '.Office::label($user->paTo).'.']);
+            throw ValidationException::withMessages(['directorate_id' => 'You can move files only between departments in '.Office::label($user->paTo).'.']);
         }
 
         // Only Registry (or the office P.A.) changes the number or classification; the custodian edits the rest
@@ -278,7 +278,7 @@ class FileController extends Controller
         ], [
             'file_number.unique' => 'Another file already has this number.',
             'file_number.regex' => 'Use letters, numbers, / - . and spaces only.',
-            'department_id.exists' => 'Choose a department of the chosen directorate.',
+            'department_id.exists' => 'Choose a unit of the chosen department.',
         ]);
 
         $data['tags'] = OfficeFile::parseTags($data['tags'] ?? null);

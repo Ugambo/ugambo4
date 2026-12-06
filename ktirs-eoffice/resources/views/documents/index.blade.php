@@ -13,7 +13,7 @@
         <form method="GET" class="grid grid-cols-1 gap-3 border-t border-gray-100 p-4 sm:grid-cols-2 lg:grid-cols-4">
             <div class="sm:col-span-2">
                 <label for="q" class="form-label">Reference or subject</label>
-                <input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-input" placeholder="e.g. KTIRS/DIRA/MEMO or 'training'">
+                <input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-input" placeholder="e.g. KTIRS/PITD/MEMO or 'training'">
             </div>
             <div>
                 <label for="type" class="form-label">Type</label>
@@ -44,14 +44,14 @@
             </div>
             @if($directorates)
                 <div>
-                    <label for="directorate" class="form-label">Directorate</label>
+                    <label for="directorate" class="form-label">Department</label>
                     <select id="directorate" name="directorate" class="form-input">
                         <option value="">All</option>
                         @foreach($directorates as $d)<option value="{{ $d->id }}" @selected(($filters['directorate'] ?? '') == $d->id)>{{ $d->name }}</option>@endforeach
                     </select>
                 </div>
                 <div>
-                    <label for="department" class="form-label">Department / unit</label>
+                    <label for="department" class="form-label">Unit</label>
                     <select id="department" name="department" class="form-input">
                         <option value="">All</option>
                         @foreach($departments as $dp)<option value="{{ $dp->id }}" @selected(($filters['department'] ?? '') == $dp->id)>{{ $dp->name }}</option>@endforeach

@@ -50,7 +50,7 @@
                 <x-form.select name="rank" label="Rank" :options="$ranks" :value="$user->rank" required />
                 <x-form.input name="designation" label="Designation / title" :value="$user->designation" placeholder="e.g. Senior Revenue Officer" />
                 <div>
-                    <label for="directorate_id" class="form-label">Directorate</label>
+                    <label for="directorate_id" class="form-label">Department</label>
                     <select id="directorate_id" name="directorate_id" class="form-input" x-model="dir" @change="dept = ''">
                         <option value="">None (e.g. Office of the EC)</option>
                         @foreach($directorates as $d)<option value="{{ $d->id }}">{{ $d->name }} ({{ $d->abbreviation }})</option>@endforeach
@@ -58,7 +58,7 @@
                     @error('directorate_id')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
                 <div>
-                    <label for="department_id" class="form-label">Department / unit</label>
+                    <label for="department_id" class="form-label">Unit / Area Revenue Office</label>
                     <select id="department_id" name="department_id" class="form-input" x-model="dept" :disabled="!dir">
                         <option value="">None</option>
                         <template x-for="d in (map[dir] || [])" :key="d.id">
@@ -95,7 +95,7 @@
                             <option value="{{ $p->id }}" @selected((string) old('pa_to_id', $user->pa_to_id) === (string) $p->id)>{{ $p->name }} — {{ $p->designation ?: $p->rank->label() }}</option>
                         @endforeach
                     </select>
-                    <p class="form-help">A P.A. to the Executive Chairman or an Executive Director logs and dispatches that office's letters and keeps its files. An ED's office covers the directorates the ED supervises.</p>
+                    <p class="form-help">A P.A. to the Executive Chairman or an Executive Director logs and dispatches that office's letters and keeps its files. An ED's office covers the departments of their Directorate.</p>
                     @error('pa_to_id')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
                 <x-form.checkbox name="audit_confidential" label="May audit confidential documents" :checked="$canAuditConfidential"

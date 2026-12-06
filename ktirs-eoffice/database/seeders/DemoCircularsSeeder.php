@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 /**
  * Sample circulars for the DEMO users: an all-staff circular from the EC that
  * asks for acknowledgment (some have read and acknowledged it), one from
- * Director A to the directorate, and a draft by HR. All content is fictitious.
+ * the Director of Field Operations to the department, and a draft by HR. All content is fictitious.
  */
 class DemoCircularsSeeder extends Seeder
 {
@@ -61,13 +61,13 @@ class DemoCircularsSeeder extends Seeder
             $at(2, fn () => $circulars->markRead($dress, $u($id)));
         }
 
-        // 2. From Director A to the directorate, in its taxpayer education file
+        // 2. From the Director of Field Operations to the department, in its taxpayer education file
         $education = OfficeFile::where('title', 'Taxpayer education and sensitisation')->first();
         $workshop = $this->draft($dirA, $dirA, [
             'title' => 'Taxpayer sensitisation week: duty roster',
-            'body' => '<div>The Directorate will hold its taxpayer sensitisation week in the markets of Katsina metropolis. Officers are to report to their team leads at 8 a.m. on their assigned days.</div>'
+            'body' => '<div>Field Operations will hold its taxpayer sensitisation week in the markets of Katsina metropolis. Officers are to report to their team leads at 8 a.m. on their assigned days.</div>'
                 .'<div><br></div><div>The duty roster will be circulated by the heads of department.</div>',
-            'audience' => 'directorates', 'directorate_ids' => [Directorate::where('abbreviation', 'DIRA')->value('id')], 'requires_ack' => false,
+            'audience' => 'directorates', 'directorate_ids' => [Directorate::where('abbreviation', 'FOD')->value('id')], 'requires_ack' => false,
         ], $education?->id);
         $workshop = $at(2, fn () => $circulars->publish($workshop, $dirA, 'pin'));
         $at(1, fn () => $circulars->markRead($workshop, $u('DEMO-0011')));

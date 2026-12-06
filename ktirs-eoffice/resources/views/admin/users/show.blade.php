@@ -21,7 +21,7 @@
                 <div><dt class="text-gray-500">Phone</dt><dd class="font-medium">{{ $user->phone ?: '—' }}</dd></div>
                 <div><dt class="text-gray-500">Rank</dt><dd class="font-medium">{{ $user->rank->label() }}</dd></div>
                 <div><dt class="text-gray-500">Designation</dt><dd class="font-medium">{{ $user->designation ?: '—' }}</dd></div>
-                <div><dt class="text-gray-500">Directorate / Department</dt><dd class="font-medium">{{ $user->directorate?->name ?? '—' }}{{ $user->department ? ' / '.$user->department->name : '' }}</dd></div>
+                <div><dt class="text-gray-500">Department / Unit</dt><dd class="font-medium">{{ $user->directorate?->name ?? '—' }}{{ $user->department ? ' / '.$user->department->name : '' }}</dd></div>
                 @if($user->paTo)<div><dt class="text-gray-500">P.A. to</dt><dd class="font-medium">{{ $user->paTo->name }}</dd></div>@endif
                 <div><dt class="text-gray-500">Roles</dt><dd class="font-medium">{{ $user->roles->map(fn ($r) => \App\Support\Roles::label($r->name))->join(', ') ?: '—' }}</dd></div>
                 <div><dt class="text-gray-500">Confidential audit permission</dt><dd class="font-medium">{{ $user->hasDirectPermission(\App\Support\Roles::AUDIT_CONFIDENTIAL) ? 'Yes' : 'No' }}</dd></div>

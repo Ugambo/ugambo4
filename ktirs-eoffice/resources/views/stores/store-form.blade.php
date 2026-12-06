@@ -11,7 +11,7 @@
             <x-form.input name="location" label="Location" :value="$store->location" class="sm:col-span-3" placeholder="e.g. Headquarters, ground floor, room G12" />
             <x-form.select name="keeper_id" label="Storekeeper" :options="$keepers" :value="$store->keeper_id" placeholder="Any storekeeper" class="sm:col-span-2"
                            help="Only people with the Storekeeper role are listed. ICT gives the role in Admin → Users." />
-            <x-form.select name="directorate_id" label="Directorate" :options="$directorates" :value="$store->directorate_id" placeholder="None (the EC approves)"
+            <x-form.select name="directorate_id" label="Department" :options="$directorates" :value="$store->directorate_id" placeholder="None (the EC approves)"
                            help="Its Director approves adjustments and count differences." />
         </div>
         <div>

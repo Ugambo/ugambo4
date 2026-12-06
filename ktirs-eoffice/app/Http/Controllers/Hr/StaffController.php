@@ -282,7 +282,7 @@ class StaffController extends Controller
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             $head = ['File number', 'Surname', 'First name', 'Other names', 'Gender', 'Rank', 'Designation', 'Cadre', 'Grade level', 'Step',
-                'Directorate', 'Department', 'Employment', 'First appointment', 'Present appointment', 'Status', 'Phone', 'Email', 'Login account'];
+                'Department', 'Unit', 'Employment', 'First appointment', 'Present appointment', 'Status', 'Phone', 'Email', 'Login account'];
             if ($full) {
                 array_push($head, 'Date of birth', 'Age', 'State of origin', 'LGA', 'Retirement date');
             }
@@ -372,7 +372,7 @@ class StaffController extends Controller
     private function assertDepartmentInDirectorate(?int $directorateId, ?int $departmentId): void
     {
         if ($departmentId && (int) Department::find($departmentId)?->directorate_id !== (int) $directorateId) {
-            throw ValidationException::withMessages(['department_id' => 'The department must belong to the selected directorate.']);
+            throw ValidationException::withMessages(['department_id' => 'The unit must belong to the selected department.']);
         }
     }
 

@@ -121,7 +121,7 @@ class DemoHrSeeder extends Seeder
 
         // A posting waiting to take effect
         $mover = StaffRecord::where('file_number', 'DEMO-0012')->first();
-        $target = $dirs->firstWhere('abbreviation', 'DIRC');
+        $target = $dirs->firstWhere('abbreviation', 'AGSD');
         if ($mover && $target) {
             $posting = new Posting(['to_directorate_id' => $target->id, 'to_department_id' => $target->departments->first()?->id,
                 'effective_date' => now()->addWeeks(2)->toDateString(), 'reference' => 'KTIRS/HR/PST/'.now()->year.'/003', 'reason' => 'Routine redeployment']);

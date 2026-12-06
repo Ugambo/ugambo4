@@ -59,7 +59,7 @@ final class ReportScope
             ->when($this->ecOffice, fn ($q) => $q->orWhereNull($column)));
     }
 
-    /** "All directorates" / "DIRA, DIRB" / "Office of the EC". */
+    /** "Whole organisation" / "FOD, PITD" / "Office of the EC". */
     public function label(): string
     {
         if ($this->all) {

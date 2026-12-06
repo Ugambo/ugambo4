@@ -67,7 +67,7 @@
                         <option value="{{ auth()->id() }}">Myself ({{ auth()->user()->name }})</option>
                         @foreach($principals as $p)<option value="{{ $p->id }}" @selected(old('author_id') == $p->id)>On behalf of {{ $p->name }} ({{ $p->designation ?: $p->rank->label() }})</option>@endforeach
                     </select>
-                    <p class="form-help">Recorded as "by {{ auth()->user()->name }} on behalf of …". It belongs to their directorate.</p>
+                    <p class="form-help">Recorded as "by {{ auth()->user()->name }} on behalf of …". It belongs to their department.</p>
                 </div>
             @elseif($editing && $document->composed_by)
                 <p class="mt-3 text-sm text-gold-800">Written on behalf of {{ $document->creator->name }}.</p>
@@ -104,7 +104,7 @@
                     <label class="form-label">Copy (cc)</label>
                     <x-picker name="cc_ids" :options="$allUserOptions" :selected="old('cc_ids', $editing ? $document->ccUsers->pluck('id')->all() : [])" multiple placeholder="People who should see it and may comment…" />
                 </div>
-                <p class="text-xs text-gray-500">The first person it goes to must be someone you may send to: anyone in your directorate, any Director, HR, or a more senior rank. The EC and EDs may send to anyone.</p>
+                <p class="text-xs text-gray-500">The first person it goes to must be someone you may send to: anyone in your department, any Director, HR, or a more senior rank. The EC and EDs may send to anyone.</p>
             </div>
         </div>
 
@@ -113,7 +113,7 @@
             <div class="card-header"><h2 class="font-semibold">Content</h2></div>
             <div class="card-body space-y-4">
                 <div x-show="type === 'leave'" x-cloak class="rounded-md border border-teal-200 bg-teal-50/60 p-3 text-sm text-teal-900">
-                    Address it to your Director (through your Head of Department if you have one). Once they approve, they forward it to HR, who check your balance, grant it and file it. The signed copy is your leave letter.
+                    Address it to your Director (through your Head of Unit or Area Revenue Controller if you have one). Once they approve, they forward it to HR, who check your balance, grant it and file it. The signed copy is your leave letter.
                 </div>
                 <div x-show="type === 'outgoing'" x-cloak class="rounded-md border border-cyan-200 bg-cyan-50/60 p-3 text-sm text-cyan-900">
                     A letter to an outside body. Address it (above) to the officer who will sign it, through anyone who should see it first.
@@ -269,7 +269,7 @@
                     @error('body')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
 
-                <x-form.input name="related_reference" label="Refers to an earlier document (optional)" :value="old('related_reference', $document->related?->reference)" placeholder="Reference, e.g. KTIRS/DIRA/MEMO/2026/0004" />
+                <x-form.input name="related_reference" label="Refers to an earlier document (optional)" :value="old('related_reference', $document->related?->reference)" placeholder="Reference, e.g. KTIRS/PITD/MEMO/2026/0004" />
             </div>
         </div>
 

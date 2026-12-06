@@ -31,7 +31,7 @@ enum Rank: string
             self::ExecutiveChairman => 'Executive Chairman',
             self::ExecutiveDirector => 'Executive Director',
             self::Director => 'Director',
-            self::HeadOfDepartment => 'Head of Department/Unit',
+            self::HeadOfDepartment => 'Head of Unit / Area Revenue Controller',
             self::Staff => 'Staff/Officer',
         };
     }
@@ -42,7 +42,7 @@ enum Rank: string
             self::ExecutiveChairman => 'EC',
             self::ExecutiveDirector => 'ED',
             self::Director => 'Director',
-            self::HeadOfDepartment => 'HOD',
+            self::HeadOfDepartment => 'Head of Unit',
             self::Staff => 'Staff',
         };
     }

@@ -36,9 +36,9 @@ class Setting extends Model
 
             'sla_working_days' => ['SLA (working days before an item is overdue)', 'int', ['required', 'integer', 'min:1', 'max:60'], 'Workflow'],
             'reference_format' => ['Reference number format', 'text', ['required', 'string', 'max:80', 'regex:/\{SEQ\}/'], 'Workflow',
-                'Placeholders: {DIR} directorate abbreviation, {TYPE} MEMO/IN/OUT/HR, {YEAR}, {SEQ} running number. {SEQ} is required.'],
+                'Placeholders: {DIR} department code, {TYPE} MEMO/IN/OUT/HR, {YEAR}, {SEQ} running number. {SEQ} is required.'],
             'file_number_format' => ['File number format', 'text', ['required', 'string', 'max:80', 'regex:/\{SEQ\}/'], 'Workflow',
-                'For new files. Placeholders: {DIR} directorate (EC for the Chairman\'s office), {CAT} PF/POL/SF/TF/ADM/LEG/PRJ/GEN, {SEQ} running number. Existing paper files keep their own numbers.'],
+                'For new files. Placeholders: {DIR} department code (EC for the Chairman\'s office), {CAT} PF/POL/SF/TF/ADM/LEG/PRJ/GEN, {SEQ} running number. Existing paper files keep their own numbers.'],
             'require_file' => ['Every document goes into a file', 'select', ['required', 'in:0,1'], 'Workflow',
                 'Required: a memo, letter, report, voucher or requisition cannot be sent without choosing its file, and nothing is closed until it is filed. Switch to optional only while files are being set up.',
                 ['1' => 'Required', '0' => 'Optional']],

@@ -83,7 +83,7 @@ final class Attachments
         return $owner->attachments()->create([
             'disk' => 'local',
             'path' => $path,
-            'original_name' => Str::limit(str_replace(['/', '\\'], '-', $name), 200, ''), // e.g. a reference KTIRS/DIRA/OUT/…
+            'original_name' => Str::limit(str_replace(['/', '\\'], '-', $name), 200, ''), // e.g. a reference KTIRS/PITD/OUT/…
             'mime' => $mime,
             'size' => strlen($bytes),
             'sha256' => hash('sha256', $bytes),

@@ -109,7 +109,7 @@ class Circular extends Model
         return $this->expires_on !== null && $this->expires_on->lt(today());
     }
 
-    /** "All staff", "DIRA, DIRB" or "12 people". */
+    /** "All staff", "FOD, PITD" or "12 people". */
     public function audienceLabel(): string
     {
         return match ($this->audience) {

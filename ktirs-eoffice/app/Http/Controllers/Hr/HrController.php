@@ -63,7 +63,7 @@ class HrController extends Controller
             return response()->streamDownload(function () use ($rows) {
                 $out = fopen('php://output', 'w');
                 fwrite($out, "\xEF\xBB\xBF");
-                fputcsv($out, array_merge(['Directorate', 'Total', 'Male', 'Female'], array_map(fn ($r) => $r->shortLabel(), Rank::cases()), ['GL 1–6', 'GL 7–12', 'GL 13–17', 'No account']));
+                fputcsv($out, array_merge(['Department', 'Total', 'Male', 'Female'], array_map(fn ($r) => $r->shortLabel(), Rank::cases()), ['GL 1–6', 'GL 7–12', 'GL 13–17', 'No account']));
                 foreach ($rows as $r) {
                     fputcsv($out, array_map([CsvReader::class, 'safe'], array_merge([$r['name'], $r['total'], $r['male'], $r['female']], array_values($r['ranks']), [$r['junior'], $r['middle'], $r['senior'], $r['no_account']])));
                 }
@@ -84,7 +84,7 @@ class HrController extends Controller
             return response()->streamDownload(function () use ($rows) {
                 $out = fopen('php://output', 'w');
                 fwrite($out, "\xEF\xBB\xBF");
-                fputcsv($out, ['File number', 'Name', 'Directorate', 'Designation', 'Grade', 'Retirement date', 'Basis']);
+                fputcsv($out, ['File number', 'Name', 'Department', 'Designation', 'Grade', 'Retirement date', 'Basis']);
                 foreach ($rows as $r) {
                     fputcsv($out, array_map([CsvReader::class, 'safe'], [$r->file_number, $r->formalName(), $r->directorate?->abbreviation, $r->designation, $r->gradeLabel(), $r->retirementDate()?->toDateString(), $this->basis($r)]));
                 }
@@ -121,7 +121,7 @@ class HrController extends Controller
 
         return $records->groupBy(fn ($r) => $r->directorate_id ?? 0)
             ->map(fn (Collection $group, $id) => [
-                'name' => $id ? ($names[$id] ?? 'Unknown') : 'No directorate (Office of the EC etc.)',
+                'name' => $id ? ($names[$id] ?? 'Unknown') : 'No department (Office of the EC etc.)',
                 'total' => $group->count(),
                 'male' => $group->where('gender', 'male')->count(),
                 'female' => $group->where('gender', 'female')->count(),

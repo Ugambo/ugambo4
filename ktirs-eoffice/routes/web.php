@@ -5,7 +5,9 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\DelegationController;
 use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\DirectorateController;
+use App\Http\Controllers\Admin\ExecutiveDirectorateController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\StructureImportController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BrandingController;
@@ -24,6 +26,7 @@ use App\Http\Controllers\Hr\StaffController;
 use App\Http\Controllers\Hr\StaffDetailsController;
 use App\Http\Controllers\Hr\StaffImportController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OrganisationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Registry\DispatchController;
 use App\Http\Controllers\Registry\IncomingController;
@@ -55,6 +58,7 @@ Route::post('/verify/{code}', [VerifyController::class, 'check'])->where('code',
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/organisation', OrganisationController::class)->name('organisation');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -232,7 +236,11 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::middleware('permission:'.Roles::MANAGE_ORG)->group(function () {
+            Route::resource('executive-directorates', ExecutiveDirectorateController::class)->except(['show']);
             Route::resource('directorates', DirectorateController::class)->except(['show']);
+            Route::get('structure/import', [StructureImportController::class, 'create'])->name('structure.import');
+            Route::post('structure/import', [StructureImportController::class, 'store'])->name('structure.import.store');
+            Route::get('structure/export', [StructureImportController::class, 'export'])->name('structure.export');
             Route::resource('departments', DepartmentController::class)->except(['show']);
         });
 

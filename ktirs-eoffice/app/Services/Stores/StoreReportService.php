@@ -26,7 +26,7 @@ class StoreReportService
     public const REPORTS = [
         'position' => ['Stock position and value', 'What each store holds now, at weighted average cost, with items at or below their reorder level marked.'],
         'reorder' => ['Items to reorder', 'Items at or below their reorder level, with recent usage to guide how much to order.'],
-        'consumption' => ['Issues by directorate', 'What the store issued in the period, to which directorate, and its value.'],
+        'consumption' => ['Issues by department', 'What the store issued in the period, to which department, and its value.'],
         'receipts' => ['Receipts from suppliers', 'Goods received in the period, by supplier and voucher.'],
         'reconciliation' => ['Stock reconciliation', 'For each item: opening balance, received, issued, adjusted, transferred and closing balance in the period.'],
         'requisitions' => ['Requisitions and service', 'Approved requisitions still open, and how quickly and fully the store met them.'],
@@ -117,7 +117,7 @@ class StoreReportService
             ->when($f['category'] ?? null, fn ($q, $c) => $q->where('i.category', $c))
             ->get(['v.id as voucher', 'v.directorate_id', 'd.name as directorate', 'i.id as item_id', 'i.code', 'i.name', 'i.unit', 'l.quantity', 'l.unit_cost']);
 
-        $byDir = $lines->groupBy(fn ($l) => $l->directorate ?? 'Office of the EC / no directorate')->map(fn ($g, $name) => [
+        $byDir = $lines->groupBy(fn ($l) => $l->directorate ?? 'Office of the EC / no department')->map(fn ($g, $name) => [
             $name, $g->pluck('voucher')->unique()->count(), $g->count(), self::money($g->sum(fn ($l) => $l->quantity * $l->unit_cost)),
         ])->sortBy(0)->values()->all();
 
@@ -132,8 +132,8 @@ class StoreReportService
 
         return ['tables' => [
             [
-                'title' => 'By directorate', 'rows' => $byDir,
-                'columns' => [['Directorate', 'left'], ['Issue vouchers', 'right'], ['Lines', 'right'], ['Value', 'right']],
+                'title' => 'By department', 'rows' => $byDir,
+                'columns' => [['Department', 'left'], ['Issue vouchers', 'right'], ['Lines', 'right'], ['Value', 'right']],
                 'foot' => $byDir ? ['Total', $lines->pluck('voucher')->unique()->count(), $lines->count(), $total] : null,
             ],
             [

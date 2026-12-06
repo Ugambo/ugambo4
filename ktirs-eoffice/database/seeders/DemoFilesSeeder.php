@@ -59,31 +59,31 @@ class DemoFilesSeeder extends Seeder
         $paper = fn (OfficeFile $f, string $title, ?string $ref, string $date, string $tags, User $by) => $files->addPaper($f->fresh(),
             ['title' => $title, 'reference' => $ref, 'item_date' => $date, 'tags' => $tags], [$this->scan($title, $ref, $date)], false, $by);
 
-        // 1. Audit subject file, Directorate A
+        // 1. Audit subject file, Field Operations
         $audit = $at(30, fn () => $open(['title' => 'Tax audit of hotels in Katsina metropolis', 'category' => 'subject', 'classification' => 'open',
-            'directorate_id' => $dir('DIRA'), 'location' => 'Office of the ED (Operations), cabinet 2', 'tags' => ['tax audit', 'hotels', 'Katsina metropolis'], 'custodian_id' => $paOps->id]));
-        $at(29, fn () => $paper($audit, 'List of registered hotels and guest houses (sample)', 'DIRA/HTL/2024/01', now()->subYears(2)->toDateString(), 'hotels, register', $registry));
-        $at(5, fn () => $file($doc('KTIRS/DIRA/MEMO/2026/0001'), $audit, $registry));
+            'directorate_id' => $dir('FOD'), 'location' => 'Office of the ED, Revenue Operations, cabinet 2', 'tags' => ['tax audit', 'hotels', 'Katsina metropolis'], 'custodian_id' => $paOps->id]));
+        $at(29, fn () => $paper($audit, 'List of registered hotels and guest houses (sample)', 'FOD/HTL/2024/01', now()->subYears(2)->toDateString(), 'hotels, register', $registry));
+        $at(5, fn () => $file($doc('KTIRS/FOD/MEMO/2026/0001'), $audit, $registry));
 
         // 2. Policy file
         $education = $at(25, fn () => $open(['title' => 'Taxpayer education and sensitisation', 'category' => 'policy', 'classification' => 'open',
-            'directorate_id' => $dir('DIRA'), 'tags' => ['taxpayer education', 'workshops'], 'custodian_id' => $paOps->id]));
-        $at(5, fn () => $file($doc('KTIRS/DIRA/OUT/2026/0002'), $education, $registry));
+            'directorate_id' => $dir('FOD'), 'tags' => ['taxpayer education', 'workshops'], 'custodian_id' => $paOps->id]));
+        $at(5, fn () => $file($doc('KTIRS/FOD/OUT/2026/0002'), $education, $registry));
 
         // 3. Taxpayer file, restricted, out with an officer and overdue
         $sunrise = $at(40, fn () => $open(['title' => 'Sunrise Bottling Company Ltd (sample) — tax matters', 'category' => 'taxpayer', 'classification' => 'restricted',
-            'directorate_id' => $dir('DIRB'), 'location' => 'Office of the ED (Operations), cabinet 4', 'tags' => ['Sunrise Bottling', 'PAYE', 'objection'], 'custodian_id' => $paOps->id]));
+            'directorate_id' => $dir('PITD'), 'location' => 'Office of the ED, Revenue Operations, cabinet 4', 'tags' => ['Sunrise Bottling', 'PAYE', 'objection'], 'custodian_id' => $paOps->id]));
         $at(39, fn () => $paper($sunrise, 'Registration particulars and certificate of incorporation (sample)', 'RC 000000 (sample)', now()->subYears(6)->toDateString(), 'registration', $registry));
         $at(38, fn () => $paper($sunrise, 'Additional assessment notice for 2025 (sample)', 'KTIRS/ASS/2025/118', now()->subMonths(4)->toDateString(), 'assessment, 2025', $registry));
         $at(1, fn () => $file($doc('KTIRS/REG/IN/2026/0002'), $sunrise, $registry));
-        $at(1, fn () => $file($doc('KTIRS/DIRA/OUT/2026/0001'), $sunrise, $registry));
+        $at(1, fn () => $file($doc('KTIRS/FOD/OUT/2026/0001'), $sunrise, $registry));
         $at(10, fn () => $files->issue($sunrise->fresh(), $staffB2, now()->addDays(7), 'For the objection review meeting.', $registry));
 
         // 4. Office of the EC, restricted, with a request waiting
         $returns = $at(20, fn () => $open(['title' => 'Monthly IGR performance returns', 'category' => 'subject', 'classification' => 'restricted',
             'directorate_id' => null, 'tags' => ['IGR', 'returns', 'Ministry of Finance'], 'custodian_id' => $paEc->id]));
         $at(3, fn () => $file($doc('KTIRS/REG/IN/2026/0001'), $returns, $registry));
-        $at(0, fn () => $files->request($returns->fresh(), $staffA2, 'To compile the third-quarter figures for Director A.', now()->addDays(5)));
+        $at(0, fn () => $files->request($returns->fresh(), $staffA2, 'To compile the third-quarter figures for the Director of Field Operations.', now()->addDays(5)));
 
         // 5. A staff personal file, kept by HR
         $staff = StaffRecord::where('file_number', 'DEMO-0011')->first();

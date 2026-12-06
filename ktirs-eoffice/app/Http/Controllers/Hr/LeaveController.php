@@ -57,7 +57,7 @@ class LeaveController extends Controller
             return response()->streamDownload(function () use ($query) {
                 $out = fopen('php://output', 'w');
                 fwrite($out, "\xEF\xBB\xBF");
-                fputcsv($out, ['File number', 'Name', 'Directorate', 'Leave', 'From', 'To', 'Resume', 'Days', 'Status', 'Application', 'Relief officer', 'Granted by']);
+                fputcsv($out, ['File number', 'Name', 'Department', 'Leave', 'From', 'To', 'Resume', 'Days', 'Status', 'Application', 'Relief officer', 'Granted by']);
                 $query->chunk(500, function ($rows) use ($out) {
                     foreach ($rows as $r) {
                         fputcsv($out, array_map([CsvReader::class, 'safe'], [

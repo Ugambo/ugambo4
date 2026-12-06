@@ -38,7 +38,7 @@
             </select>
         </div>
         <div>
-            <label for="directorate" class="form-label">Directorate</label>
+            <label for="directorate" class="form-label">Department</label>
             <select id="directorate" name="directorate" class="form-input">
                 <option value="">All</option>
                 <option value="none" @selected(($filters['directorate'] ?? '') === 'none')>Office of the EC</option>

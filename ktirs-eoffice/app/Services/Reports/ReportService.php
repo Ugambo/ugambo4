@@ -32,8 +32,8 @@ use Illuminate\Support\Facades\DB;
 class ReportService
 {
     public const REPORTS = [
-        'status' => ['Documents by directorate and status', 'How many documents each directorate sent in the period, and where they stand now.'],
-        'turnaround' => ['Turnaround time', 'How long documents take from sending to completion, per directorate, and how long each officer takes to act on what reaches them.'],
+        'status' => ['Documents by department and status', 'How many documents each department sent in the period, and where they stand now.'],
+        'turnaround' => ['Turnaround time', 'How long documents take from sending to completion, per department, and how long each officer takes to act on what reaches them.'],
         'overdue' => ['Overdue items', 'Everything open that has been with the same person longer than the service standard.'],
         'volumes' => ['Correspondence volumes', 'Documents, letters and circulars per month, how letters arrived, who wrote most, and dispatch outcomes.'],
     ];
@@ -58,7 +58,7 @@ class ReportService
     {
         $base = $this->documents($scope, $f)->whereBetween(DB::raw('COALESCE(sent_at, created_at)'), [$f['from'], $f['to']]);
         $statuses = [DocumentStatus::InProgress, DocumentStatus::Approved, DocumentStatus::Closed, DocumentStatus::Rejected];
-        $columns = array_merge([['Directorate', 'left']], array_map(fn ($s) => [$s->label(), 'right'], $statuses), [['Total', 'right'], ['Overdue now', 'right']]);
+        $columns = array_merge([['Department', 'left']], array_map(fn ($s) => [$s->label(), 'right'], $statuses), [['Total', 'right'], ['Overdue now', 'right']]);
 
         $grid = function (string $key, callable $label) use ($base, $statuses, $sla, $columns) {
             $counts = (clone $base)->selectRaw("{$key} as k, status, count(*) as n")->groupBy($key, 'status')->get();
@@ -89,7 +89,7 @@ class ReportService
         $byType['columns'][0] = ['Kind of document', 'left'];
 
         return ['tables' => [
-            ['title' => 'By directorate'] + $byDir,
+            ['title' => 'By department'] + $byDir,
             ['title' => 'By kind of document'] + $byType,
         ]];
     }
@@ -157,8 +157,8 @@ class ReportService
 
         return ['tables' => [
             [
-                'title' => 'From sending to completion, by directorate',
-                'columns' => [['Directorate', 'left'], ['Completed', 'right'], ['Average', 'right'], ['Median', 'right'], ['Longest', 'right'], ['Still open', 'right'], ['Average age of open', 'right']],
+                'title' => 'From sending to completion, by department',
+                'columns' => [['Department', 'left'], ['Completed', 'right'], ['Average', 'right'], ['Median', 'right'], ['Longest', 'right'], ['Still open', 'right'], ['Average age of open', 'right']],
                 'rows' => $rowsA,
                 'foot' => $rowsA ? ['All', $all->count(), $this->avg($all), $this->median($all), $all->isEmpty() ? '—' : $this->days($all->last()), $allAges->count(), $this->avg($allAges)] : null,
                 'note' => 'Working days (weekends and public holidays not counted). Completed = closed, rejected or dispatched in the period.',
@@ -202,7 +202,7 @@ class ReportService
             ],
             [
                 'title' => 'The items, oldest first',
-                'columns' => [['Reference', 'left'], ['Subject', 'left'], ['Kind', 'left'], ['Directorate', 'left'], ['With', 'left'], ['Since', 'left'], ['Working days', 'right']],
+                'columns' => [['Reference', 'left'], ['Subject', 'left'], ['Kind', 'left'], ['Department', 'left'], ['With', 'left'], ['Since', 'left'], ['Working days', 'right']],
                 'rows' => $rows, 'foot' => null,
                 'note' => "Service standard: {$sla} working days with one person. The period does not apply: this is the position today.",
             ],

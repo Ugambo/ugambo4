@@ -60,7 +60,7 @@
         </section>
 
         <section class="card xl:col-span-2">
-            <div class="card-header"><h3 class="font-semibold">Staff strength by directorate</h3><a href="{{ route('hr.reports.strength') }}" class="text-sm text-brand-700 hover:underline">Full report</a></div>
+            <div class="card-header"><h3 class="font-semibold">Staff strength by department</h3><a href="{{ route('hr.reports.strength') }}" class="text-sm text-brand-700 hover:underline">Full report</a></div>
             <div class="card-body space-y-2">
                 @php $max = max(1, $byDirectorate->max('total') ?? 1); @endphp
                 @forelse($byDirectorate as $row)

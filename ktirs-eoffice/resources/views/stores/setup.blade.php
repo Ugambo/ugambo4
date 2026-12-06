@@ -3,7 +3,7 @@
     @include('stores.partials.nav')
 
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-gray-600">Each store has a keeper, who is told when a requisition to it is approved. The Director of its directorate (or the EC, if none) approves its adjustments and count differences.</p>
+        <p class="text-sm text-gray-600">Each store has a keeper, who is told when a requisition to it is approved. The Director of its department (or the EC, if none) approves its adjustments and count differences.</p>
         <a href="{{ route('stores.create') }}" class="btn-primary"><x-icon name="plus" class="h-4 w-4" /> Add a store</a>
     </div>
 

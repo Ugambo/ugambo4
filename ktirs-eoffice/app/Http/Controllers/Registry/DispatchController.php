@@ -48,7 +48,7 @@ class DispatchController extends Controller
             return response()->streamDownload(function () use ($query) {
                 $out = fopen('php://output', 'w');
                 fwrite($out, "\xEF\xBB\xBF");
-                fputcsv($out, ['Dispatch no.', 'Letter reference', 'Letter date', 'Subject', 'Addressee', 'Address', 'Email', 'Directorate', 'Status', 'Method', 'Dispatched', 'Courier', 'Tracking no.', 'Received by', 'Delivered / returned', 'Proof files']);
+                fputcsv($out, ['Dispatch no.', 'Letter reference', 'Letter date', 'Subject', 'Addressee', 'Address', 'Email', 'Department', 'Status', 'Method', 'Dispatched', 'Courier', 'Tracking no.', 'Received by', 'Delivered / returned', 'Proof files']);
                 $query->chunk(500, function ($rows) use ($out) {
                     foreach ($rows as $d) {
                         fputcsv($out, array_map([CsvReader::class, 'safe'], [

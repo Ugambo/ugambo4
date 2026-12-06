@@ -17,7 +17,7 @@
 
     <div class="card overflow-x-auto">
         <table class="table">
-            <thead><tr><th>Officer</th><th class="hidden md:table-cell">Directorate</th><th>Grade</th><th>Retires</th><th class="hidden sm:table-cell">By</th></tr></thead>
+            <thead><tr><th>Officer</th><th class="hidden md:table-cell">Department</th><th>Grade</th><th>Retires</th><th class="hidden sm:table-cell">By</th></tr></thead>
             <tbody>
             @forelse($rows as $r)
                 @php $date = $r->retirementDate(); @endphp

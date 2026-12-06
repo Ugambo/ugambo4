@@ -17,9 +17,9 @@ use Illuminate\Support\Carbon;
 
 /**
  * Sample stores for the DEMO users: a Main Store kept by the storekeeper
- * (DEMO-0035) under Directorate C, and a Plate Store; a catalogue with opening
+ * (DEMO-0035) under Administration & General Services, and a Plate Store (Road Taxes); a catalogue with opening
  * balances, supplier receipts, a requisition issued in part and confirmed, one
- * waiting to be issued, and a write-off waiting for Director C. All content,
+ * waiting to be issued, and a write-off waiting for the Director of Administration & General Services. All content,
  * suppliers and prices are fictitious.
  */
 class DemoStoresSeeder extends Seeder
@@ -50,8 +50,8 @@ class DemoStoresSeeder extends Seeder
         };
         $dir = fn (string $abbr) => Directorate::where('abbreviation', $abbr)->value('id');
 
-        $main = Store::create(['name' => 'Main Store', 'code' => 'MAIN', 'location' => 'Headquarters, ground floor, room G12', 'directorate_id' => $dir('DIRC'), 'keeper_id' => $keeper->id, 'is_active' => true]);
-        $plates = Store::create(['name' => 'Plate Store', 'code' => 'PLT', 'location' => 'Motor licensing office, secure room', 'directorate_id' => $dir('DIRD'), 'keeper_id' => $keeper->id, 'is_active' => true]);
+        $main = Store::create(['name' => 'Main Store', 'code' => 'MAIN', 'location' => 'Headquarters, ground floor, room G12', 'directorate_id' => $dir('AGSD'), 'keeper_id' => $keeper->id, 'is_active' => true]);
+        $plates = Store::create(['name' => 'Plate Store', 'code' => 'PLT', 'location' => 'Motor licensing office, secure room', 'directorate_id' => $dir('RTD'), 'keeper_id' => $keeper->id, 'is_active' => true]);
 
         // code, name, category, unit, reorder level, opening qty, unit cost (₦)
         $catalogue = [
@@ -95,7 +95,7 @@ class DemoStoresSeeder extends Seeder
             'supplier' => 'Sample Print Works', 'supplier_reference' => 'DN-7781', 'order_reference' => 'LPO/KTIRS/2026/041', 'occurred_at' => now(),
         ], [['stock_item_id' => $items['PRT-001']->id, 'quantity' => 300, 'unit_cost' => 1750]], $keeper));
 
-        // A requisition from Directorate A: approved, issued in part, received by the requester
+        // A requisition from Field Operations: approved, issued in part, received by the requester
         $req = $this->requisition($staffA, $dirA, $main, 'Stationery and toner for the tax audit team', [
             ['STN-001', 'A4 paper, 80gsm', 'ream', 30], ['ICT-010', 'Toner cartridge, 85A', 'piece', 4], ['STN-005', 'Flat files', 'piece', 40],
         ]);
@@ -109,14 +109,14 @@ class DemoStoresSeeder extends Seeder
         ], $keeper, $staffA, null, 'One toner outstanding; more are on order.'));
         $at(4, fn () => $stores->acknowledge($siv, $staffA));
 
-        // A requisition from Directorate B: approved and waiting for the store
-        $req = $this->requisition($staffB2, $dirB, $main, 'Cleaning materials for the Directorate B offices', [
+        // A requisition from Personal Income Tax: approved and waiting for the store
+        $req = $this->requisition($staffB2, $dirB, $main, 'Cleaning materials for the Personal Income Tax offices', [
             ['CLN-001', 'Liquid detergent (5 litres)', 'gallon', 3], ['CLN-002', 'Toilet tissue (pack of 12)', 'pack', 4],
         ]);
         $at(2, fn () => $flow->send($req, $staffB2, $staffB2, $dirB, 'Please approve.'));
         $at(1, fn () => $flow->approve($req->fresh(), $dirB, $dirB, 'Approved.'));
 
-        // A write-off waiting for Director C, who is over the Main Store
+        // A write-off waiting for the Director of Administration & General Services, who is over the Main Store
         $at(1, fn () => $stores->record(StockVoucherKind::Adjustment, $main, ['reason' => 'damaged', 'notes' => 'Two reams soaked by a roof leak in room G12; seen by the Head of Admin (sample).', 'occurred_at' => now()],
             [['stock_item_id' => $items['STN-001']->id, 'quantity' => -2]], $keeper));
 

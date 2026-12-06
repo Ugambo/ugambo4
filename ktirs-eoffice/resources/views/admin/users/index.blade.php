@@ -13,7 +13,7 @@
             <input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-input" placeholder="Name, email, staff ID, designation">
         </div>
         <div>
-            <label for="directorate" class="form-label">Directorate</label>
+            <label for="directorate" class="form-label">Department</label>
             <select id="directorate" name="directorate" class="form-input">
                 <option value="">All</option>
                 @foreach($directorates as $d)<option value="{{ $d->id }}" @selected(($filters['directorate'] ?? '') == $d->id)>{{ $d->abbreviation }} — {{ $d->name }}</option>@endforeach
@@ -51,7 +51,7 @@
 
     <div class="card overflow-x-auto">
         <table class="table">
-            <thead><tr><th>Name</th><th class="hidden md:table-cell">Staff ID</th><th>Rank</th><th class="hidden lg:table-cell">Directorate / Dept</th><th class="hidden lg:table-cell">Roles</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th class="hidden md:table-cell">Staff ID</th><th>Rank</th><th class="hidden lg:table-cell">Department / Unit</th><th class="hidden lg:table-cell">Roles</th><th>Status</th><th></th></tr></thead>
             <tbody>
             @forelse($users as $u)
                 <tr>

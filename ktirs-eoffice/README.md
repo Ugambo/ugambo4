@@ -20,6 +20,7 @@ files and approvals moving online between directorates.
 | 6 | File registry: files with classification and custodian, filing documents, uploading older papers, search, file requests and movement card | **Done** |
 | 7 | Circulars, reports, full audit log with exports | **Done** |
 | 8 | Stores: stores and catalogue, receipts, issues against approved store requisitions, returns, transfers, adjustments and write-offs with approval, stock counts, bin cards, stores reports | **Done** |
+| — | The real KTIRS structure: Directorates under EDs, Departments under Directors, the EC's units, Area Revenue Offices (18 of 21 so far) with their desks; organisation chart; structure import | **Done** |
 | 9 | Department modules: Accounts/Finance, ICT, Transport, Legal, Tax Audit and Compliance, Road Taxes, Revenue Administration, Taxpayer Service (revenue figures imported from Excel/CSV, taxpayers from the TMS; no money is handled here) | Next |
 | 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
 
@@ -43,9 +44,10 @@ Sign in with an **email or staff ID**:
 |---|---|
 | Super Admin (ICT) | `ICT-ADMIN` (must change password at first sign-in) |
 | Executive Chairman | `DEMO-0001` |
-| Executive Directors | `DEMO-0002`, `DEMO-0003` |
-| Directors of Directorates A–D | `DEMO-0010`, `DEMO-0013`, `DEMO-0016`, `DEMO-0019` |
-| Staff (two per directorate) | `DEMO-0011`, `DEMO-0012`, `DEMO-0014` … `DEMO-0021` |
+| Executive Directors: Revenue Operations, Corporate Service, Standard & Compliance, Digital & Statistics | `DEMO-0002`, `DEMO-0003`, `DEMO-0004`, `DEMO-0005` |
+| Directors: Field Operations, Personal Income Tax, Admin & General Services, Finance & Accounts | `DEMO-0010`, `DEMO-0013`, `DEMO-0016`, `DEMO-0019` |
+| Staff (two per department) | `DEMO-0011`, `DEMO-0012`, `DEMO-0014` … `DEMO-0021` |
+| Area Revenue Controller, Funtua · officer on the Funtua collections desk | `DEMO-0040` · `DEMO-0041` |
 | HR officer · Registry officer · Secretary to the EC | `DEMO-0030` · `DEMO-0031` · `DEMO-0032` |
 | Storekeeper (Main Store) | `DEMO-0035` |
 
@@ -335,8 +337,8 @@ opening of a confidential document (noting whether the reader was in its trail),
 change. Filter by category, event, person, IP address, text and date; export to Excel (CSV) or PDF (the latest
 2,000 entries). Every export is itself recorded.
 
-Demo circulars: an all-staff circular from the EC that asks for acknowledgment, one from Director A (DEMO-0010) to
-Directorate A, and a draft by HR.
+Demo circulars: an all-staff circular from the EC that asks for acknowledgment, one from the Director of Field Operations
+(DEMO-0010) to that department, and a draft by HR.
 
 ### Upgrading an existing install to Phase 7
 
@@ -371,9 +373,9 @@ php artisan migrate     # adds circulars and who has read them
   seeing what is in stock.
 - **Roles:** the new *Storekeeper* role manages the stores. Auditors can view them.
 
-Demo data: a Main Store (keeper DEMO-0035, Directorate C) and a Plates Store (Directorate D), 14 items with opening
-balances and receipts, one requisition issued in part and confirmed, one waiting to be issued, and a write-off
-waiting for Director C (DEMO-0016).
+Demo data: a Main Store (keeper DEMO-0035, Administration & General Services) and a Plates Store (Road Taxes), 14
+items with opening balances and receipts, one requisition issued in part and confirmed, one waiting to be issued,
+and a write-off waiting for the Director of Administration & General Services (DEMO-0016).
 
 **Also changed:** the correspondence-volumes report now counts circulars, and the ICT admin login is no longer
 counted as staff when a circular goes to all staff.
@@ -387,6 +389,46 @@ php artisan db:seed --class=RolesAndPermissionsSeeder    # the Storekeeper role 
 
 Then give the Storekeeper role to the store officers (*Admin → Users*), set up the stores (*Stores → Stores* tab),
 and import the catalogue with opening balances (*Stores → Items → Import from Excel (CSV)*).
+
+## The KTIRS structure (added before Phase 9)
+
+The placeholder Directorates A–D are replaced by the real structure:
+
+| Level | Led by | Examples |
+|---|---|---|
+| **Directorate** | Executive Director | Revenue Operations (ROD), Corporate Service (CSD), Standard & Compliance (SCD), Digital & Statistics (DSD) |
+| **Department** | Director | Personal Income Tax (PITD), Non-Tax Revenue (NTRD), Road Taxes (RTD), Field Operations (FOD), Human Capital Management (HCMD), Administration & General Services (AGSD), Finance & Accounts (FAD), Tax Audit & Compliance (TACD), Taxpayer Service (TSD), Legal Services (LSD), ICT & Database Management (ICTD), Planning, Research & Statistics (PRSD), Revenue Accounting (RAD) |
+| **Units of the Executive Chairman's office** | Head, reporting to the EC | Internal Audit (IAU), Public Relations (PRU), Protocol (PTU), Security (SEU) |
+| **Area Revenue Office** | Area Revenue Controller | 18 offices under Field Operations (Daura, Funtua, Malumfashi …), each with an address |
+| **Desk** | Desk head (optional) | Assessment, Collections, Enforcement and Road Taxes in each Area Revenue Office |
+
+- **Memos go up the real chain:** officer → desk head → Area Revenue Controller → Director Field Operations → ED
+  Revenue Operations → Executive Chairman. A vacant post is skipped. Directors of the EC's units report to the EC.
+- **Each department keeps its own register and reference numbers**, e.g. `KTIRS/PITD/MEMO/2026/0001`. A Controller
+  reads the register of their whole office, desks included. An ED reads those of all their departments.
+- **Organisation chart** (sidebar → *Organisation*, for all staff): who leads each Directorate, Department, unit
+  and Area Revenue Office.
+- **Admin** (*Admin → Directorates / Departments / Units & Area Offices*): set each Directorate's ED, which
+  Directorate a department belongs to (or none, for the EC's units), and units, Area Revenue Offices and desks.
+  Changing a Directorate's ED moves all its departments to the new ED.
+- **Import structure** (*Admin → Import structure*): download the current structure as CSV, change it in Excel and
+  upload it again. Rows are matched by code; nothing is deleted; if any row has a problem nothing is imported.
+- Throughout the screens, "Department" now means a Director's department and "Unit" the units below it.
+  (In the code and database the old names stay: the `directorates` table holds Departments, `departments` holds
+  units, Area Revenue Offices and desks, and `executive_directorates` holds Directorates.)
+
+Still to confirm with KTIRS: Area Revenue Offices 1–3 (only 18 of the 21 were listed; add them in Admin or by
+import), and whether the units listed for the EC's office are right.
+
+### Upgrading an existing install
+
+```bash
+php artisan migrate                                  # Directorates, nested units, office addresses
+php artisan db:seed --class=OrganisationSeeder       # adds the KTIRS structure (only what is missing)
+```
+
+Then set each Directorate's ED (*Admin → Directorates*), and move staff from the old placeholder directorates to the
+real departments (*Human Resources → staff record → Post / redeploy*) before marking the placeholders inactive.
 
 ## Scheduler (cron)
 
@@ -412,7 +454,7 @@ app/Http/Requests/Auth/LoginRequest.php  email/staff-ID sign-in and lockout
 app/Http/Controllers/Admin/            users, staff without accounts, directorates, departments, delegations, settings, audit log
 app/Listeners/LogAuthenticationEvents.php
 config/eoffice.php                     defaults (most editable in Admin → Settings)
-database/seeders/                      roles, placeholder directorates, Super Admin, DEMO users and sample documents
+database/seeders/                      roles, the KTIRS structure (OrganisationSeeder), Super Admin, DEMO users and sample documents
 app/Enums/{DocumentType,DocumentStatus,Urgency,MovementAction}.php
 app/Models/{Document,DocumentMovement,DocumentItem,DocumentRecipient,Attachment}.php
 app/Services/{Routing,DocumentWorkflow}.php   who may send to whom; every action on a document
@@ -442,7 +484,11 @@ app/Console/Commands/FileOverdueReminders.php
 app/Services/Circulars/CircularService.php   audience, publishing, reads, acknowledgments, reminders, withdrawal
 app/Http/Controllers/Circulars/        circulars list, compose, tracking, PDF, readers export
 app/Services/Reports/ReportService.php       the four management reports
-app/Support/ReportScope.php            which directorates a person's reports cover
+app/Support/ReportScope.php            which departments a person's reports cover
+app/Models/ExecutiveDirectorate.php    KTIRS Directorates (ED-led); Directorate = Department, Department = unit/office/desk
+app/Services/Organisation/StructureImporter.php   structure CSV import and export
+app/Http/Controllers/OrganisationController.php   the organisation chart
+app/Http/Controllers/Admin/{ExecutiveDirectorate,StructureImport}Controller.php
 app/Http/Controllers/Reports/          report screens and CSV/PDF export
 app/Http/Controllers/Concerns/ExportsReports.php   CSV and PDF export of any report
 app/Models/{Store,StockItem,StockLevel,StockVoucher,StockVoucherLine,StockMovement}.php   stores

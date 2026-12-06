@@ -1,5 +1,5 @@
 {{-- Searchable person picker. Submits name="{{ $name }}" (or name[] when multiple). --}}
-@props(['name', 'options' => [], 'selected' => null, 'multiple' => false, 'placeholder' => 'Type a name, rank or directorate…', 'id' => null])
+@props(['name', 'options' => [], 'selected' => null, 'multiple' => false, 'placeholder' => 'Type a name, rank or department…', 'id' => null])
 @php $id ??= str_replace(['[', ']', '.'], '_', $name).'_'.\Illuminate\Support\Str::random(4); @endphp
 <div x-data="picker(@js($options), @js($selected), {{ $multiple ? 'true' : 'false' }}, @js($name))" class="relative" @click.outside="open = false" @picker-set.window="setFromEvent($event.detail)" {{ $attributes }}>
     <template x-for="id in selected" :key="id">

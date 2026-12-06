@@ -86,7 +86,8 @@ class Routing
 
     /**
      * Suggested next recipient: the next person in the planned "through" chain,
-     * otherwise the next rank up (Staff → HOD → Director → ED → EC).
+     * otherwise the next one up: desk head → Area Revenue Controller or Head of Unit →
+     * Director → ED → EC (Directors of the EC's own units report to the EC).
      */
     public function suggestedNext(User $holder, ?Document $document = null): ?User
     {
@@ -111,26 +112,46 @@ class Routing
         $holder->loadMissing('directorate', 'department');
 
         $candidate = match ($holder->rank) {
-            Rank::Staff => $this->departmentHead($holder) ?? $holder->directorate?->head,
-            Rank::HeadOfDepartment => $holder->directorate?->head,
-            Rank::Director => $holder->directorate?->supervisingEd
-                ?? User::active()->ofRank(Rank::ExecutiveDirector)->orderBy('id')->first(),
+            Rank::Staff, Rank::HeadOfDepartment => $this->unitHead($holder) ?? $this->above($holder, true),
+            Rank::Director => $this->above($holder, false),
             Rank::ExecutiveDirector => User::active()->ofRank(Rank::ExecutiveChairman)->first(),
             Rank::ExecutiveChairman => null,
         };
 
-        // A user outside any directorate (e.g. the Secretary to the EC) goes to the EC
-        if (! $candidate && $holder->rank !== Rank::ExecutiveChairman && ! $holder->directorate_id) {
-            $candidate = User::active()->ofRank(Rank::ExecutiveChairman)->first();
-        }
-
         return $candidate && $candidate->is_active && ! $candidate->is($holder) ? $candidate : null;
     }
 
-    private function departmentHead(User $user): ?User
+    /**
+     * Above a unit: its Director (if asked and in post), then the ED of its
+     * Directorate; units of the EC's office, and people outside any, go to the EC.
+     */
+    private function above(User $holder, bool $includeDirector): ?User
     {
-        $head = $user->department?->head;
+        $dept = $holder->directorate;
+        $director = $dept?->head;
+        if ($includeDirector && $director && $director->is_active && ! $director->is($holder)) {
+            return $director;
+        }
+        if ($dept?->supervisingEd?->is_active) {
+            return $dept->supervisingEd;
+        }
+        if (! $dept || $dept->reportsToEc()) {
+            return User::active()->ofRank(Rank::ExecutiveChairman)->first();
+        }
 
-        return $head && ! $head->is($user) ? $head : null;
+        return User::active()->ofRank(Rank::ExecutiveDirector)->orderBy('id')->first();
+    }
+
+    /** The nearest head above $user in their unit: desk head, then the Area Revenue Controller. */
+    private function unitHead(User $user): ?User
+    {
+        for ($unit = $user->department, $hops = 0; $unit && $hops < 5; $unit = $unit->parent, $hops++) {
+            $head = $unit->head;
+            if ($head && $head->is_active && ! $head->is($user)) {
+                return $head;
+            }
+        }
+
+        return null;
     }
 }

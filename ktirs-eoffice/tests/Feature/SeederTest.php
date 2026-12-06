@@ -9,6 +9,7 @@ use App\Models\Department;
 use App\Models\Directorate;
 use App\Models\Dispatch;
 use App\Models\Document;
+use App\Models\ExecutiveDirectorate;
 use App\Models\FileItem;
 use App\Models\FileRequest;
 use App\Models\LeaveRecord;
@@ -34,21 +35,31 @@ class SeederTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame(4, Directorate::count());
-        $this->assertSame(8, Department::count());
-        foreach (Directorate::all() as $dir) {
-            $this->assertSame(2, $dir->departments()->count());
-            $this->assertSame(Rank::Director, $dir->head->rank);
-            $this->assertSame(Rank::ExecutiveDirector, $dir->supervisingEd->rank);
+        // The KTIRS structure: 4 Directorates, 13 departments + 4 units of the EC's office, 18 Area Revenue Offices with 4 desks each
+        $this->assertSame(4, ExecutiveDirectorate::count());
+        $this->assertSame(17, Directorate::count());
+        $this->assertSame(4, Directorate::whereNull('executive_directorate_id')->whereNull('supervising_ed_id')->count());
+        $this->assertSame(18, Department::where('type', 'area_office')->count());
+        $this->assertSame(72, Department::where('type', 'desk')->count());
+        $this->assertSame(0, Department::where('type', 'desk')->whereNull('parent_id')->count());
+        $this->assertSame('FOD', Department::where('abbreviation', 'ARO-FUN')->sole()->directorate->abbreviation);
+        foreach (ExecutiveDirectorate::with('departments')->get() as $ed) {
+            $this->assertSame(Rank::ExecutiveDirector, $ed->ed->rank);
+            $ed->departments->each(fn ($d) => $this->assertSame($ed->ed_user_id, $d->supervising_ed_id));
         }
+        foreach (['FOD', 'PITD', 'AGSD', 'FAD'] as $code) {
+            $this->assertSame(Rank::Director, Directorate::where('abbreviation', $code)->sole()->head->rank);
+        }
+        $this->assertSame('DEMO-0040', Department::where('abbreviation', 'ARO-FUN')->sole()->head->staff_id);
 
         $this->assertSame(1, User::ofRank(Rank::ExecutiveChairman)->count());
-        $this->assertSame(2, User::ofRank(Rank::ExecutiveDirector)->count());
+        $this->assertSame(4, User::ofRank(Rank::ExecutiveDirector)->count());
         $this->assertSame(4, User::ofRank(Rank::Director)->count());
         $this->assertSame(1, User::role(Roles::HR)->count());
         $this->assertSame(1, User::role(Roles::REGISTRY)->count());
         $this->assertSame(1, User::role(Roles::SECRETARY)->count());
-        $this->assertSame(10, User::where('staff_id', 'like', 'DEMO-%')->where('rank', 'staff')->whereDoesntHave('roles')->count());
+        $this->assertSame(11, User::where('staff_id', 'like', 'DEMO-%')->where('rank', 'staff')->whereDoesntHave('roles')->count());
+        $this->assertSame(1, User::ofRank(Rank::HeadOfDepartment)->count(), 'the Area Revenue Controller, Funtua');
         // A P.A. for the EC and for each ED
         $this->assertSame(3, User::whereNotNull('pa_to_id')->count());
         $this->assertSame(1, User::where('pa_to_id', User::ofRank(Rank::ExecutiveChairman)->value('id'))->count());
@@ -96,7 +107,7 @@ class SeederTest extends TestCase
         $this->assertSame(0, StockLevel::where('quantity', '<', 0)->count());
         $this->assertSame('70.00', StockLevel::whereHas('item', fn ($q) => $q->where('code', 'STN-001'))->value('quantity'), '60 + 40 received − 30 issued');
         $this->assertTrue(User::where('staff_id', 'DEMO-0035')->sole()->canSeeStores());
-        $this->assertTrue(User::where('staff_id', 'DEMO-0016')->sole()->canSeeStores(), 'Director C approves for the Main Store');
+        $this->assertTrue(User::where('staff_id', 'DEMO-0016')->sole()->canSeeStores(), 'The Director of Administration & General Services approves for the Main Store');
 
         // Circulars: two published and filed, one draft
         $this->assertSame(2, Circular::where('status', 'published')->whereNotNull('pdf_path')->count());
@@ -118,6 +129,7 @@ class SeederTest extends TestCase
         $this->assertSame(1, LeaveRecord::count());
         $this->assertSame(3, Dispatch::count());
         $this->assertSame(7, OfficeFile::count());
-        $this->assertSame(4, Directorate::count());
+        $this->assertSame(17, Directorate::count());
+        $this->assertSame(90, Department::count());
     }
 }

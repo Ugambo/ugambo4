@@ -1,7 +1,7 @@
 <x-app-layout title="Reports">
     <x-slot name="header">Reports</x-slot>
 
-    <p class="mb-4 text-sm text-gray-600">Covering: <strong>{{ $scope->label() }}</strong>. Each report can be filtered by period, directorate and kind of document, and exported to Excel (CSV) or PDF.</p>
+    <p class="mb-4 text-sm text-gray-600">Covering: <strong>{{ $scope->label() }}</strong>. Each report can be filtered by period, department and kind of document, and exported to Excel (CSV) or PDF.</p>
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         @foreach($reports as $key => [$title, $intro])

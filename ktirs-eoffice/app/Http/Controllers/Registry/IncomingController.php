@@ -76,7 +76,7 @@ class IncomingController extends Controller
             return response()->streamDownload(function () use ($query, $showSubject) {
                 $out = fopen('php://output', 'w');
                 fwrite($out, "\xEF\xBB\xBF");
-                fputcsv($out, ['Registry no.', 'Received', 'Via', 'From', 'Their reference', 'Letter date', 'Subject', 'Addressed to', 'Directorate', 'With now', 'Status', 'Working days with holder']);
+                fputcsv($out, ['Registry no.', 'Received', 'Via', 'From', 'Their reference', 'Letter date', 'Subject', 'Addressed to', 'Department', 'With now', 'Status', 'Working days with holder']);
                 $query->chunk(500, function ($rows) use ($out, $showSubject) {
                     foreach ($rows as $d) {
                         fputcsv($out, array_map([CsvReader::class, 'safe'], [

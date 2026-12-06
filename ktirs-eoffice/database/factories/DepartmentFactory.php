@@ -11,8 +11,8 @@ class DepartmentFactory extends Factory
     {
         return [
             'directorate_id' => Directorate::factory(),
-            'name' => 'Department '.fake()->unique()->word(),
-            'type' => 'department',
+            'name' => 'Unit '.fake()->unique()->word(),
+            'type' => 'unit',
             'is_active' => true,
         ];
     }

@@ -14,9 +14,9 @@
             <div><label for="to" class="form-label">To</label><input id="to" name="to" type="date" value="{{ $filters['to'] }}" class="form-input"></div>
         @endif
         <div>
-            <label for="directorate" class="form-label">Directorate</label>
+            <label for="directorate" class="form-label">Department</label>
             <select id="directorate" name="directorate" class="form-input">
-                <option value="">{{ $coversAll ? 'All directorates' : 'All I cover' }}</option>
+                <option value="">{{ $coversAll ? 'All departments' : 'All I cover' }}</option>
                 @foreach($directorates as $v => $l)<option value="{{ $v }}" @selected(($filters['directorate'] ?? '') === (string) $v)>{{ $l }}</option>@endforeach
             </select>
         </div>

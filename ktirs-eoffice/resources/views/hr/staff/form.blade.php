@@ -87,7 +87,7 @@
                 @else
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label for="directorate_id" class="form-label">Directorate</label>
+                            <label for="directorate_id" class="form-label">Department</label>
                             <select id="directorate_id" name="directorate_id" class="form-input" x-model="dir" @change="dept = ''">
                                 <option value="">None (e.g. Office of the EC)</option>
                                 @foreach($directorates as $d)<option value="{{ $d->id }}">{{ $d->name }} ({{ $d->abbreviation }})</option>@endforeach
@@ -95,7 +95,7 @@
                             @error('directorate_id')<p class="form-error">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <label for="department_id" class="form-label">Department / unit</label>
+                            <label for="department_id" class="form-label">Unit / Area Revenue Office</label>
                             <select id="department_id" name="department_id" class="form-input" x-model="dept" :disabled="!dir">
                                 <option value="">None</option>
                                 <template x-for="d in (map[dir] || [])" :key="d.id">

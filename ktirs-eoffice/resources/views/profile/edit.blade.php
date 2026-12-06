@@ -10,7 +10,7 @@
                 <div><dt class="text-gray-500">Email</dt><dd class="font-medium">{{ $user->email }}</dd></div>
                 <div><dt class="text-gray-500">Rank</dt><dd class="font-medium">{{ $user->rank->label() }}</dd></div>
                 <div><dt class="text-gray-500">Designation</dt><dd class="font-medium">{{ $user->designation ?: '—' }}</dd></div>
-                <div><dt class="text-gray-500">Directorate / Department</dt><dd class="font-medium">{{ $user->directorate?->name ?? '—' }}{{ $user->department ? ' / '.$user->department->name : '' }}</dd></div>
+                <div><dt class="text-gray-500">Department / Unit</dt><dd class="font-medium">{{ $user->directorate?->name ?? '—' }}{{ $user->department ? ' / '.$user->department->name : '' }}</dd></div>
                 @if($user->roles->isNotEmpty())
                     <div><dt class="text-gray-500">Functional roles</dt><dd class="font-medium">{{ $user->roles->map(fn ($r) => \App\Support\Roles::label($r->name))->join(', ') }}</dd></div>
                 @endif

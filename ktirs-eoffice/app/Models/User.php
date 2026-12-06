@@ -300,7 +300,7 @@ class User extends Authenticatable
 
     // ---------------------------------------------------------------- display
 
-    /** e.g. "Aisha Bello (Director, Directorate A)" */
+    /** e.g. "Aisha Bello (Director, Field Operations)" */
     public function displayLabel(): string
     {
         $parts = array_filter([$this->designation ?: $this->rank->label(), $this->directorate?->abbreviation]);

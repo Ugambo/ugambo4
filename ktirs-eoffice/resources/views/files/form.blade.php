@@ -47,7 +47,7 @@
             <div class="card-header"><h2 class="font-semibold">Owner and keeping</h2></div>
             <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="directorate_id" class="form-label">Directorate</label>
+                    <label for="directorate_id" class="form-label">Department</label>
                     <select id="directorate_id" name="directorate_id" class="form-input" x-model="dir">
                         @if($noDirectorateAllowed || ($file->exists && ! $file->directorate_id))<option value="">Office of the Executive Chairman</option>@endif
                         @foreach($directorates as $d)<option value="{{ $d->id }}">{{ $d->name }} ({{ $d->abbreviation }})</option>@endforeach
@@ -55,9 +55,9 @@
                     @error('directorate_id')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
                 <div>
-                    <label for="department_id" class="form-label">Department (optional)</label>
+                    <label for="department_id" class="form-label">Unit (optional)</label>
                     <select id="department_id" name="department_id" class="form-input">
-                        <option value="">Whole directorate</option>
+                        <option value="">Whole department</option>
                         @foreach($departments as $dep)
                             <option value="{{ $dep->id }}" x-show="dir === '{{ $dep->directorate_id }}'" @selected((string) old('department_id', $file->department_id) === (string) $dep->id)>{{ $dep->name }}</option>
                         @endforeach

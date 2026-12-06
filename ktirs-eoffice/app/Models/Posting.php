@@ -56,7 +56,7 @@ class Posting extends Model
     public static function unitLabel(?Directorate $dir, ?Department $dept): string
     {
         if (! $dir) {
-            return 'No directorate (e.g. Office of the EC)';
+            return 'No department (e.g. Office of the EC)';
         }
 
         return $dir->abbreviation.($dept ? ' · '.$dept->name : '');

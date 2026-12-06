@@ -50,9 +50,10 @@
             <x-sidebar-link route="drafts.index" icon="pencil" label="Drafts" />
             <x-sidebar-link route="copied.index" icon="copy" label="Copied to me" />
             @if(\App\Models\Document::canOpenRegister($user))
-                <x-sidebar-link route="register.index" icon="book" label="Directorate register" />
+                <x-sidebar-link route="register.index" icon="book" label="Department register" />
             @endif
             <x-sidebar-link route="search.index" icon="search" label="Search" />
+            <x-sidebar-link route="organisation" icon="building" label="Organisation" />
         </div>
 
         <div class="space-y-1">
@@ -114,8 +115,10 @@
                                     :count="\App\Models\StaffRecord::inService()->whereNull('user_id')->count()" />
                 @endcan
                 @can('manage organisation')
-                    <x-sidebar-link route="admin.directorates.index" match="admin.directorates.*" icon="building" label="Directorates" />
-                    <x-sidebar-link route="admin.departments.index" match="admin.departments.*" icon="squares" label="Departments & Units" />
+                    <x-sidebar-link route="admin.executive-directorates.index" match="admin.executive-directorates.*" icon="building" label="Directorates" />
+                    <x-sidebar-link route="admin.directorates.index" match="admin.directorates.*" icon="squares" label="Departments" />
+                    <x-sidebar-link route="admin.departments.index" match="admin.departments.*" icon="squares" label="Units & Area Offices" />
+                    <x-sidebar-link route="admin.structure.import" match="admin.structure.*" icon="upload" label="Import structure" />
                 @endcan
                 @can('manage delegations')
                     <x-sidebar-link route="admin.delegations.index" match="admin.delegations.*" icon="arrows" label="Delegations" />

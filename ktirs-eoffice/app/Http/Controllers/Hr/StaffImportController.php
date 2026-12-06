@@ -56,9 +56,9 @@ class StaffImportController extends Controller
             $out = fopen('php://output', 'w');
             fputcsv($out, self::COLUMNS);
             fputcsv($out, ['KT10234', 'Mal.', 'Ibrahim', 'Musa', 'Danjuma', 'male', '1985-03-14', '08030000000', 'musa.ibrahim@irs.kt.gov.ng',
-                'staff', 'Revenue Officer II', 'Revenue', '8', '2', 'permanent', 'DIRA', 'Department A1', '2012-06-01', '2020-01-01', 'Katsina', 'Funtua']);
+                'staff', 'Revenue Officer II', 'Revenue', '8', '2', 'permanent', 'FOD', 'Funtua Area Revenue Office', '2012-06-01', '2020-01-01', 'Katsina', 'Funtua']);
             fputcsv($out, ['KT10235', 'Hajiya', 'Sani', 'Amina', '', 'female', '14/07/1979', '', '',
-                'director', 'Director', 'Administration', '16', '1', 'permanent', 'DIRB', '', '05/03/2004', '', 'Katsina', 'Daura']);
+                'director', 'Director', 'Administration', '16', '1', 'permanent', 'AGSD', '', '05/03/2004', '', 'Katsina', 'Daura']);
             fclose($out);
         }, 'ktirs-staff-records-template.csv', ['Content-Type' => 'text/csv']);
     }
@@ -147,18 +147,18 @@ class StaffImportController extends Controller
             $needle = strtolower($row['directorate']);
             $directorate = $directorates->first(fn ($d) => strtolower($d->abbreviation) === $needle || strtolower($d->name) === $needle);
             if (! $directorate) {
-                $errors[] = 'directorate "'.$row['directorate'].'" not found (use its abbreviation or full name)';
+                $errors[] = 'department "'.$row['directorate'].'" not found (use its code or full name)';
             }
         }
         $department = null;
         if (($row['department'] ?? '') !== '') {
             if (! $directorate) {
-                $errors[] = 'a department needs a directorate';
+                $errors[] = 'a unit needs a department (directorate column)';
             } else {
                 $needle = strtolower($row['department']);
                 $department = $directorate->departments->first(fn (Department $d) => strtolower($d->name) === $needle || strtolower((string) $d->abbreviation) === $needle);
                 if (! $department) {
-                    $errors[] = 'department "'.$row['department'].'" not found in '.$directorate->abbreviation;
+                    $errors[] = 'unit "'.$row['department'].'" not found in '.$directorate->abbreviation;
                 }
             }
         }

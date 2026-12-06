@@ -82,12 +82,12 @@
     @if($orgWide)
         <section class="card mt-6">
             <div class="card-header">
-                <h3 class="font-semibold">Organisation-wide: pending by directorate</h3>
+                <h3 class="font-semibold">Organisation-wide: pending by department</h3>
                 <span class="text-xs text-gray-500">Overdue = with one person over {{ $sla }} working days</span>
             </div>
             <div class="overflow-x-auto">
                 <table class="table">
-                    <thead><tr><th>Directorate</th><th>Director</th><th class="text-right">Pending</th><th class="text-right">Overdue</th></tr></thead>
+                    <thead><tr><th>Department</th><th>Director</th><th class="text-right">Pending</th><th class="text-right">Overdue</th></tr></thead>
                     <tbody>
                     @foreach($orgWide as $row)
                         <tr>
@@ -182,7 +182,7 @@
                 <div><dt class="text-gray-500">Active users</dt><dd class="text-2xl font-bold">{{ $admin['active_users'] }}</dd></div>
                 <div><dt class="text-gray-500">Deactivated</dt><dd class="text-2xl font-bold">{{ $admin['inactive_users'] }}</dd></div>
                 <div><dt class="text-gray-500">Not yet signed in</dt><dd class="text-2xl font-bold">{{ $admin['awaiting_first_sign_in'] }}</dd></div>
-                <div><dt class="text-gray-500">Directorates</dt><dd class="text-2xl font-bold">{{ $admin['directorates'] }}</dd></div>
+                <div><dt class="text-gray-500">Departments</dt><dd class="text-2xl font-bold">{{ $admin['directorates'] }}</dd></div>
                 <div><dt class="text-gray-500">Delegations in force</dt><dd class="text-2xl font-bold">{{ $admin['current_delegations'] }}</dd></div>
             </dl>
         </section>

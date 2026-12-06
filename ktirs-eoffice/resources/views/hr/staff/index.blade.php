@@ -23,7 +23,7 @@
             <input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-input" placeholder="Name, file number, designation">
         </div>
         <div>
-            <label for="directorate" class="form-label">Directorate</label>
+            <label for="directorate" class="form-label">Department</label>
             <select id="directorate" name="directorate" class="form-input" x-model="dir">
                 <option value="">All</option>
                 <option value="none">None (Office of the EC)</option>
@@ -31,7 +31,7 @@
             </select>
         </div>
         <div>
-            <label for="department" class="form-label">Department</label>
+            <label for="department" class="form-label">Unit</label>
             <select id="department" name="department" class="form-input" :disabled="!map[dir]">
                 <option value="">All</option>
                 <template x-for="d in (map[dir] || [])" :key="d.id">

@@ -234,7 +234,7 @@ class StaffRecordTest extends HrTestCase
     {
         $bad = "file_number,surname,first_name,gender,rank,directorate,date_of_birth\nKT1,Ali,Musa,m,staff,DIRA,1980-01-01\nKT2,Sani,Amina,x,boss,NOPE,31/02/1990\n";
         $this->actingAs($this->hr)->post(route('hr.staff.import.store'), ['file' => UploadedFile::fake()->createWithContent('s.csv', $bad)])
-            ->assertOk()->assertSee('gender must be male or female')->assertSee('directorate &quot;NOPE&quot; not found', false);
+            ->assertOk()->assertSee('gender must be male or female')->assertSee('department &quot;NOPE&quot; not found', false);
         $this->assertNull(StaffRecord::where('file_number', 'KT1')->first());
 
         $good = "\xEF\xBB\xBFfile_number,surname,first_name,gender,rank,directorate,department,grade_level,date_of_first_appointment\nKT1,Ali,Musa,m,staff,DIRA,Assessment,7,01/06/2010\nKT2,Sani,Amina,female,director,dirb,,15,2001-03-05\n";

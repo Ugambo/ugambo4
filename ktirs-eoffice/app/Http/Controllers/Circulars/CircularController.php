@@ -227,7 +227,7 @@ class CircularController extends Controller
         return response()->streamDownload(function () use ($circular) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Staff ID', 'Name', 'Designation', 'Directorate', 'Read', 'Acknowledged', 'Last reminded']);
+            fputcsv($out, ['Staff ID', 'Name', 'Designation', 'Department', 'Read', 'Acknowledged', 'Last reminded']);
             CircularRead::where('circular_id', $circular->id)->with('user.directorate')->chunkById(500, function ($rows) use ($out) {
                 foreach ($rows as $r) {
                     fputcsv($out, array_map([CsvReader::class, 'safe'], [
@@ -284,13 +284,13 @@ class CircularController extends Controller
         $dirs = $audience === CircularAudience::Directorates ? array_values(array_unique(array_map('intval', $data['directorate_ids'] ?? []))) : [];
         $people = $audience === CircularAudience::Users ? array_values(array_unique(array_map('intval', $data['user_ids'] ?? []))) : [];
         if ($audience === CircularAudience::Directorates && ! $dirs) {
-            throw ValidationException::withMessages(['directorate_ids' => 'Choose at least one directorate.']);
+            throw ValidationException::withMessages(['directorate_ids' => 'Choose at least one department.']);
         }
         if ($audience === CircularAudience::Users && ! $people) {
             throw ValidationException::withMessages(['user_ids' => 'Choose the people it goes to.']);
         }
         if (! CircularPolicy::allows($issuer, $audience, $dirs)) {
-            throw ValidationException::withMessages(['audience' => 'A Director issues circulars to their own directorate or to chosen people.']);
+            throw ValidationException::withMessages(['audience' => 'A Director issues circulars to their own department or to chosen people.']);
         }
 
         $file = ! empty($data['file_id']) ? OfficeFile::find($data['file_id']) : null;
