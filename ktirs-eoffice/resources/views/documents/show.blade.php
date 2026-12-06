@@ -19,9 +19,21 @@
                         @csrf <button class="btn-secondary btn-sm">Recall</button>
                     </form>
                 @endif
+                @if($document->type === \App\Enums\DocumentType::Incoming)
+                    <a href="{{ route('incoming.slip', $document) }}" target="_blank" rel="noopener" class="btn-secondary btn-sm">Acknowledgment slip</a>
+                    <a href="{{ route('documents.create', ['related' => $document->reference, 'type' => 'outgoing']) }}" class="btn-secondary btn-sm">Reply by letter</a>
+                @endif
                 <a href="{{ route('documents.create', ['related' => $document->reference, 'type' => 'memo']) }}" class="btn-secondary btn-sm">New memo referring to this</a>
             </span>
         </div>
+
+        @if(session('slip'))
+            <div class="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
+                Give the person who delivered it an acknowledgment slip.
+                <a href="{{ session('slip') }}" target="_blank" rel="noopener" class="btn-primary btn-sm">Print acknowledgment slip</a>
+                <a href="{{ route('incoming.create') }}" class="font-medium underline">Log another letter</a>
+            </div>
+        @endif
 
         @if($actingForOther)
             <div class="mb-4 rounded-md border border-gold-300 bg-gold-50 px-4 py-3 text-sm text-gold-900">

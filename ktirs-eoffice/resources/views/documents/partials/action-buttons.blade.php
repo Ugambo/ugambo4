@@ -1,3 +1,6 @@
+@if($canSendForDispatch ?? false)
+    <button type="button" class="btn shrink-0 bg-cyan-700 text-white hover:bg-cyan-800" @click="panel = 'dispatch'"><x-icon name="truck" class="h-4 w-4" /> Send for dispatch</button>
+@endif
 @if($leave['canGrant'] ?? false)
     <button type="button" class="btn shrink-0 bg-teal-600 text-white hover:bg-teal-700" @click="panel = 'grant'"><x-icon name="calendar" class="h-4 w-4" /> Grant leave</button>
 @endif

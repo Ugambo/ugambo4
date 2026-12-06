@@ -16,8 +16,8 @@ files and approvals moving online between directorates.
 | 2 | e-Memo core, extended to all directorate activities (memos, internal letters, reports, payment vouchers, store requisitions): compose, drafts, inbox/sent, movement log, minute, forward, return, approve, cc, confidentiality, urgency, directorate registers, notifications | **Done** |
 | 3 | Signatures and PDFs: signature pad/upload, PIN, signed PDF with letterhead, stamp, QR verification, locking | **Done** |
 | 4 | Human Resources: nominal roll, staff records and personnel files, ICT logins linked to HR records, postings/redeployments with handover, leave (apply → Director approves → HR grants), HR requests, HR overview and reports | **Done** |
-| 5 | Registry: incoming correspondence, acknowledgment slip, outgoing dispatch | Next |
-| 6 | File registry: files, attaching documents, legacy uploads, file requests | |
+| 5 | Registry: incoming correspondence (scans, camera pages, acknowledgment slip), outgoing letters, dispatch register with proof of delivery | **Done** |
+| 6 | File registry: files, attaching documents, legacy uploads, file requests | Next |
 | 7 | Circulars, reports, full audit log with exports | |
 | 8 | Stores: inventory, receipts, issues against approved store requisitions | |
 | 9 | Department modules: Accounts/Finance, ICT, Transport, Legal, Tax Audit and Compliance, Road Taxes, Revenue Administration, Taxpayer Service (revenue figures imported from Excel/CSV, taxpayers from the TMS; no money is handled here) | |
@@ -195,6 +195,41 @@ Existing logins without an HR record keep working and are flagged on Admin → U
 register them (or import them by CSV) and ICT then links each login to its record. The old Admin user CSV import
 has been replaced by the HR staff import.
 
+## What Phase 5 contains
+
+Registry is anyone holding the *Registry/Records Officer* role (permission *manage registry*). The EC and holders of
+*audit documents* can read both registers.
+
+- **Incoming letters** (Records → Incoming letters → Log a letter): sender, signed by, their reference, date on the
+  letter, subject, a short registry summary, enclosures, urgency, confidential, date/time and how it came (hand, post,
+  courier, email), and the scanned letter. Registry can attach the scanner's PDF, or photograph each page with a
+  phone ("Add a page from the camera"); photos are straightened, reduced and put together into one PDF. The first
+  recipient (the EC by default) and any copies are chosen, and the letter gets a registry number
+  `KTIRS/REG/IN/2026/0001`. From there it is minuted and forwarded like any other document.
+- **Acknowledgment slip**: an A5 PDF with the registry number, offered straight after logging (and on the letter
+  page) to hand to the person who delivered it.
+- **Incoming register**: filters (open, closed, overdue, how it came, directorate, dates, text) and CSV export.
+  Subjects of confidential letters are hidden from Registry; the envelope goes to the addressee.
+- **Outgoing letters** (New document → Outgoing letter, or *Reply by letter* on an incoming letter, which fills in
+  the addressee and their reference): drafted by staff, sent to the Director, ED or EC to sign. The PDF is a formal
+  letter on the letterhead (Our Ref, addressee, salutation, subject, signature and stamp, QR verification) with no
+  internal minute trail.
+- **Send for dispatch**: once signed, the holder sends it to Registry with an instruction. The signed PDF is copied to
+  the dispatch record and Registry is notified.
+- **Dispatch register** (Records → Dispatch): each letter gets a dispatch number `KTIRS/REG/DSP/2026/0001`. Registry
+  records how it went (hand, post, courier with waybill, or email) and uploads proof; for email it can send the
+  signed PDF from the e-Office itself (queued, reply-to the Service's address). Then it confirms delivery (with the
+  acknowledged copy or receipt, not needed for e-Office email) or records it as returned undelivered, which tells the
+  officer who asked. Letters typed and signed on paper can be entered with their signed copy. CSV export.
+- **Dashboard**: Registry sees letters logged today, overdue incoming letters, letters waiting for dispatch and
+  dispatched letters not yet confirmed delivered.
+
+### Upgrading an existing install to Phase 5
+
+```bash
+php artisan migrate
+```
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -235,6 +270,11 @@ app/Policies/StaffRecordPolicy.php     who may see, see personal details of, and
 app/Services/Hr/{PostingService,LeaveService,Handover,AccountProvisioner}.php
 app/Http/Controllers/Hr/               roll, record tabs, import, postings, leave, leave types, overview and reports
 app/Console/Commands/{ApplyPostings,RetirementReminders}.php
+app/Models/Dispatch.php, app/Enums/{DeliveryMethod,DispatchStatus}.php   dispatch register
+app/Services/Registry/RegistryService.php   logging incoming letters; dispatch request, record, confirm
+app/Support/ScanBundler.php            photographed pages → one PDF
+app/Http/Controllers/Registry/         incoming register and slip; dispatch register
+app/Policies/DispatchPolicy.php, app/Mail/LetterDispatched.php
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

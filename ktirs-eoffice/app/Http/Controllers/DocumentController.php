@@ -147,6 +147,9 @@ class DocumentController extends Controller
     public function create(Request $request): View
     {
         $type = DocumentType::tryFrom((string) $request->query('type')) ?? DocumentType::Memo;
+        if (! $type->isComposable()) {
+            $type = DocumentType::Memo;
+        }
         $doc = new Document(['type' => $type, 'urgency' => Urgency::Normal, 'is_confidential' => false]);
         if ($type === DocumentType::HrRequest && array_key_exists((string) $request->query('kind'), self::HR_REQUEST_KINDS)) {
             $doc->meta = ['request_kind' => $request->query('kind')];
@@ -160,6 +163,17 @@ class DocumentController extends Controller
             if ($related && $request->user()->can('view', $related)) {
                 $doc->related_document_id = $related->id;
                 $doc->subject = 'RE: '.$related->subject;
+                // Replying to an outside body: address the letter back to the sender
+                if ($type === DocumentType::Outgoing && $related->type === DocumentType::Incoming) {
+                    $doc->subject = $related->subject;
+                    $doc->meta = array_filter([
+                        'recipient_name' => $related->meta['sender_name'] ?? null,
+                        'recipient_organisation' => $related->external_party,
+                        'recipient_address' => $related->meta['sender_address'] ?? null,
+                        'their_reference' => $related->external_reference,
+                        'their_date' => $related->external_date?->toDateString(),
+                    ]);
+                }
             }
         }
 
@@ -204,7 +218,7 @@ class DocumentController extends Controller
 
         return [
             'document' => $doc,
-            'types' => DocumentType::cases(),
+            'types' => DocumentType::composable(),
             'urgencies' => Urgency::options(),
             'principals' => $user->currentPrincipals(),
             'recipientOptions' => $this->recipientOptions($recipients),
@@ -243,7 +257,7 @@ class DocumentController extends Controller
 
         $data = $request->validate(array_merge([
             'intent' => ['required', 'in:draft,send'],
-            'type' => ['required', new Enum(DocumentType::class)],
+            'type' => ['required', Rule::in(array_map(fn ($t) => $t->value, DocumentType::composable()))],
             'author_id' => ['nullable', 'integer'],
             'subject' => ['required_unless:type,leave', 'nullable', 'string', 'max:250'],
             'body' => ['nullable', 'string', 'max:200000'],
@@ -272,6 +286,14 @@ class DocumentController extends Controller
             'meta.contact_address' => ['nullable', 'string', 'max:300'],
             'meta.contact_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]*$/'],
             'meta.request_kind' => ['nullable', Rule::in(array_keys(self::HR_REQUEST_KINDS))],
+            'meta.recipient_name' => ['nullable', 'string', 'max:150'],
+            'meta.recipient_title' => ['nullable', 'string', 'max:150'],
+            'meta.recipient_organisation' => ['nullable', 'string', 'max:200'],
+            'meta.recipient_address' => ['nullable', 'string', 'max:500'],
+            'meta.recipient_email' => ['nullable', 'email', 'max:150'],
+            'meta.salutation' => ['nullable', 'string', 'max:100'],
+            'meta.their_reference' => ['nullable', 'string', 'max:100'],
+            'meta.their_date' => ['nullable', 'date'],
             'items' => ['nullable', 'array', 'max:50'],
             'items.*.item_code' => ['nullable', 'string', 'max:50'],
             'items.*.description' => ['nullable', 'string', 'max:250'],
@@ -294,6 +316,10 @@ class DocumentController extends Controller
             'meta.end_date' => 'last day of leave',
             'meta.relief_user_id' => 'relief officer',
             'meta.request_kind' => 'kind of request',
+            'meta.recipient_name' => 'addressee name',
+            'meta.recipient_organisation' => 'addressee organisation',
+            'meta.recipient_address' => 'addressee address',
+            'meta.recipient_email' => 'addressee email',
             'items.*.quantity' => 'quantity',
             'items.*.unit_price' => 'unit price',
             'items.*.description' => 'description',
@@ -350,7 +376,8 @@ class DocumentController extends Controller
                 'addressed_to_id' => $data['addressed_to_id'] ?? null,
                 'through_ids' => $through ?: null,
                 'related_document_id' => $related?->id,
-                'meta' => $this->cleanMeta($data['meta'] ?? [], $type) ?: null,
+                'meta' => $meta = ($this->cleanMeta($data['meta'] ?? [], $type) ?: null),
+                'external_party' => $type === DocumentType::Outgoing ? ($meta['recipient_organisation'] ?? $meta['recipient_name'] ?? null) : null,
                 'total_amount' => $type->hasAmounts() ? collect($items)->sum('amount') : null,
             ]);
             if (! $doc->exists) {
@@ -457,6 +484,7 @@ class DocumentController extends Controller
             DocumentType::Voucher => ['payee_name', 'payee_bank', 'payee_account', 'budget_head'],
             DocumentType::StoreRequisition => ['store', 'needed_by'],
             DocumentType::Report => ['period_from', 'period_to'],
+            DocumentType::Outgoing => ['recipient_name', 'recipient_title', 'recipient_organisation', 'recipient_address', 'recipient_email', 'salutation', 'their_reference', 'their_date'],
             default => [],
         };
 
@@ -477,6 +505,13 @@ class DocumentController extends Controller
             $errors = $this->leaveProblems($data['meta'] ?? [], $author, $hasAttachments);
         } elseif ($type === DocumentType::HrRequest && empty($data['meta']['request_kind'])) {
             $errors['meta.request_kind'] = 'Choose what the request is about.';
+        } elseif ($type === DocumentType::Outgoing) {
+            if (empty($data['meta']['recipient_name']) && empty($data['meta']['recipient_organisation'])) {
+                $errors['meta.recipient_organisation'] = 'Enter who the letter goes to (organisation or person).';
+            }
+            if (empty($data['meta']['recipient_address']) && empty($data['meta']['recipient_email'])) {
+                $errors['meta.recipient_address'] = 'Enter the postal address or an email address, so Registry can dispatch it.';
+            }
         }
         if (! $type->hasItems() && $type !== DocumentType::LeaveApplication && HtmlBody::plain($body) === '') {
             $errors['body'] = 'Write the content before sending.';
@@ -548,6 +583,9 @@ class DocumentController extends Controller
             'sla' => (int) Setting::get('sla_working_days', 3),
             'attachmentExtensions' => Attachments::extensions(),
             'leave' => $this->leaveContext($document, $user, $principal),
+            'dispatch' => $document->type === DocumentType::Outgoing ? $document->latestDispatch()->first() : null,
+            'canSendForDispatch' => $principal !== null && $document->type === DocumentType::Outgoing
+                && $document->status === DocumentStatus::Approved && $document->signatures->contains('kind', 'approval'),
         ]);
     }
 

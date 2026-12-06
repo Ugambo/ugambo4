@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -47,7 +48,7 @@ final class Attachments
         ];
     }
 
-    public static function store(UploadedFile $file, Model $owner, User $by): Attachment
+    public static function store(UploadedFile $file, Model $owner, User $by, ?string $category = null): Attachment
     {
         $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension());
         $path = $file->storeAs('documents/'.now()->format('Y/m'), Str::random(40).'.'.$extension, 'local');
@@ -60,14 +61,34 @@ final class Attachments
             'size' => $file->getSize(),
             'sha256' => hash_file('sha256', $file->getRealPath()),
             'uploaded_by' => $by->id,
+            'category' => $category,
         ]);
     }
 
     /** @param UploadedFile[]|null $files */
-    public static function storeMany(?array $files, Model $owner, User $by): void
+    public static function storeMany(?array $files, Model $owner, User $by, ?string $category = null): void
     {
         foreach ($files ?? [] as $file) {
-            self::store($file, $owner, $by);
+            self::store($file, $owner, $by, $category);
         }
+    }
+
+    /** Stores generated content (e.g. photographed pages combined into one PDF). */
+    public static function storeBytes(string $bytes, string $name, string $mime, Model $owner, User $by, ?string $category = null): Attachment
+    {
+        $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION) ?: 'bin');
+        $path = 'documents/'.now()->format('Y/m').'/'.Str::random(40).'.'.$extension;
+        Storage::disk('local')->put($path, $bytes);
+
+        return $owner->attachments()->create([
+            'disk' => 'local',
+            'path' => $path,
+            'original_name' => Str::limit(str_replace(['/', '\\'], '-', $name), 200, ''), // e.g. a reference KTIRS/DIRA/OUT/…
+            'mime' => $mime,
+            'size' => strlen($bytes),
+            'sha256' => hash('sha256', $bytes),
+            'uploaded_by' => $by->id,
+            'category' => $category,
+        ]);
     }
 }

@@ -23,6 +23,8 @@ use App\Http\Controllers\Hr\StaffDetailsController;
 use App\Http\Controllers\Hr\StaffImportController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Registry\DispatchController;
+use App\Http\Controllers\Registry\IncomingController;
 use App\Http\Controllers\SignatureController;
 use App\Http\Controllers\VerifyController;
 use App\Support\Roles;
@@ -109,8 +111,22 @@ Route::middleware('auth')->group(function () {
         Route::get('reports/retirements', [HrController::class, 'retirementsReport'])->name('reports.retirements');
     });
 
+    // Registry: incoming correspondence and the outgoing dispatch register (access checked in the controllers)
+    Route::get('incoming', [IncomingController::class, 'index'])->name('incoming.index');
+    Route::get('incoming/create', [IncomingController::class, 'create'])->name('incoming.create');
+    Route::post('incoming', [IncomingController::class, 'store'])->name('incoming.store');
+    Route::get('incoming/{document}/slip', [IncomingController::class, 'slip'])->middleware('throttle:30,1')->name('incoming.slip');
+    Route::post('documents/{document}/send-for-dispatch', [DispatchController::class, 'request'])->name('documents.send-for-dispatch');
+    Route::get('dispatch', [DispatchController::class, 'index'])->name('dispatch.index');
+    Route::get('dispatch/create', [DispatchController::class, 'create'])->name('dispatch.create');
+    Route::post('dispatch', [DispatchController::class, 'store'])->name('dispatch.store');
+    Route::get('dispatch/{dispatch}', [DispatchController::class, 'show'])->name('dispatch.show');
+    Route::post('dispatch/{dispatch}/dispatched', [DispatchController::class, 'markDispatched'])->middleware('throttle:20,1')->name('dispatch.dispatched');
+    Route::post('dispatch/{dispatch}/confirm', [DispatchController::class, 'confirm'])->name('dispatch.confirm');
+    Route::post('dispatch/{dispatch}/files', [DispatchController::class, 'addFiles'])->name('dispatch.files.store');
+    Route::get('dispatch/{dispatch}/files/{attachment}', [DispatchController::class, 'file'])->name('dispatch.files.show');
+
     $upcoming = [
-        'incoming' => ['Incoming Letters', 5], 'dispatch' => ['Outgoing Dispatch', 5],
         'files' => ['File Registry', 6], 'circulars' => ['Circulars', 7], 'reports' => ['Reports', 7],
     ];
     foreach ($upcoming as $uri => [$title, $phase]) {

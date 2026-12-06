@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DeliveryMethod;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\MovementAction;
@@ -21,7 +22,7 @@ use Illuminate\Support\Collection;
 
 /**
  * A routed directorate activity (memo, internal letter, report, payment voucher,
- * store requisition). Content is frozen once sent; everything after that is
+ * store requisition, leave/HR request, incoming or outgoing letter). Content is frozen once sent; everything after that is
  * recorded as movements on the minute trail.
  */
 class Document extends Model
@@ -31,6 +32,7 @@ class Document extends Model
     protected $fillable = [
         'type', 'subject', 'body', 'urgency', 'is_confidential', 'directorate_id', 'department_id',
         'created_by', 'composed_by', 'addressed_to_id', 'through_ids', 'related_document_id', 'meta', 'total_amount',
+        'external_party', 'external_reference', 'external_date', 'received_at', 'received_via',
     ];
 
     protected $attributes = [
@@ -54,6 +56,9 @@ class Document extends Model
             'approved_at' => 'datetime',
             'closed_at' => 'datetime',
             'locked_at' => 'datetime',
+            'external_date' => 'date',
+            'received_at' => 'datetime',
+            'received_via' => DeliveryMethod::class,
         ];
     }
 
@@ -141,6 +146,17 @@ class Document extends Model
         return $this->hasOne(DocumentPdf::class)->latestOfMany('version');
     }
 
+    /** Dispatch record(s) for an outgoing letter; the latest is the one that counts. */
+    public function dispatches(): HasMany
+    {
+        return $this->hasMany(Dispatch::class)->orderBy('id');
+    }
+
+    public function latestDispatch(): HasOne
+    {
+        return $this->hasOne(Dispatch::class)->latestOfMany();
+    }
+
     public function isLocked(): bool
     {
         return $this->locked_at !== null;
@@ -196,6 +212,9 @@ class Document extends Model
                     $w->whereHas('recipients', fn ($r) => $r->where('user_id', $user->id));
                     if ($auditAll) {
                         $w->orWhereRaw('1 = 1');
+                    }
+                    if ($user->isRegistry()) {
+                        $w->orWhereIn('type', [DocumentType::Incoming->value, DocumentType::Outgoing->value]);
                     }
                     if ($principalIds) {
                         $w->orWhere(fn ($t) => $inTrail($t, $principalIds));

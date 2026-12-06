@@ -72,7 +72,7 @@
             <div class="card-header"><h2 class="font-semibold">Addressing</h2></div>
             <div class="card-body space-y-4">
                 <div>
-                    <label class="form-label">To (final addressee) <span class="text-red-600">*</span> <span class="font-normal text-gray-500">— needed to send</span></label>
+                    <label class="form-label"><span x-text="type === 'outgoing' ? 'To sign it (Director, ED or EC)' : 'To (final addressee)'"></span> <span class="text-red-600">*</span> <span class="font-normal text-gray-500">— needed to send</span></label>
                     <x-picker name="addressed_to_id" :options="$allUserOptions" :selected="old('addressed_to_id', $document->addressed_to_id)" />
                     @error('addressed_to_id')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
@@ -108,6 +108,10 @@
                 <div x-show="type === 'leave'" x-cloak class="rounded-md border border-teal-200 bg-teal-50/60 p-3 text-sm text-teal-900">
                     Address it to your Director (through your Head of Department if you have one). Once they approve, they forward it to HR, who check your balance, grant it and file it. The signed copy is your leave letter.
                 </div>
+                <div x-show="type === 'outgoing'" x-cloak class="rounded-md border border-cyan-200 bg-cyan-50/60 p-3 text-sm text-cyan-900">
+                    A letter to an outside body. Address it (above) to the officer who will sign it, through anyone who should see it first.
+                    Once it is approved and signed, the holder sends it to Registry, who dispatch it and record the proof. The printed letter carries no internal minutes.
+                </div>
                 <div x-show="type === 'hr_request'" x-cloak class="rounded-md border border-pink-200 bg-pink-50/60 p-3 text-sm text-pink-900">
                     Send it to HR (or through your Director if it needs their approval, e.g. permission to be absent).
                 </div>
@@ -135,6 +139,23 @@
                 <div x-show="type === 'store_requisition'" x-cloak class="grid grid-cols-1 gap-4 rounded-md border border-orange-200 bg-orange-50/50 p-3 sm:grid-cols-2">
                     <x-form.input name="meta[store]" label="Store" :value="$meta['store'] ?? ''" placeholder="e.g. Main Store, Stationery Store" />
                     <x-form.input name="meta[needed_by]" label="Needed by" type="date" :value="$meta['needed_by'] ?? ''" />
+                </div>
+
+                {{-- Outgoing letter: the outside addressee --}}
+                <div x-show="type === 'outgoing'" x-cloak class="grid grid-cols-1 gap-4 rounded-md border border-cyan-200 bg-cyan-50/40 p-3 sm:grid-cols-2">
+                    <p class="text-sm font-semibold text-cyan-900 sm:col-span-2">Letter addressed to</p>
+                    <x-form.input name="meta[recipient_name]" label="Name" :value="$meta['recipient_name'] ?? ''" placeholder="e.g. The Managing Director" />
+                    <x-form.input name="meta[recipient_title]" label="Title / designation" :value="$meta['recipient_title'] ?? ''" />
+                    <x-form.input name="meta[recipient_organisation]" label="Organisation" :value="$meta['recipient_organisation'] ?? ''" class="sm:col-span-2" />
+                    <div class="sm:col-span-2">
+                        <label for="meta_recipient_address" class="form-label">Postal address</label>
+                        <textarea id="meta_recipient_address" name="meta[recipient_address]" rows="3" maxlength="500" class="form-input">{{ old('meta.recipient_address', $meta['recipient_address'] ?? '') }}</textarea>
+                        @error('meta.recipient_address')<p class="form-error">{{ $message }}</p>@enderror
+                    </div>
+                    <x-form.input name="meta[recipient_email]" label="Email (for dispatch by email)" type="email" :value="$meta['recipient_email'] ?? ''" />
+                    <x-form.input name="meta[salutation]" label="Salutation" :value="$meta['salutation'] ?? ''" placeholder="Dear Sir/Madam," />
+                    <x-form.input name="meta[their_reference]" label="Their reference (if replying)" :value="$meta['their_reference'] ?? ''" />
+                    <x-form.input name="meta[their_date]" label="Date of their letter" type="date" :value="$meta['their_date'] ?? ''" />
                 </div>
 
                 {{-- Report period --}}

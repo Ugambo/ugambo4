@@ -2,13 +2,28 @@
     $titles = [
         'forward' => 'Minute and forward', 'approve' => 'Approve', 'return' => 'Return to an earlier person',
         'clarify' => 'Request clarification', 'reject' => 'Reject', 'note' => 'Mark as noted / treated', 'close' => 'Close and file',
-    ] + (($leave['canGrant'] ?? false) ? ['grant' => 'Grant leave and record it'] : []);
+    ] + (($leave['canGrant'] ?? false) ? ['grant' => 'Grant leave and record it'] : [])
+      + (($canSendForDispatch ?? false) ? ['dispatch' => 'Send to Registry for dispatch'] : []);
     $earlierOptions = $earlier->mapWithKeys(fn ($u) => [$u->id => $u->name.' — '.($u->designation ?: $u->rank->label())]);
 @endphp
 <div class="card-header">
     <h2 class="font-semibold" x-text="@js($titles)[panel] ?? ''"></h2>
     <button type="button" class="text-gray-500 hover:text-gray-800" @click="panel = null" aria-label="Close"><x-icon name="x" /></button>
 </div>
+
+{{-- Send an approved outgoing letter to Registry --}}
+@if($canSendForDispatch ?? false)
+    <form x-show="panel === 'dispatch'" method="POST" action="{{ route('documents.send-for-dispatch', $document) }}" class="card-body space-y-3">
+        @csrf <input type="hidden" name="action" value="dispatch">
+        <p class="text-sm text-gray-600">Registry receives the signed copy and dispatches it (by hand, courier, post or email), then records the proof. The letter is closed here and you are told when it goes out.</p>
+        <div>
+            <label class="form-label" for="dispatch-minute">Instructions for Registry (optional)</label>
+            <textarea id="dispatch-minute" name="minute" rows="2" class="form-input" maxlength="1000" placeholder="e.g. Deliver by hand before Friday; also email a copy.">{{ old('action') === 'dispatch' ? old('minute') : '' }}</textarea>
+        </div>
+        @error('dispatch')<p class="form-error">{{ $message }}</p>@enderror
+        <button class="btn bg-cyan-700 text-white hover:bg-cyan-800">Send to Registry</button>
+    </form>
+@endif
 
 {{-- Grant leave (HR) --}}
 @if($leave['canGrant'] ?? false)

@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DispatchStatus;
 use App\Enums\DocumentStatus;
+use App\Enums\DocumentType;
 use App\Models\Delegation;
 use App\Models\Directorate;
+use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\Setting;
 use App\Models\User;
@@ -57,7 +60,19 @@ class DashboardController extends Controller
             ];
         }
 
+        $registry = null;
+        if ($user->isRegistry()) {
+            $incoming = Document::where('type', DocumentType::Incoming->value)->where('status', '!=', DocumentStatus::Draft->value);
+            $registry = [
+                'logged_today' => (clone $incoming)->whereDate('received_at', today())->count(),
+                'incoming_overdue' => (clone $incoming)->overdue($sla)->count(),
+                'awaiting_dispatch' => Dispatch::where('status', DispatchStatus::Pending->value)->count(),
+                'awaiting_delivery' => Dispatch::where('status', DispatchStatus::Dispatched->value)->count(),
+            ];
+        }
+
         return view('dashboard', [
+            'registry' => $registry,
             'user' => $user,
             'myWork' => $myWork,
             'awaiting' => $awaiting,

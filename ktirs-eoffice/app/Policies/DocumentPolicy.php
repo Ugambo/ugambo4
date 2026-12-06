@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\DocumentStatus;
+use App\Enums\DocumentType;
 use App\Enums\MovementAction;
 use App\Models\Document;
 use App\Models\User;
@@ -15,7 +16,8 @@ use App\Support\Roles;
  * delegates of a person in the trail. Non-confidential documents can also be
  * read by holders of the "audit documents" permission and, for directorate
  * registers, by the head of the originating directorate/department and its
- * supervising ED. Confidential documents: only the trail, the EC, and users
+ * supervising ED; non-confidential incoming and outgoing letters also by Registry.
+ * Confidential documents: only the trail, the EC, and users
  * explicitly given "audit confidential documents" (admins are NOT included).
  */
 class DocumentPolicy
@@ -33,6 +35,10 @@ class DocumentPolicy
         }
         if ($document->is_confidential) {
             return $user->can(Roles::AUDIT_CONFIDENTIAL);
+        }
+        // Registry keeps the records of letters to and from outside bodies
+        if ($document->type->isExternal() && $user->isRegistry()) {
+            return true;
         }
         if ($document->ccUsers()->whereKey($user->id)->exists()) {
             return true;
@@ -106,7 +112,8 @@ class DocumentPolicy
     /** The sender may recall while the first recipient has not yet opened it. */
     public function recall(User $user, Document $document): bool
     {
-        if ($document->status !== DocumentStatus::InProgress || $document->isLocked()) {
+        // A logged letter is not recalled; its recipient minutes it on to the right officer
+        if ($document->status !== DocumentStatus::InProgress || $document->isLocked() || $document->type === DocumentType::Incoming) {
             return false;
         }
         $isAuthor = $document->created_by === $user->id || $document->composed_by === $user->id

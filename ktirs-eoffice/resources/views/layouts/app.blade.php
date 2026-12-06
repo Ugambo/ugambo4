@@ -57,8 +57,11 @@
 
         <div class="space-y-1">
             <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Records</p>
-            <x-sidebar-link route="incoming.index" icon="envelope" label="Incoming Letters" soon />
-            <x-sidebar-link route="dispatch.index" icon="truck" label="Dispatch" soon />
+            @if($user->canSeeRegistry())
+                <x-sidebar-link route="incoming.index" match="incoming.*" icon="envelope" label="Incoming letters" />
+                <x-sidebar-link route="dispatch.index" match="dispatch.*" icon="truck" label="Dispatch"
+                                :count="$user->isRegistry() ? \App\Models\Dispatch::where('status', 'pending')->count() : null" />
+            @endif
             <x-sidebar-link route="files.index" icon="folder" label="Files" soon />
         </div>
 

@@ -6,6 +6,7 @@ use App\Enums\Rank;
 use App\Models\Delegation;
 use App\Models\Department;
 use App\Models\Directorate;
+use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
@@ -56,6 +57,12 @@ class SeederTest extends TestCase
         $this->assertSame(1, LeaveRecord::count());
         $this->assertSame(1, Posting::where('status', 'scheduled')->count());
         $this->assertSame(1, Document::where('type', 'leave')->count());
+
+        // Registry samples: letters in, letters out, and the dispatch register
+        $this->assertSame(3, Document::where('type', 'incoming')->count());
+        $this->assertSame(1, Document::where('type', 'incoming')->where('is_confidential', true)->count());
+        $this->assertSame(2, Dispatch::where('status', 'pending')->count());
+        $this->assertSame(1, Dispatch::where('status', 'delivered')->count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -67,6 +74,7 @@ class SeederTest extends TestCase
 
         $this->assertSame($users, User::count());
         $this->assertSame(1, LeaveRecord::count());
+        $this->assertSame(3, Dispatch::count());
         $this->assertSame(4, Directorate::count());
     }
 }

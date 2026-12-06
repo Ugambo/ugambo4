@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\DocumentType;
 use App\Models\Document;
 use App\Models\DocumentPdf;
 use App\Models\Setting;
@@ -49,12 +50,15 @@ class DocumentPdfService
     {
         $document->loadMissing([
             'creator', 'composer', 'addressedTo', 'directorate', 'department', 'items', 'related',
-            'movements.from', 'movements.to', 'movements.actedBy', 'signatures', 'ccUsers',
+            'movements.from', 'movements.to', 'movements.actedBy', 'signatures', 'ccUsers', 'attachments',
         ]);
 
         $verifyUrl = $code ? route('verify.show', $code) : null;
 
-        $html = view('pdf.document', [
+        // Letters to outside bodies are laid out as formal letters, without the internal minute trail
+        $view = $document->type === DocumentType::Outgoing ? 'pdf.outgoing' : 'pdf.document';
+
+        $html = view($view, [
             'document' => $document,
             'code' => $code,
             'version' => $version,
@@ -109,7 +113,7 @@ class DocumentPdfService
         ])))->render($url);
     }
 
-    private function logoDataUri(): ?string
+    public function logoDataUri(): ?string
     {
         return $this->privateImageDataUri(Setting::get('logo_path'))
             ?? 'data:image/png;base64,'.base64_encode((string) file_get_contents(public_path('images/ktirs-logo.png')));

@@ -4,7 +4,8 @@ namespace App\Enums;
 
 /**
  * Kinds of directorate activity that move through the same minute/forward/approve workflow.
- * Leave applications and HR requests go to HR through the same workflow.
+ * Leave applications and HR requests go to HR through the same workflow; incoming
+ * letters are logged by Registry and outgoing letters end with Registry's dispatch.
  */
 enum DocumentType: string
 {
@@ -15,6 +16,8 @@ enum DocumentType: string
     case StoreRequisition = 'store_requisition';
     case LeaveApplication = 'leave';
     case HrRequest = 'hr_request';
+    case Incoming = 'incoming';
+    case Outgoing = 'outgoing';
 
     public function label(): string
     {
@@ -26,6 +29,8 @@ enum DocumentType: string
             self::StoreRequisition => 'Store requisition',
             self::LeaveApplication => 'Leave application',
             self::HrRequest => 'HR request',
+            self::Incoming => 'Incoming letter',
+            self::Outgoing => 'Outgoing letter',
         };
     }
 
@@ -40,6 +45,8 @@ enum DocumentType: string
             self::StoreRequisition => 'SRQ',
             self::LeaveApplication => 'LV',
             self::HrRequest => 'HRQ',
+            self::Incoming => 'IN',
+            self::Outgoing => 'OUT',
         };
     }
 
@@ -61,6 +68,24 @@ enum DocumentType: string
         return in_array($this, [self::LeaveApplication, self::HrRequest], true);
     }
 
+    /** Letters exchanged with outside bodies (logged or dispatched by Registry). */
+    public function isExternal(): bool
+    {
+        return in_array($this, [self::Incoming, self::Outgoing], true);
+    }
+
+    /** Incoming letters are logged by Registry, never composed. */
+    public function isComposable(): bool
+    {
+        return $this !== self::Incoming;
+    }
+
+    /** @return self[] */
+    public static function composable(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $t) => $t->isComposable()));
+    }
+
     public function badgeClasses(): string
     {
         return match ($this) {
@@ -71,6 +96,8 @@ enum DocumentType: string
             self::StoreRequisition => 'bg-orange-100 text-orange-800',
             self::LeaveApplication => 'bg-teal-100 text-teal-800',
             self::HrRequest => 'bg-pink-100 text-pink-800',
+            self::Incoming => 'bg-indigo-100 text-indigo-800',
+            self::Outgoing => 'bg-cyan-100 text-cyan-800',
         };
     }
 

@@ -17,6 +17,9 @@ enum MovementAction: string
     case Commented = 'commented';
     case HandedOver = 'handed_over';
     case LeaveGranted = 'leave_granted';
+    case Received = 'received';
+    case SentForDispatch = 'sent_for_dispatch';
+    case Dispatched = 'dispatched';
 
     public function label(): string
     {
@@ -33,19 +36,23 @@ enum MovementAction: string
             self::Commented => 'Comment (copied)',
             self::HandedOver => 'Handed over (posting / exit)',
             self::LeaveGranted => 'Leave granted and recorded by HR',
+            self::Received => 'Received and logged by Registry',
+            self::SentForDispatch => 'Sent to Registry for dispatch',
+            self::Dispatched => 'Dispatched by Registry',
         };
     }
 
     /** Hands the document to another person. */
     public function transfersHolder(): bool
     {
-        return in_array($this, [self::Sent, self::Forwarded, self::Returned, self::ClarificationRequested, self::HandedOver], true);
+        return in_array($this, [self::Sent, self::Forwarded, self::Returned, self::ClarificationRequested, self::HandedOver, self::Received], true);
     }
 
     public function dotClasses(): string
     {
         return match ($this) {
-            self::Approved, self::LeaveGranted => 'bg-brand-600',
+            self::Approved, self::LeaveGranted, self::Dispatched => 'bg-brand-600',
+            self::Received, self::SentForDispatch => 'bg-indigo-500',
             self::HandedOver => 'bg-violet-500',
             self::Rejected => 'bg-red-600',
             self::Returned, self::ClarificationRequested => 'bg-gold-500',

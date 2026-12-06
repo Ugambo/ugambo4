@@ -149,9 +149,16 @@ class User extends Authenticatable
         return $this->hasRole(Roles::HR);
     }
 
+    /** Registry/records officer: logs incoming letters and runs dispatch. */
     public function isRegistry(): bool
     {
-        return $this->hasRole(Roles::REGISTRY);
+        return $this->can(Roles::MANAGE_REGISTRY);
+    }
+
+    /** May open the incoming and dispatch registers (Registry, the EC, auditors). */
+    public function canSeeRegistry(): bool
+    {
+        return $this->isRegistry() || $this->isEc() || $this->can(Roles::AUDIT_DOCUMENTS);
     }
 
     /** Admin and EC may read the audit log. */

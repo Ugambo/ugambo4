@@ -59,6 +59,9 @@ class DocumentActivity extends Notification implements ShouldQueue
             MovementAction::Commented => "{$by} commented on a {$type} you hold",
             MovementAction::HandedOver => "{$type} handed over to you by {$by}",
             MovementAction::LeaveGranted => "Your leave was granted by {$by}",
+            MovementAction::Received => "New incoming letter, logged by Registry ({$by})",
+            MovementAction::SentForDispatch => "Your letter was sent to Registry for dispatch by {$by}",
+            MovementAction::Dispatched => "Your letter was dispatched by Registry ({$by})",
             default => "{$type} update from {$by}",
         };
     }

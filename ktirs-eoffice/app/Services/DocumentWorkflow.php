@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\DocumentStatus;
+use App\Enums\DocumentType;
 use App\Enums\MovementAction;
 use App\Models\Document;
 use App\Models\DocumentMovement;
@@ -201,6 +202,70 @@ class DocumentWorkflow
 
             $this->signer->sign($doc, $hr, 'hr', false, $movement, $verifiedBy);
             $this->notify($doc, $doc->creator, MovementAction::LeaveGranted, $hr, $hr, $minute, exclude: [$hr->id]);
+
+            return $movement;
+        });
+    }
+
+    /**
+     * Registry logs an incoming letter and hands it to its first recipient
+     * (usually the EC or a Director). Routing rules do not apply: Registry may
+     * pass a letter to whoever it is addressed to. The caller checks that the
+     * registrar has the registry permission.
+     */
+    public function receive(Document $doc, User $registrar, User $to, ?string $minute = null): DocumentMovement
+    {
+        $this->assertStatus($doc, [DocumentStatus::Draft]);
+        if (! $to->is_active || $to->is($registrar)) {
+            throw ValidationException::withMessages(['to_user_id' => 'Choose an active officer other than yourself.']);
+        }
+
+        return DB::transaction(function () use ($doc, $registrar, $to, $minute) {
+            $doc->reference ??= ReferenceNumber::assign($doc);
+            $doc->status = DocumentStatus::InProgress;
+            $doc->sent_at ??= now();
+
+            return $this->move($doc, MovementAction::Received, $registrar, $registrar, $to, $minute);
+        });
+    }
+
+    /**
+     * The holder of an approved outgoing letter sends it to Registry for
+     * dispatch. Internal routing ends here; the dispatch register takes over.
+     */
+    public function sendForDispatch(Document $doc, User $principal, User $actor, ?string $minute): DocumentMovement
+    {
+        $this->assertHolder($doc, $principal);
+        if ($doc->type !== DocumentType::Outgoing) {
+            throw ValidationException::withMessages(['action' => 'Only outgoing letters are sent for dispatch.']);
+        }
+        if ($doc->status !== DocumentStatus::Approved || ! $doc->signatures()->where('kind', 'approval')->exists()) {
+            throw ValidationException::withMessages(['action' => 'The letter must be approved and signed before it is dispatched.']);
+        }
+
+        return DB::transaction(function () use ($doc, $principal, $actor, $minute) {
+            $movement = $this->record($doc, MovementAction::SentForDispatch, $principal, $actor, null, $minute);
+            $doc->current_holder_id = null;
+            $doc->held_since = null;
+            $doc->closed_at = now();
+            $doc->save();
+
+            if ($doc->created_by !== $principal->id) {
+                $this->notify($doc, $doc->creator, MovementAction::SentForDispatch, $principal, $actor, $minute, exclude: [$principal->id, $actor->id]);
+            }
+
+            return $movement;
+        });
+    }
+
+    /** Notes on the letter's trail that Registry has sent it out (the document is already closed). */
+    public function recordDispatched(Document $doc, User $registrar, string $minute, array $notify = []): DocumentMovement
+    {
+        return DB::transaction(function () use ($doc, $registrar, $minute, $notify) {
+            $movement = $this->record($doc, MovementAction::Dispatched, $registrar, $registrar, null, $minute);
+            foreach (collect([$doc->creator])->merge($notify)->filter()->unique('id') as $user) {
+                $this->notify($doc, $user, MovementAction::Dispatched, $registrar, $registrar, $minute, exclude: [$registrar->id]);
+            }
 
             return $movement;
         });
