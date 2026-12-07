@@ -28,6 +28,10 @@ use App\Http\Controllers\Hr\PostingController;
 use App\Http\Controllers\Hr\StaffController;
 use App\Http\Controllers\Hr\StaffDetailsController;
 use App\Http\Controllers\Hr\StaffImportController;
+use App\Http\Controllers\Ict\AssetController as IctAssetController;
+use App\Http\Controllers\Ict\IctReportController;
+use App\Http\Controllers\Ict\LicenceController;
+use App\Http\Controllers\Ict\TicketController as IctTicketController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganisationController;
 use App\Http\Controllers\ProfileController;
@@ -72,6 +76,7 @@ use App\Http\Controllers\TaxpayerServices\RegistrationController as TinRegistrat
 use App\Http\Controllers\TaxpayerServices\TaxpayerServiceReportController;
 use App\Http\Controllers\VerifyController;
 use App\Services\Finance\FinanceReportService;
+use App\Services\Ict\IctReportService;
 use App\Services\Revenue\RevenueReportService;
 use App\Services\Stores\StoreReportService;
 use App\Services\TaxAdmin\TaxAdminReportService;
@@ -475,6 +480,45 @@ Route::middleware('auth')->group(function () {
 
         Route::get('reports/{report?}', [TaxpayerServiceReportController::class, 'show'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(TaxpayerServiceReportService::REPORTS))->name('reports');
+    });
+
+    Route::prefix('ict')->name('ict.')->group(function () {
+        Route::get('help-desk', [IctTicketController::class, 'index'])->name('tickets.index');
+        Route::get('help-desk/new', [IctTicketController::class, 'create'])->name('tickets.create');
+        Route::post('help-desk', [IctTicketController::class, 'store'])->middleware('throttle:30,1')->name('tickets.store');
+        Route::get('help-desk/{ticket}', [IctTicketController::class, 'show'])->name('tickets.show');
+        Route::post('help-desk/{ticket}/assign', [IctTicketController::class, 'assign'])->name('tickets.assign');
+        Route::post('help-desk/{ticket}/comments', [IctTicketController::class, 'comment'])->name('tickets.comment');
+        Route::post('help-desk/{ticket}/priority', [IctTicketController::class, 'priority'])->name('tickets.priority');
+        Route::post('help-desk/{ticket}/resolve', [IctTicketController::class, 'resolve'])->name('tickets.resolve');
+        Route::post('help-desk/{ticket}/close', [IctTicketController::class, 'close'])->name('tickets.close');
+        Route::post('help-desk/{ticket}/reopen', [IctTicketController::class, 'reopen'])->name('tickets.reopen');
+
+        Route::get('my-equipment', [IctAssetController::class, 'mine'])->name('assets.mine');
+        Route::get('assets', [IctAssetController::class, 'index'])->name('assets.index');
+        Route::get('assets/new', [IctAssetController::class, 'create'])->name('assets.create');
+        Route::post('assets', [IctAssetController::class, 'store'])->name('assets.store');
+        Route::get('assets/{asset}', [IctAssetController::class, 'show'])->name('assets.show');
+        Route::get('assets/{asset}/edit', [IctAssetController::class, 'edit'])->name('assets.edit');
+        Route::put('assets/{asset}', [IctAssetController::class, 'update'])->name('assets.update');
+        Route::post('assets/{asset}/assign', [IctAssetController::class, 'assign'])->name('assets.assign');
+        Route::post('assets/{asset}/move', [IctAssetController::class, 'move'])->name('assets.move');
+        Route::post('assets/{asset}/action', [IctAssetController::class, 'action'])->name('assets.action');
+        Route::post('assets/{asset}/dispose', [IctAssetController::class, 'dispose'])->name('assets.dispose');
+        Route::get('assets/{asset}/handover', [IctAssetController::class, 'handover'])->middleware('throttle:60,1')->name('assets.handover');
+
+        Route::get('licences', [LicenceController::class, 'index'])->name('licences.index');
+        Route::get('licences/new', [LicenceController::class, 'create'])->name('licences.create');
+        Route::post('licences', [LicenceController::class, 'store'])->name('licences.store');
+        Route::get('licences/{licence}', [LicenceController::class, 'show'])->name('licences.show');
+        Route::get('licences/{licence}/edit', [LicenceController::class, 'edit'])->name('licences.edit');
+        Route::put('licences/{licence}', [LicenceController::class, 'update'])->name('licences.update');
+        Route::post('licences/{licence}/renew', [LicenceController::class, 'renew'])->name('licences.renew');
+        Route::post('licences/{licence}/lapse', [LicenceController::class, 'lapse'])->name('licences.lapse');
+        Route::delete('licences/{licence}', [LicenceController::class, 'destroy'])->name('licences.destroy');
+
+        Route::get('reports/{report?}', [IctReportController::class, 'show'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(IctReportService::REPORTS))->name('reports');
     });
 
     Route::prefix('tax-audit')->name('tax-audit.')->group(function () {

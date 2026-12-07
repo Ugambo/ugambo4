@@ -27,7 +27,8 @@ files and approvals moving online between directorates.
 | 9d | Road Taxes: vehicle register, registration and renewals, papers and permits, drivers' licences, number plate stock, daily collections against banking, offences and fines, agents' commission, platform imports and reports | **Done** |
 | 9e | Revenue Administration: taxpayers, assessments with notices, receipts from the payment platform matched to bank statements, tax clearance certificates with public verification, objections, refunds, reports | **Done** |
 | 9f | Taxpayer Service: service desk for enquiries, complaints and requests (referral, deadlines, ratings), TIN registration that adds taxpayers to the register, taxpayer education and outreach, reports | **Done** |
-| 9 | Other department modules: ICT, Transport, Legal (taxpayers from the TMS later; no money is handled here) | Next |
+| 9g | ICT: help desk for every member of staff (deadlines by priority, technicians, ratings), equipment register with issue, repair and disposal history and a handover form, licences and renewals, reports; a Front desk unit in every Area Revenue Office | **Done** |
+| 9 | Other department modules: Transport, Legal (taxpayers from the TMS later; no money is handled here) | Next |
 | 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
 
 ## Run it locally
@@ -63,6 +64,7 @@ Sign in with an **email or staff ID**:
 | Director, Road Taxes · road tax officer (headquarters) · road tax officer (Funtua) | `DEMO-0043` · `DEMO-0044` · `DEMO-0045` |
 | Tax administration: Director, Personal Income Tax (manager) · tax officer (headquarters) · tax officer (Funtua) | `DEMO-0013` · `DEMO-0046` · `DEMO-0047` |
 | Taxpayer service: Director (manager) · officer at the desk at headquarters · front desk officer (Funtua) | `DEMO-0048` · `DEMO-0049` · `DEMO-0050` |
+| ICT: Director (manager) · ICT officers (technicians) | `DEMO-0051` · `DEMO-0052`, `DEMO-0053` |
 
 All `DEMO-` users share the demo password printed by the seeder. Demo users are only seeded outside
 production (or with `EOFFICE_SEED_DEMO=true`). Deactivate them before go-live.
@@ -413,7 +415,7 @@ The placeholder Directorates A–D are replaced by the real structure:
 | **Department** | Director | Personal Income Tax (PITD), Non-Tax Revenue (NTRD), Road Taxes (RTD), Field Operations (FOD), Human Capital Management (HCMD), Administration & General Services (AGSD), Finance & Accounts (FAD), Tax Audit & Compliance (TACD), Taxpayer Service (TSD), Legal Services (LSD), ICT & Database Management (ICTD), Planning, Research & Statistics (PRSD), Revenue Accounting (RAD) |
 | **Units of the Executive Chairman's office** | Head, reporting to the EC | Internal Audit (IAU), Public Relations (PRU), Protocol (PTU), Security (SEU) |
 | **Area Revenue Office** | Area Revenue Controller | 18 offices under Field Operations (Daura, Funtua, Malumfashi …), each with an address |
-| **Desk** | Desk head (optional) | Assessment, Collections, Enforcement and Road Taxes in each Area Revenue Office |
+| **Desk** | Desk head (optional) | Front desk, Assessment, Collections, Enforcement and Road Taxes in each Area Revenue Office |
 
 - **Memos go up the real chain:** officer → desk head → Area Revenue Controller → Director Field Operations → ED
   Revenue Operations → Executive Chairman. A vacant post is skipped. Directors of the EC's units report to the EC.
@@ -837,9 +839,98 @@ php artisan db:seed --class=RolesAndPermissionsSeeder    # the Taxpayer service 
 
 Then make sure the Director of Taxpayer Service (`TSD`) is set as the head of the department (*Admin →
 Departments*). Give the Taxpayer service officer role to the staff at the desk at headquarters and to each Area
-Revenue Office's front desk officer (placed in the office itself or one of its desks), and the manager role to anyone
+Revenue Office's front desk officer (on the office's Front desk unit, e.g. `FUN-FDK`), and the manager role to anyone
 else who supervises (*Admin → Users*). Check the deadlines (*Admin → Settings → Taxpayer service*). If the department
 uses another code, set `EOFFICE_TAXPAYER_SERVICE_DEPARTMENT` in `.env`.
+
+## What Phase 9g contains
+
+**ICT & Database Management** (sidebar → *ICT*, for everyone).
+
+- **Help desk** (`KTIRS/ICTD/TKT/{YEAR}/{SEQ}`): any member of staff raises a request (computer or hardware,
+  software, network or internet, e-Office account or password, email, printer or scanner, other), says how urgent it
+  is, and can pick the equipment concerned (their own, or shared equipment in their department).
+  - An ICT officer may log a request for a caller, and keep it themselves.
+  - The ICT team is told of every new request. A manager assigns it to a technician; an officer can take one
+    nobody has.
+  - **The trail:** comments between the technician and the person who asked, and notes for ICT staff only (the
+    person who asked does not see those). A request can be put on hold (waiting for a part or a vendor), and its
+    priority changed, which moves the deadline.
+  - **Deadlines,** in working days from the request: critical (nobody can work) the same working day; high 1;
+    normal 3; low 5.
+  - **Closing:** the technician resolves it; the person who asked confirms the fix and rates the help (1 to 5), or
+    says it is still not fixed, which reopens it with a new deadline. A fix not confirmed in 5 working days closes by
+    itself, unrated.
+  - **Who sees what:** everyone sees their own requests (*My ICT requests*). Heads of department and of units see
+    their department's or unit's; ICT staff, the ED over ICT and auditors see all.
+- **Asset register** (`KTIRS/ICTD/AST/{YEAR}/{SEQ}`, or the tag an item already carries): computers, printers,
+  scanners, UPS, network devices, servers, phones, projectors and POS terminals.
+  - Each item records its make, model and serial number (a duplicate serial number is refused), specification,
+    date acquired, cost, supplier, LPO or stores receipt, and warranty.
+  - ICT officers issue an item to a member of staff (it goes to their unit unless another is chosen), move it to
+    another office or room, take it back to the store, send it for repair and receive it back, or mark it faulty.
+    The holder is told when it is issued to them and when it comes back from repair.
+  - Only a manager disposes of an item (auction, scrapped, donated, lost or stolen, returned to the supplier), with
+    the approval and any proceeds; it stays in the records.
+  - Every step is in the item's **history**; its help desk requests are listed with it.
+  - **Handover form** (PDF) for the officer to sign when equipment is issued.
+  - **My equipment:** everyone sees what is issued to them, with a link to report a fault.
+  - Heads of department and of units see their own equipment; ICT staff and auditors see it all.
+- **Licences** (*ICT → Licences*): software licences, antivirus, domain names, hosting, internet links and support
+  contracts.
+  - Each records the vendor, the contract or order number (never the key itself), seats, the current period, the cost
+    and the officer responsible.
+  - Each renewal (new period, cost, order or receipt) is kept. An entry can be marked as not renewed.
+- **Reports** (Excel (CSV) or PDF; exports are recorded):
+  - **Help desk performance** by category, priority and department: raised, fixed, on time, average working days,
+    still open, overdue, rating;
+  - **Technicians**: the same, per member of the ICT team;
+  - **Asset register** by kind and status, with cost, by department; items five years old or out of warranty (for the
+    replacement budget); items held by staff who have left;
+  - **Licences and renewals.**
+  - Heads of department see the help desk and asset reports for their department only.
+- **Reminders** (weekdays, 08:20):
+  - technicians, of their requests due today or overdue;
+  - managers, of requests overdue or not yet assigned;
+  - managers and the officer responsible, of licences expiring (30, 14, 7 and 1 day before, on the day, and every
+    Monday once expired).
+  - The same run closes fixes not confirmed in time. One notice per person.
+- **Dashboard** (ICT staff, auditors, heads): requests open, not yet assigned, with you, overdue; equipment on the
+  register and how many are faulty or in repair; licences to renew.
+- **Roles:** the new *ICT officer* and *ICT manager*; the Director of ICT is a manager. Auditors now also read ICT.
+- **Settings** (*Admin → Settings → ICT help desk*): working days for high, normal and low priority, days before a
+  fix closes by itself, and days before a licence expires to start reminding.
+
+**Front desk in every Area Revenue Office.** Each office now has a *Front desk* unit beside its Assessment,
+Collections, Enforcement and Road Taxes desks (e.g. `FUN-FDK`, "Funtua – Front desk"), for the Taxpayer Service front
+desk officer.
+
+Demo data:
+- **Equipment:** 23 items at headquarters and Funtua, including old desktops out of warranty, a desktop under repair
+  with a laptop lent in its place, and one scrapped.
+- **Help desk:** 11 requests: fixed and rated (one critical network failure at Funtua, fixed the same day); one
+  reopened and now on hold; one closed without confirmation; one resolved and waiting for the person to confirm; two
+  in progress (one overdue); two not yet assigned.
+- **Licences:** six (one expiring within 30 days, one expired, one renewed, one not renewed).
+
+The Director is DEMO-0051 and the ICT officers are DEMO-0052 and DEMO-0053. All makes, serial numbers, vendors and
+amounts are fictitious.
+
+### Upgrading an existing install to Phase 9g
+
+```bash
+php artisan migrate                                      # equipment and its history, help desk requests, licences
+php artisan db:seed --class=RolesAndPermissionsSeeder    # the ICT officer and manager roles; auditors read ICT
+php artisan db:seed --class=OrganisationSeeder           # adds the Front desk unit to every Area Revenue Office
+```
+
+Then:
+- Make sure the Director of ICT (`ICTD`) is set as the head of the department (*Admin → Departments*).
+- Give the ICT officer role to the technicians, and the manager role to anyone else who assigns requests (*Admin →
+  Users*).
+- Move each area office's front desk officer onto its new Front desk unit (a posting in HR, or *Admin → Users*).
+- Load the existing equipment (tags already on items can be kept) and the licences.
+- If the department uses another code, set `EOFFICE_ICT_DEPARTMENT` in `.env`.
 
 ## Scheduler (cron)
 
@@ -855,7 +946,9 @@ Locally, `php artisan schedule:work` does the same. Scheduled jobs: the queue (e
 monthly collection return is past its due date) and `taxaudit:reminders` (weekdays, 07:55: audit responses and
 records overdue, enforcement follow-ups due) and `roadtax:reminders` (weekdays, 08:05: banking differences not explained, offices low on plates) and
 `taxadmin:reminders` (weekdays, 08:10: TCCs and objections due, collections not matched, refunds to pay) and
-`taxpayerservice:reminders` (weekdays, 08:15: service desk cases due or overdue, TIN requests overdue).
+`taxpayerservice:reminders` (weekdays, 08:15: service desk cases due or overdue, TIN requests overdue) and
+`ict:reminders` (weekdays, 08:20: help desk requests due, overdue or not assigned, licences expiring, fixes not
+confirmed closed).
 
 ## Code map
 
@@ -967,6 +1060,16 @@ app/Services/TaxpayerServices/TaxpayerServicePdf.php   acknowledgment slips and 
 app/Services/TaxpayerServices/TaxpayerServiceReportService.php   the four taxpayer service reports
 app/Http/Controllers/TaxpayerServices/ service desk, TIN registration, outreach, reports
 app/Console/Commands/TaxpayerServiceReminders.php
+app/Models/{IctAsset,IctAssetMovement,IctTicket,IctTicketComment,IctLicence,IctLicenceRenewal}.php   ICT
+app/Enums/{AssetCategory,AssetStatus,DisposalMethod,TicketCategory,TicketPriority,TicketStatus,LicenceKind}.php
+app/Support/IctAccess.php              ICT staff, auditors, heads of department and unit, everyone's own
+app/Services/Ict/TicketService.php     raising, assigning and taking, comments, hold, priority, resolving, confirming, reopening, closing by itself
+app/Services/Ict/AssetService.php      registering, issuing, moving, store, repair, faulty, disposal, with the history
+app/Services/Ict/LicenceService.php    licences, renewals, not renewed
+app/Services/Ict/IctPdf.php            the equipment handover form (PDF)
+app/Services/Ict/IctReportService.php  the four ICT reports
+app/Http/Controllers/Ict/              help desk, equipment, licences, reports
+app/Console/Commands/IctReminders.php
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

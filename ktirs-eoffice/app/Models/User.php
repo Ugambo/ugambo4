@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Rank;
 use App\Support\FinanceAccess;
+use App\Support\IctAccess;
 use App\Support\RevenueAccess;
 use App\Support\RoadTaxAccess;
 use App\Support\Roles;
@@ -237,6 +238,30 @@ class User extends Authenticatable
     }
 
     private ?bool $canSeeTaxpayerServiceCache = null;
+
+    /** Reads the ICT asset register and requests beyond their own (ICT staff, auditors, heads of department or unit). */
+    public function canSeeIctRegister(): bool
+    {
+        return $this->canSeeIctRegisterCache ??= IctAccess::seesRegister($this);
+    }
+
+    private ?bool $canSeeIctRegisterCache = null;
+
+    /** Reads all of ICT: the whole register, every request, licences (ICT staff, auditors, the ED over ICT). */
+    public function canSeeAllIct(): bool
+    {
+        return $this->canSeeAllIctCache ??= IctAccess::seesAll($this);
+    }
+
+    private ?bool $canSeeAllIctCache = null;
+
+    /** Works the ICT help desk and keeps the register. */
+    public function isIctOfficer(): bool
+    {
+        return $this->isIctOfficerCache ??= IctAccess::isOfficer($this);
+    }
+
+    private ?bool $isIctOfficerCache = null;
 
     public function canManageFinance(): bool
     {

@@ -22,6 +22,9 @@ use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\EnforcementCase;
 use App\Models\FileRequest;
+use App\Models\IctAsset;
+use App\Models\IctLicence;
+use App\Models\IctTicket;
 use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
@@ -46,6 +49,7 @@ use App\Services\Finance\PaymentService;
 use App\Services\Revenue\ReturnService;
 use App\Services\RoadTax\CollectionService;
 use App\Support\FinanceAccess;
+use App\Support\IctAccess;
 use App\Support\Office;
 use App\Support\RevenueAccess;
 use App\Support\RoadTaxAccess;
@@ -246,8 +250,22 @@ class DashboardController extends Controller
             ];
         }
 
+        $ictPanel = null;
+        if ($user->canSeeIctRegister()) {
+            $open = IctAccess::scopeTickets(IctTicket::open(), $user)->get(['id', 'assigned_to', 'due_on', 'status', 'priority']);
+            $assets = IctAccess::scopeAssets(IctAsset::active(), $user);
+            $ictPanel = [
+                'open' => $open->count(), 'unassigned' => $open->whereNull('assigned_to')->count(), 'mine' => $open->where('assigned_to', $user->id)->count(),
+                'overdue' => $open->filter(fn ($t) => $t->isOverdue())->count(),
+                'assets' => (clone $assets)->count(), 'repair' => (clone $assets)->whereIn('status', ['under_repair', 'faulty'])->count(),
+                'licences' => $user->canSeeAllIct() ? IctLicence::active()->where('expires_on', '<=', today()->addDays((int) Setting::get('ict_licence_notice_days', 30))->toDateString())->count() : null,
+                'officer' => $user->isIctOfficer(),
+            ];
+        }
+
         return view('dashboard', [
             'servicePanel' => $servicePanel,
+            'ictPanel' => $ictPanel,
             'taxAdminPanel' => $taxAdminPanel,
             'financePanel' => $financePanel,
             'roadTaxPanel' => $roadTaxPanel,

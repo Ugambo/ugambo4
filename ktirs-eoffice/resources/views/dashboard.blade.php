@@ -223,6 +223,25 @@
         </section>
     @endif
 
+    @if($ictPanel)
+        @php $ip = $ictPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">ICT</h3><a href="{{ route('ict.reports') }}" class="text-sm text-brand-700 hover:underline">Reports</a></div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-6">
+                <div><dt class="text-gray-500">Requests open</dt><dd class="text-2xl font-bold"><a href="{{ route('ict.tickets.index', ['status' => 'open']) }}" class="hover:underline">{{ $ip['open'] }}</a></dd></div>
+                @if($ip['officer'])
+                    <div><dt class="text-gray-500">Not yet assigned</dt><dd class="text-2xl font-bold {{ $ip['unassigned'] ? 'text-gold-800' : '' }}"><a href="{{ route('ict.tickets.index', ['status' => 'unassigned']) }}" class="hover:underline">{{ $ip['unassigned'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">With you</dt><dd class="text-2xl font-bold"><a href="{{ route('ict.tickets.index', ['status' => 'mine']) }}" class="hover:underline">{{ $ip['mine'] }}</a></dd></div>
+                @endif
+                <div><dt class="text-gray-500">Overdue</dt><dd class="text-2xl font-bold {{ $ip['overdue'] ? 'text-red-700' : '' }}"><a href="{{ route('ict.tickets.index', ['status' => 'overdue']) }}" class="hover:underline">{{ $ip['overdue'] }}</a></dd></div>
+                <div><dt class="text-gray-500">Equipment on the register</dt><dd class="text-2xl font-bold"><a href="{{ route('ict.assets.index') }}" class="hover:underline">{{ $ip['assets'] }}</a>@if($ip['repair'])<div class="text-xs font-normal text-gold-800">{{ $ip['repair'] }} faulty or in repair</div>@endif</dd></div>
+                @if($ip['licences'] !== null)
+                    <div><dt class="text-gray-500">Licences to renew</dt><dd class="text-2xl font-bold {{ $ip['licences'] ? 'text-gold-800' : '' }}"><a href="{{ route('ict.licences.index') }}" class="hover:underline">{{ $ip['licences'] }}</a></dd></div>
+                @endif
+            </dl>
+        </section>
+    @endif
+
     @if($servicePanel)
         @php $sp = $servicePanel; @endphp
         <section class="card mt-6">

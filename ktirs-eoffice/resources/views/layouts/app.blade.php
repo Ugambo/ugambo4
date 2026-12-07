@@ -77,6 +77,26 @@
             @endif
         </div>
 
+        @php
+            $ictOfficer = $user->isIctOfficer();
+            $ictCount = $ictOfficer
+                ? \App\Models\IctTicket::open()->where(fn ($q) => $q->where('assigned_to', $user->id)->orWhereNull('assigned_to'))->count()
+                : \App\Models\IctTicket::where('requester_id', $user->id)->where('status', 'resolved')->count();
+        @endphp
+        <div class="space-y-1">
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">ICT</p>
+            <x-sidebar-link route="ict.tickets.index" match="ict.tickets.*" icon="cog" :label="$ictOfficer ? 'Help desk' : 'My ICT requests'" :count="$ictCount ?: null" />
+            <x-sidebar-link route="ict.assets.mine" match="ict.assets.mine" icon="cube" label="My equipment" />
+            @if($user->canSeeIctRegister())
+                <x-sidebar-link route="ict.assets.index" :match="['ict.assets.index', 'ict.assets.show', 'ict.assets.create', 'ict.assets.edit']" icon="squares" label="Asset register" />
+                @if($user->canSeeAllIct())
+                    @php $licencesDue = \App\Models\IctLicence::active()->where('expires_on', '<=', today()->addDays((int) \App\Models\Setting::get('ict_licence_notice_days', 30))->toDateString())->count(); @endphp
+                    <x-sidebar-link route="ict.licences.index" match="ict.licences.*" icon="id-card" label="Licences" :count="$licencesDue ?: null" />
+                @endif
+                <x-sidebar-link route="ict.reports" match="ict.reports" icon="chart" label="ICT reports" />
+            @endif
+        </div>
+
         @if($user->canSeeRevenue())
             @php $revenueWaiting = app(\App\Services\Revenue\ReturnService::class)->waitingFor($user)->count(); @endphp
             <div class="space-y-1">

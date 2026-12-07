@@ -13,6 +13,8 @@ use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\DocumentSequence;
 use App\Models\EnforcementCase;
+use App\Models\IctAsset;
+use App\Models\IctTicket;
 use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
@@ -110,6 +112,17 @@ final class ReferenceNumber
         };
 
         return self::make((string) config('eoffice.taxpayer_service_department', 'TSD'), $type, $taken);
+    }
+
+    /** ICT asset tag (AST) or help desk request number (TKT), e.g. KTIRS/ICTD/TKT/2026/0001. */
+    public static function ict(string $type): string
+    {
+        $taken = match ($type) {
+            'AST' => fn (string $ref) => IctAsset::where('tag', $ref)->exists(),
+            'TKT' => fn (string $ref) => IctTicket::where('number', $ref)->exists(),
+        };
+
+        return self::make((string) config('eoffice.ict_department', 'ICTD'), $type, $taken);
     }
 
     /** Dispatch register number, e.g. KTIRS/REG/DSP/2027/0001. */

@@ -124,7 +124,13 @@ class DemoSeeder extends Seeder
         $tsd = $make('DEMO-0048', 'Salamatu Bello', Rank::Director, 'Director, '.$dirs['TSD']->name, $dirs['TSD']);
         $dirs['TSD']->update(['head_user_id' => $tsd->id]);
         $make('DEMO-0049', 'Umar Faruk', Rank::Staff, 'Taxpayer Service Officer', $dirs['TSD'], null, [Roles::TAXPAYER_SERVICE_OFFICER]);
-        $make('DEMO-0050', 'Hafsat Ismail', Rank::Staff, 'Front Desk Officer, Funtua', $dirs['FOD'], $funtua, [Roles::TAXPAYER_SERVICE_OFFICER]);
+        $make('DEMO-0050', 'Hafsat Ismail', Rank::Staff, 'Front Desk Officer, Funtua', $dirs['FOD'], Department::where('abbreviation', 'FUN-FDK')->first(), [Roles::TAXPAYER_SERVICE_OFFICER]);
+
+        // ICT & Database Management: its Director (manager) and two ICT officers (technicians)
+        $ict = $make('DEMO-0051', 'Aliyu Mohammed', Rank::Director, 'Director, '.$dirs['ICTD']->name, $dirs['ICTD']);
+        $dirs['ICTD']->update(['head_user_id' => $ict->id]);
+        $make('DEMO-0052', 'Yusuf Danjuma', Rank::Staff, 'ICT Officer (hardware and network)', $dirs['ICTD'], null, [Roles::ICT_OFFICER]);
+        $make('DEMO-0053', 'Maryam Sabo', Rank::Staff, 'ICT Officer (applications and accounts)', $dirs['ICTD'], null, [Roles::ICT_OFFICER]);
 
         Delegation::create([
             'principal_id' => $ec->id,
@@ -140,13 +146,13 @@ class DemoSeeder extends Seeder
             $u, SignatureImage::normalise(DemoSignature::png($u->name), removeWhite: false)
         ));
 
-        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class, DemoRegistrySeeder::class, DemoFilesSeeder::class, DemoCircularsSeeder::class, DemoStoresSeeder::class, DemoRevenueSeeder::class, DemoFinanceSeeder::class, DemoTaxAuditSeeder::class, DemoRoadTaxSeeder::class, DemoTaxAdminSeeder::class, DemoTaxpayerServiceSeeder::class]);
+        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class, DemoRegistrySeeder::class, DemoFilesSeeder::class, DemoCircularsSeeder::class, DemoStoresSeeder::class, DemoRevenueSeeder::class, DemoFinanceSeeder::class, DemoTaxAuditSeeder::class, DemoRoadTaxSeeder::class, DemoTaxAdminSeeder::class, DemoTaxpayerServiceSeeder::class, DemoIctSeeder::class]);
 
         $this->command?->newLine();
         $this->command?->warn('  DEMO USERS (sample data, shown once)');
         $this->command?->line('  Sign in with a staff ID, e.g. DEMO-0001 (EC), DEMO-0010 (Director, Field Operations), DEMO-0011 (staff)');
         $this->command?->line("  Shared demo password: {$password}");
-        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Revenue Operations), DEMO-0034 (ED Corporate Service). Storekeeper: DEMO-0035. Revenue Accountant: DEMO-0036. Accounts officer: DEMO-0037. Tax audit: DEMO-0038 (Director), DEMO-0039 (auditor); Director, Legal Services: DEMO-0042. Road taxes: DEMO-0043 (Director), DEMO-0044 (officer, headquarters), DEMO-0045 (officer, Funtua). Tax administration: DEMO-0013 (Director, Personal Income Tax), DEMO-0046 (tax officer, headquarters), DEMO-0047 (tax officer, Funtua). Taxpayer service: DEMO-0048 (Director), DEMO-0049 (officer, headquarters), DEMO-0050 (front desk, Funtua). Area Revenue Controller, Funtua: DEMO-0040 (officer DEMO-0041).');
+        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Revenue Operations), DEMO-0034 (ED Corporate Service). Storekeeper: DEMO-0035. Revenue Accountant: DEMO-0036. Accounts officer: DEMO-0037. Tax audit: DEMO-0038 (Director), DEMO-0039 (auditor); Director, Legal Services: DEMO-0042. Road taxes: DEMO-0043 (Director), DEMO-0044 (officer, headquarters), DEMO-0045 (officer, Funtua). Tax administration: DEMO-0013 (Director, Personal Income Tax), DEMO-0046 (tax officer, headquarters), DEMO-0047 (tax officer, Funtua). Taxpayer service: DEMO-0048 (Director), DEMO-0049 (officer, headquarters), DEMO-0050 (front desk, Funtua). ICT: DEMO-0051 (Director), DEMO-0052 and DEMO-0053 (ICT officers). Area Revenue Controller, Funtua: DEMO-0040 (officer DEMO-0041).');
         $this->command?->line('  Deactivate all DEMO- users and retire their HR records before go-live.');
         $this->command?->newLine();
     }

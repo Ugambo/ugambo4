@@ -19,7 +19,7 @@ final class WorkingDays
 
         $holidays = self::holidays();
         $days = 0;
-        for ($d = $start->copy()->addDay(); $d->lte($end); $d->addDay()) {
+        for ($d = $start->copy()->addDay(); $d->lte($end); $d = $d->addDay()) {
             if (! $d->isWeekend() && ! isset($holidays[$d->toDateString()])) {
                 $days++;
             }
@@ -40,7 +40,7 @@ final class WorkingDays
         }
         $holidays = self::holidays();
         $seconds = 0;
-        for ($day = $from->copy()->startOfDay(); $day->lt($to); $day->addDay()) {
+        for ($day = $from->copy()->startOfDay(); $day->lt($to); $day = $day->copy()->addDay()) {
             if ($day->isWeekend() || isset($holidays[$day->toDateString()])) {
                 continue;
             }

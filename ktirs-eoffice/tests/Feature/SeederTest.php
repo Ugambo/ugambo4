@@ -25,6 +25,10 @@ use App\Models\EnforcementCase;
 use App\Models\ExecutiveDirectorate;
 use App\Models\FileItem;
 use App\Models\FileRequest;
+use App\Models\IctAsset;
+use App\Models\IctLicence;
+use App\Models\IctLicenceRenewal;
+use App\Models\IctTicket;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
 use App\Models\Objection;
@@ -77,7 +81,7 @@ class SeederTest extends TestCase
         $this->assertSame(17, Directorate::count());
         $this->assertSame(4, Directorate::whereNull('executive_directorate_id')->whereNull('supervising_ed_id')->count());
         $this->assertSame(18, Department::where('type', 'area_office')->count());
-        $this->assertSame(72, Department::where('type', 'desk')->count());
+        $this->assertSame(90, Department::where('type', 'desk')->count());
         $this->assertSame(0, Department::where('type', 'desk')->whereNull('parent_id')->count());
         $this->assertSame('FOD', Department::where('abbreviation', 'ARO-FUN')->sole()->directorate->abbreviation);
         foreach (ExecutiveDirectorate::with('departments')->get() as $ed) {
@@ -91,7 +95,7 @@ class SeederTest extends TestCase
 
         $this->assertSame(1, User::ofRank(Rank::ExecutiveChairman)->count());
         $this->assertSame(4, User::ofRank(Rank::ExecutiveDirector)->count());
-        $this->assertSame(8, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes and Taxpayer Service');
+        $this->assertSame(9, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes, Taxpayer Service and ICT');
         $this->assertSame(1, User::role(Roles::HR)->count());
         $this->assertSame(1, User::role(Roles::REGISTRY)->count());
         $this->assertSame(1, User::role(Roles::SECRETARY)->count());
@@ -238,6 +242,15 @@ class SeederTest extends TestCase
         $this->assertEquals(['closed' => 6, 'in_progress' => 2, 'open' => 4, 'resolved' => 2], ServiceCase::get()->countBy(fn ($c) => $c->status->value)->sortKeys()->all());
         $this->assertEquals(['issued' => 2, 'query' => 1, 'received' => 2, 'rejected' => 1, 'submitted' => 1], TinRegistration::get()->countBy(fn ($r) => $r->status->value)->sortKeys()->all());
         $this->assertSame(6, OutreachEvent::count());
+
+        // ICT: equipment at each stage, help desk requests at each stage, licences
+        $this->assertSame(23, IctAsset::count());
+        $this->assertEquals(['assigned' => 20, 'disposed' => 1, 'in_store' => 1, 'under_repair' => 1], IctAsset::get()->countBy(fn ($a) => $a->status->value)->sortKeys()->all());
+        $this->assertEquals(['closed' => 5, 'in_progress' => 2, 'on_hold' => 1, 'open' => 2, 'resolved' => 1], IctTicket::get()->countBy(fn ($t) => $t->status->value)->sortKeys()->all());
+        $this->assertSame(1, IctTicket::where('auto_closed', true)->count());
+        $this->assertSame(6, IctLicence::count());
+        $this->assertSame(1, IctLicence::where('is_active', false)->count());
+        $this->assertSame(1, IctLicenceRenewal::count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -252,7 +265,7 @@ class SeederTest extends TestCase
         $this->assertSame(3, Dispatch::count());
         $this->assertSame(7, OfficeFile::count());
         $this->assertSame(17, Directorate::count());
-        $this->assertSame(90, Department::count());
+        $this->assertSame(108, Department::count());
         $this->assertSame(21, RevenueCentre::count());
     }
 }

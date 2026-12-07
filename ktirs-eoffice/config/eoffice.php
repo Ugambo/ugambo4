@@ -64,6 +64,12 @@ return [
     'service_case_days' => 5,
     'complaint_days' => 3,
     'registration_days' => 3,
+    'ict_department' => env('EOFFICE_ICT_DEPARTMENT', 'ICTD'),
+    'ict_days_high' => 1,
+    'ict_days_normal' => 3,
+    'ict_days_low' => 5,
+    'ict_autoclose_days' => 5,
+    'ict_licence_notice_days' => 30,
 
     /*
     | Directorate registers: besides the people in a document's trail, these may

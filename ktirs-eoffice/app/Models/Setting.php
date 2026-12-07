@@ -88,6 +88,15 @@ class Setting extends Model
             'registration_days' => ['Working days to issue a TIN', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Taxpayer service',
                 'TIN requests still open after this time are shown as overdue.'],
 
+            'ict_days_high' => ['Working days to fix a high-priority ICT request', 'int', ['required', 'integer', 'min:1', 'max:30'], 'ICT help desk',
+                'A critical request (nobody can work, a whole office is down) is due the same working day.'],
+            'ict_days_normal' => ['Working days to fix a normal ICT request', 'int', ['required', 'integer', 'min:1', 'max:30'], 'ICT help desk'],
+            'ict_days_low' => ['Working days to fix a low-priority ICT request', 'int', ['required', 'integer', 'min:1', 'max:60'], 'ICT help desk'],
+            'ict_autoclose_days' => ['Working days before a resolved request closes by itself', 'int', ['required', 'integer', 'min:1', 'max:30'], 'ICT help desk',
+                'If the person who asked neither confirms nor says it is still not fixed, the request is closed (unrated) after this time.'],
+            'ict_licence_notice_days' => ['Days before a licence expires to start reminding', 'int', ['required', 'integer', 'min:7', 'max:180'], 'ICT help desk',
+                'The ICT managers and the officer responsible are reminded at this many days, then 14, 7 and 1 day before, and on the day.'],
+
             'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
             'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',
                 'public: anyone with the code sees reference, date, signatories and status. login: staff must sign in.',

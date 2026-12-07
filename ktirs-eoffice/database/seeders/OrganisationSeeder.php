@@ -73,6 +73,7 @@ class OrganisationSeeder extends Seeder
 
     /** Desks in every Area Revenue Office: code suffix => name */
     public const DESKS = [
+        'FDK' => 'Front desk',
         'ASM' => 'Assessment',
         'COL' => 'Collections',
         'ENF' => 'Enforcement',
