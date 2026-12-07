@@ -2,18 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditStatus;
 use App\Enums\CircularStatus;
 use App\Enums\DispatchStatus;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\FileRequestStatus;
 use App\Enums\ReturnStatus;
+use App\Models\AuditCase;
 use App\Models\BudgetLine;
 use App\Models\Circular;
 use App\Models\Delegation;
 use App\Models\Directorate;
 use App\Models\Dispatch;
 use App\Models\Document;
+use App\Models\EnforcementCase;
 use App\Models\FileRequest;
 use App\Models\OfficeFile;
 use App\Models\Payment;
@@ -31,6 +34,7 @@ use App\Services\Revenue\ReturnService;
 use App\Support\FinanceAccess;
 use App\Support\Office;
 use App\Support\RevenueAccess;
+use App\Support\TaxAuditAccess;
 use App\Support\WorkingDays;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -162,8 +166,23 @@ class DashboardController extends Controller
             ];
         }
 
+        // Tax audit: open audits, what was assessed and collected this year, and what is overdue
+        $taxAuditPanel = null;
+        if ($user->canSeeTaxAudit()) {
+            $cases = TaxAuditAccess::scopeCases(AuditCase::query(), $user);
+            $issuedThisYear = (clone $cases)->withTotals()->whereNotNull('findings_issued_on')->whereYear('findings_issued_on', now()->year)->get();
+            $taxAuditPanel = [
+                'open' => (clone $cases)->open()->count(),
+                'overdue' => (clone $cases)->where('status', AuditStatus::FindingsIssued->value)->whereNotNull('response_due_on')->whereDate('response_due_on', '<', today()->toDateString())->count(),
+                'assessed' => (float) $issuedThisYear->sum('assessed_total'), 'collected' => (float) $issuedThisYear->sum('collected_total'),
+                'followUps' => TaxAuditAccess::scopeEnforcement(EnforcementCase::query(), $user)->where('status', 'open')->whereNotNull('follow_up_on')->whereDate('follow_up_on', '<=', today()->toDateString())->count(),
+                'year' => now()->year,
+            ];
+        }
+
         return view('dashboard', [
             'financePanel' => $financePanel,
+            'taxAuditPanel' => $taxAuditPanel,
             'revenuePanel' => $revenuePanel,
             'storesPanel' => $storesPanel,
             'toConfirm' => $toConfirm,

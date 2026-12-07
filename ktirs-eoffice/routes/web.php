@@ -45,10 +45,16 @@ use App\Http\Controllers\Stores\StockItemController;
 use App\Http\Controllers\Stores\StoreController;
 use App\Http\Controllers\Stores\StoreReportController;
 use App\Http\Controllers\Stores\VoucherController;
+use App\Http\Controllers\TaxAudit\AuditCaseController;
+use App\Http\Controllers\TaxAudit\AuditPlanController;
+use App\Http\Controllers\TaxAudit\EmployerReturnController;
+use App\Http\Controllers\TaxAudit\EnforcementController;
+use App\Http\Controllers\TaxAudit\TaxAuditReportController;
 use App\Http\Controllers\VerifyController;
 use App\Services\Finance\FinanceReportService;
 use App\Services\Revenue\RevenueReportService;
 use App\Services\Stores\StoreReportService;
+use App\Services\TaxAudit\TaxAuditReportService;
 use App\Support\Roles;
 use Illuminate\Support\Facades\Route;
 
@@ -288,6 +294,62 @@ Route::middleware('auth')->group(function () {
 
         Route::get('reports/{report?}', [FinanceReportController::class, 'show'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(FinanceReportService::REPORTS))->name('reports');
+    });
+
+    // Tax Audit & Compliance
+    Route::prefix('tax-audit')->name('tax-audit.')->group(function () {
+        Route::get('plans', [AuditPlanController::class, 'index'])->name('plans.index');
+        Route::post('plans', [AuditPlanController::class, 'store'])->name('plans.store');
+        Route::get('plans/{plan}', [AuditPlanController::class, 'show'])->name('plans.show');
+        Route::put('plans/{plan}', [AuditPlanController::class, 'update'])->name('plans.update');
+        Route::post('plans/{plan}/submit', [AuditPlanController::class, 'submit'])->name('plans.submit');
+        Route::post('plans/{plan}/decide', [AuditPlanController::class, 'decide'])->name('plans.decide');
+
+        Route::get('cases', [AuditCaseController::class, 'index'])->name('cases.index');
+        Route::get('cases/new', [AuditCaseController::class, 'create'])->name('cases.create');
+        Route::post('cases', [AuditCaseController::class, 'store'])->name('cases.store');
+        Route::get('cases/{case}', [AuditCaseController::class, 'show'])->name('cases.show');
+        Route::get('cases/{case}/edit', [AuditCaseController::class, 'edit'])->name('cases.edit');
+        Route::put('cases/{case}', [AuditCaseController::class, 'update'])->name('cases.update');
+        Route::post('cases/{case}/team', [AuditCaseController::class, 'team'])->name('cases.team');
+        Route::post('cases/{case}/notice', [AuditCaseController::class, 'notice'])->name('cases.notice');
+        Route::post('cases/{case}/start', [AuditCaseController::class, 'start'])->name('cases.start');
+        Route::post('cases/{case}/documents', [AuditCaseController::class, 'requestDocuments'])->name('cases.documents');
+        Route::post('cases/{case}/documents/{document}/received', [AuditCaseController::class, 'receiveDocument'])->name('cases.documents.received');
+        Route::post('cases/{case}/findings', [AuditCaseController::class, 'storeFinding'])->name('cases.findings.store');
+        Route::put('cases/{case}/findings/{finding}', [AuditCaseController::class, 'updateFinding'])->name('cases.findings.update');
+        Route::delete('cases/{case}/findings/{finding}', [AuditCaseController::class, 'destroyFinding'])->name('cases.findings.destroy');
+        Route::post('cases/{case}/issue-findings', [AuditCaseController::class, 'issueFindings'])->name('cases.issue-findings');
+        Route::post('cases/{case}/response', [AuditCaseController::class, 'response'])->name('cases.response');
+        Route::post('cases/{case}/instalments', [AuditCaseController::class, 'instalments'])->name('cases.instalments');
+        Route::post('cases/{case}/collections', [AuditCaseController::class, 'collection'])->name('cases.collections');
+        Route::post('cases/{case}/legal', [AuditCaseController::class, 'legal'])->name('cases.legal');
+        Route::post('cases/{case}/close', [AuditCaseController::class, 'close'])->name('cases.close');
+        Route::post('cases/{case}/reopen', [AuditCaseController::class, 'reopen'])->name('cases.reopen');
+        Route::post('cases/{case}/events', [AuditCaseController::class, 'event'])->name('cases.events');
+        Route::get('cases/{case}/letters/{kind}', [AuditCaseController::class, 'letter'])->middleware('throttle:60,1')->whereIn('kind', ['notice', 'findings'])->name('cases.letter');
+        Route::get('cases/{case}/attachments/{attachment}', [AuditCaseController::class, 'attachment'])->name('cases.attachment');
+
+        Route::get('enforcement', [EnforcementController::class, 'index'])->name('enforcement.index');
+        Route::get('enforcement/new', [EnforcementController::class, 'create'])->name('enforcement.create');
+        Route::post('enforcement', [EnforcementController::class, 'store'])->name('enforcement.store');
+        Route::get('enforcement/{case}', [EnforcementController::class, 'show'])->name('enforcement.show');
+        Route::post('enforcement/{case}/steps', [EnforcementController::class, 'step'])->name('enforcement.steps');
+        Route::post('enforcement/{case}/resolve', [EnforcementController::class, 'resolve'])->name('enforcement.resolve');
+        Route::get('enforcement/{case}/demand-notice', [EnforcementController::class, 'demand'])->middleware('throttle:60,1')->name('enforcement.demand');
+        Route::get('enforcement/{case}/attachments/{attachment}', [EnforcementController::class, 'attachment'])->name('enforcement.attachment');
+
+        Route::get('employers', [EmployerReturnController::class, 'index'])->name('employers.index');
+        Route::post('employers', [EmployerReturnController::class, 'store'])->name('employers.store');
+        Route::get('employers/import', [EmployerReturnController::class, 'importForm'])->name('employers.import');
+        Route::post('employers/import', [EmployerReturnController::class, 'import'])->name('employers.import.store');
+        Route::get('employers/template', [EmployerReturnController::class, 'template'])->name('employers.template');
+        Route::post('employers/copy', [EmployerReturnController::class, 'copy'])->name('employers.copy');
+        Route::post('employers/remind', [EmployerReturnController::class, 'remind'])->middleware('throttle:20,1')->name('employers.remind');
+        Route::put('employers/{employerReturn}', [EmployerReturnController::class, 'update'])->name('employers.update');
+
+        Route::get('reports/{report?}', [TaxAuditReportController::class, 'show'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(TaxAuditReportService::REPORTS))->name('reports');
     });
 
     Route::prefix('admin')->name('admin.')->group(function () {

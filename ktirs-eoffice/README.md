@@ -23,7 +23,8 @@ files and approvals moving online between directorates.
 | — | The real KTIRS structure: Directorates under EDs, Departments under Directors, the EC's units, Area Revenue Offices (18 of 21 so far) with their desks; organisation chart; structure import | **Done** |
 | 9a | Revenue: monthly collection returns from every office (controller → Director Field Operations → Revenue Accounting), targets per office and tax head, performance reports, late returns | **Done** |
 | 9b | Finance & Accounts: the budget by economic code (appropriation, supplementary budgets, reductions, virements, import), payment vouchers charged to budget lines, payments register with deductions at source, finance reports | **Done** |
-| 9 | Other department modules: ICT, Transport, Legal, Tax Audit and Compliance, Taxpayer Service (taxpayers from the TMS later; no money is handled here) | Next |
+| 9c | Tax Audit & Compliance: yearly audit plans approved by the Director, audit cases from notice to findings, objection, payment, instalments or Legal; compliance visits and enforcement; employers' annual returns; letters and reports | **Done** |
+| 9 | Other department modules: ICT, Transport, Legal, Taxpayer Service (taxpayers from the TMS later; no money is handled here) | Next |
 | 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
 
 ## Run it locally
@@ -54,6 +55,8 @@ Sign in with an **email or staff ID**:
 | Storekeeper (Main Store) | `DEMO-0035` |
 | Revenue Accountant (Revenue Accounting) | `DEMO-0036` |
 | Accounts officer (Finance & Accounts) | `DEMO-0037` |
+| Director, Tax Audit & Compliance · Tax auditor | `DEMO-0038` · `DEMO-0039` |
+| Director, Legal Services (takes tax cases referred to Legal) | `DEMO-0042` |
 
 All `DEMO-` users share the demo password printed by the seeder. Demo users are only seeded outside
 production (or with `EOFFICE_SEED_DEMO=true`). Deactivate them before go-live.
@@ -539,6 +542,72 @@ Then give the Accounts officer role to the Finance & Accounts staff (*Admin → 
 Finance*). Vouchers approved before the upgrade are not in the payments queue; vouchers sent after the budget is
 imported must name a budget line.
 
+## What Phase 9c contains
+
+**Tax Audit & Compliance** (sidebar → *Tax audit*). Taxpayers are typed in for now; they will come from the TMS
+later. No money is received here: payments are made to the KTIRS account as usual and recorded as seen.
+
+- **Audit plans** (*Tax audit → Audit plans*): each year the auditors list the taxpayers to audit and why, and send
+  the plan to the Director of Tax Audit & Compliance, who approves it or returns it with a note. No audit notice can
+  go out under a plan until it is approved. The Director can also open an audit outside the plan (a petition,
+  intelligence), with the reason recorded.
+- **Audit cases** (`KTIRS/TACD/AUD/{YEAR}/{SEQ}`): the taxpayer (name, TIN, type, address, tax office), the taxes and
+  period, desk or field audit, and the team (a lead and members, chosen by the Director). Each case moves through
+  *planned → notice issued → audit under way → findings issued → accepted / objected → paying by instalments /
+  with Legal → closed*. Along the way the team records the **records requested** from the taxpayer with dates (and
+  when they came in), the **findings** for each tax and period (tax due, tax paid, penalty, interest, worked out to
+  the additional tax), the taxpayer's **response** (accepted, or objected with the grounds, after which revised
+  findings can be issued), **payments** seen against the assessment, visits, meetings and notes with working papers
+  attached. Every step is on the case record, logged, and dates cannot be in the future.
+- **Response period:** the taxpayer has 21 days from the findings to pay or object (*Admin → Settings → Tax audit*).
+- **The Director decides:** payment by instalments, referral to Legal Services (whose Director is told and can then
+  see that case, and only that case), and closing a case as *settled* (only when fully paid), *nil* (nothing more
+  due) or *withdrawn* (with the reason). A closed case can be reopened with a reason.
+- **Letters (PDF):** the audit notice with the records to make available, the findings letter with the table of
+  findings and the date to pay or object, the demand notice for enforcement, and reminder letters to employers.
+  They are signed for the Executive Chairman by the Director. **The wording is a template: Legal Services should
+  review it before the letters are used.**
+- **Compliance visits and enforcement** (`KTIRS/TACD/ENF/{YEAR}/{SEQ}`): what was found (not registered, not filing,
+  underpaying, deducting but not remitting), then the steps taken: advice, reminders, demand notices with the amount,
+  sealing, distraint, payments seen, follow-ups with a next date. A case ends as *complied* or *closed*, or goes to
+  Legal Services.
+- **Employers' annual returns** (*Tax audit → Employers' returns*): the list of employers for each year, due by
+  31 January of the next; record each return as it comes in (date, staff, emoluments, PAYE deducted), see which are
+  on time, late or outstanding, print reminder letters to the outstanding ones (recorded on each), start a year
+  from last year's list, or import it from Excel (CSV: `employer_name, tin, address, office_code, received_on,
+  staff_count, total_emoluments, paye_deducted`).
+- **Reports** (Excel (CSV) or PDF; exports are recorded): audit cases by stage; additional tax assessed and
+  collected by tax, by office and by case; ageing of open audits and unpaid assessments; defaulters (employers'
+  returns outstanding, assessments unpaid, demand notices unpaid); compliance visits and enforcement; auditors'
+  workload.
+- **Reminders** (weekdays, 07:55): each audit lead is told of findings whose response date has passed and records not
+  produced by their date; each enforcement officer of follow-ups due. One notice per person.
+- **Dashboard:** open audits (and responses overdue), additional tax assessed this year and collected on it, and
+  enforcement follow-ups due. The sidebar shows each person how many of theirs are due.
+- **Who sees what:** the new *Tax auditor* and *Tax audit manager* roles; the Director of Tax Audit & Compliance is a
+  manager. Auditors see all cases but work only on those whose team they are on; a staff member put on a team sees
+  that case only. The EC and the ED over Tax Audit & Compliance see everything. Internal auditors do **not** get
+  access, because taxpayers' affairs are confidential.
+
+Demo data: this year's plan (approved) with cases at every stage: one settled and closed, one whose response is
+overdue, one objected, one paying by instalments, one with findings being drafted, one with Legal, one closed nil,
+one not started; an audit opened outside the plan with records overdue; next year's plan in draft; four enforcement
+cases (a follow-up due, a demand part paid, one complied, one with Legal); and last year's employers' returns (on
+time, late and outstanding). The Director is DEMO-0038, the auditor DEMO-0039, the Director of Legal Services
+DEMO-0042. All taxpayers, TINs and amounts are fictitious.
+
+### Upgrading an existing install to Phase 9c
+
+```bash
+php artisan migrate                                      # audit plans and cases, findings, payments seen, enforcement, employers' returns
+php artisan db:seed --class=RolesAndPermissionsSeeder    # the Tax auditor and Tax audit manager roles and permissions
+```
+
+Then make sure the Directors of Tax Audit & Compliance (`TACD`) and Legal Services (`LSD`) are set as the heads of
+their departments (*Admin → Departments*), give the Tax auditor role to the audit staff (*Admin → Users*), and the
+Tax audit manager role to anyone besides the Director who approves plans and closes cases. If the departments use
+other codes, set `EOFFICE_TAX_AUDIT_DEPARTMENT` and `EOFFICE_LEGAL_DEPARTMENT` in `.env`.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -549,8 +618,9 @@ The queue and the daily reminders run from one cron entry (no long-running worke
 
 Locally, `php artisan schedule:work` does the same. Scheduled jobs: the queue (every minute), overdue reminders
 (daily), `hr:apply-postings` (daily, 00:15: postings that take effect today) and `hr:retirement-reminders`
-(monthly, on the 1st at 08:00) `files:overdue-reminders` (weekdays, 07:40) and `revenue:late-reminders` (weekdays, 07:50: offices whose
-monthly collection return is past its due date).
+(monthly, on the 1st at 08:00) `files:overdue-reminders` (weekdays, 07:40) `revenue:late-reminders` (weekdays, 07:50: offices whose
+monthly collection return is past its due date) and `taxaudit:reminders` (weekdays, 07:55: audit responses and
+records overdue, enforcement follow-ups due).
 
 ## Code map
 
@@ -620,6 +690,16 @@ app/Services/Finance/BudgetService.php budget figures (revised, committed, paid,
 app/Services/Finance/PaymentService.php   the payments queue, recording, reversing, closing
 app/Services/Finance/FinanceReportService.php   the six finance reports
 app/Http/Controllers/Finance/          payments, budget and import, reports
+app/Models/{AuditPlan,AuditCase,AuditCaseEvent,AuditCaseDocument,AuditFinding,AuditCollection}.php   tax audit
+app/Models/{EnforcementCase,EnforcementStep,EmployerReturn}.php   enforcement and employers' returns
+app/Enums/{AuditStatus,AuditOutcome,AuditType,AuditPlanStatus,TaxpayerType,Enforcement*}.php
+app/Support/TaxAuditAccess.php         who manages, audits, sees and works on which cases (Legal sees only what is referred)
+app/Services/TaxAudit/AuditService.php plans and every step of an audit case
+app/Services/TaxAudit/EnforcementService.php   compliance visits, enforcement steps, resolution
+app/Services/TaxAudit/TaxAuditLetters.php      audit notice, findings letter, demand notice, employer reminders (PDF)
+app/Services/TaxAudit/TaxAuditReportService.php   the six tax audit reports
+app/Http/Controllers/TaxAudit/         cases, plans, enforcement, employers' returns, reports
+app/Console/Commands/TaxAuditReminders.php
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

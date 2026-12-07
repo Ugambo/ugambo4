@@ -6,6 +6,7 @@ use App\Enums\Rank;
 use App\Support\FinanceAccess;
 use App\Support\RevenueAccess;
 use App\Support\Roles;
+use App\Support\TaxAuditAccess;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -202,6 +203,14 @@ class User extends Authenticatable
     }
 
     private ?bool $canSeeFinanceCache = null;
+
+    /** Sees the Tax audit menu: Tax Audit & Compliance, its ED, the EC, case teams, and Legal for cases referred to it. */
+    public function canSeeTaxAudit(): bool
+    {
+        return $this->canSeeTaxAuditCache ??= TaxAuditAccess::hasAny($this);
+    }
+
+    private ?bool $canSeeTaxAuditCache = null;
 
     public function canManageFinance(): bool
     {

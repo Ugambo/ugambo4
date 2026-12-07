@@ -62,6 +62,9 @@ class Setting extends Model
                 'warn: approvers and Finance see that the line does not have enough left. block: the final approval is refused until the budget is adjusted (supplementary budget or virement).',
                 ['warn' => 'Warn the approver', 'block' => 'Refuse the final approval']],
 
+            'audit_response_days' => ['Days a taxpayer has to answer audit findings', 'int', ['required', 'integer', 'min:7', 'max:90'], 'Tax audit',
+                'The response date on the findings letter. The case lead is reminded when it passes without an answer.'],
+
             'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
             'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',
                 'public: anyone with the code sees reference, date, signatories and status. login: staff must sign in.',

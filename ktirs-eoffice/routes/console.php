@@ -29,3 +29,6 @@ Schedule::command('files:overdue-reminders')->weekdays()->at('07:40');
 
 // Revenue: offices whose monthly collection return is past its due date
 Schedule::command('revenue:late-reminders')->weekdays()->at('07:50');
+
+// Tax audit: responses and records overdue, enforcement follow-ups due
+Schedule::command('taxaudit:reminders')->weekdays()->at('07:55');

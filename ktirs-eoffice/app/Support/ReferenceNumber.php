@@ -5,10 +5,12 @@ namespace App\Support;
 use App\Enums\DocumentType;
 use App\Enums\FileCategory;
 use App\Enums\StockVoucherKind;
+use App\Models\AuditCase;
 use App\Models\Circular;
 use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\DocumentSequence;
+use App\Models\EnforcementCase;
 use App\Models\OfficeFile;
 use App\Models\Payment;
 use App\Models\Setting;
@@ -50,6 +52,18 @@ final class ReferenceNumber
     public static function payment(): string
     {
         return self::make('FIN', 'PAY', fn (string $ref) => Payment::where('number', $ref)->exists());
+    }
+
+    /** Audit case number, e.g. KTIRS/TACD/AUD/2027/0001. */
+    public static function auditCase(): string
+    {
+        return self::make((string) config('eoffice.tax_audit_department', 'TACD'), 'AUD', fn (string $ref) => AuditCase::where('number', $ref)->exists());
+    }
+
+    /** Enforcement case number, e.g. KTIRS/TACD/ENF/2027/0001. */
+    public static function enforcement(): string
+    {
+        return self::make((string) config('eoffice.tax_audit_department', 'TACD'), 'ENF', fn (string $ref) => EnforcementCase::where('number', $ref)->exists());
     }
 
     /** Dispatch register number, e.g. KTIRS/REG/DSP/2027/0001. */

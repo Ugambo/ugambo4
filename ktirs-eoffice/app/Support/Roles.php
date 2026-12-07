@@ -24,6 +24,10 @@ final class Roles
 
     public const ACCOUNTS = 'accounts';
 
+    public const TAX_AUDITOR = 'tax_auditor';
+
+    public const TAX_AUDIT_MANAGER = 'tax_audit_manager';
+
     // Permissions
     public const MANAGE_USERS = 'manage users';
 
@@ -67,6 +71,15 @@ final class Roles
     /** Read the whole budget, every payment and the finance reports. */
     public const VIEW_FINANCE = 'view finance';
 
+    /** Work audit cases, compliance visits and employers' returns (Tax Audit & Compliance). */
+    public const DO_TAX_AUDIT = 'do tax audit';
+
+    /** Approve audit plans, assign teams, close and reopen cases, refer to Legal. */
+    public const MANAGE_TAX_AUDIT = 'manage tax audit';
+
+    /** Read every audit case, enforcement case and the tax audit reports. */
+    public const VIEW_TAX_AUDIT = 'view tax audit';
+
     /** Read the full nominal roll (without editing). */
     public const VIEW_STAFF = 'view staff records';
 
@@ -81,6 +94,8 @@ final class Roles
             self::STOREKEEPER => 'Storekeeper',
             self::REVENUE_ACCOUNTING => 'Revenue Accounting officer',
             self::ACCOUNTS => 'Accounts officer (Finance & Accounts)',
+            self::TAX_AUDITOR => 'Tax auditor (Tax Audit & Compliance)',
+            self::TAX_AUDIT_MANAGER => 'Tax audit manager (approves plans, assigns and closes cases)',
         ];
     }
 
@@ -109,6 +124,8 @@ final class Roles
             self::STOREKEEPER => [self::MANAGE_STORES, self::VIEW_STORES],
             self::REVENUE_ACCOUNTING => [self::MANAGE_REVENUE, self::VIEW_REVENUE],
             self::ACCOUNTS => [self::MANAGE_FINANCE, self::VIEW_FINANCE],
+            self::TAX_AUDITOR => [self::DO_TAX_AUDIT, self::VIEW_TAX_AUDIT],
+            self::TAX_AUDIT_MANAGER => [self::MANAGE_TAX_AUDIT, self::DO_TAX_AUDIT, self::VIEW_TAX_AUDIT],
         ];
     }
 

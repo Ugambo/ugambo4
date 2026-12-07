@@ -193,6 +193,21 @@
         </section>
     @endif
 
+    @if($taxAuditPanel)
+        @php $tp = $taxAuditPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Tax audit</h3><a href="{{ route('tax-audit.cases.index') }}" class="text-sm text-brand-700 hover:underline">Audit cases</a></div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-4">
+                <div><dt class="text-gray-500">Open audits</dt><dd class="text-2xl font-bold"><a href="{{ route('tax-audit.cases.index', ['status' => 'open']) }}" class="hover:underline">{{ $tp['open'] }}</a></dd>
+                    @if($tp['overdue'])<dd class="text-xs text-red-700">{{ $tp['overdue'] }} with the taxpayer's response overdue</dd>@endif</div>
+                <div><dt class="text-gray-500">Assessed by audit in {{ $tp['year'] }}</dt><dd class="text-2xl font-bold">₦{{ number_format($tp['assessed']) }}</dd></div>
+                <div><dt class="text-gray-500">Collected on those assessments</dt><dd class="text-2xl font-bold">₦{{ number_format($tp['collected']) }}</dd>
+                    @if($tp['assessed'] > 0)<dd class="text-xs text-gray-500">{{ number_format($tp['collected'] / $tp['assessed'] * 100, 1) }}% of what was assessed</dd>@endif</div>
+                <div><dt class="text-gray-500">Enforcement follow-ups due</dt><dd class="text-2xl font-bold {{ $tp['followUps'] ? 'text-gold-800' : '' }}"><a href="{{ route('tax-audit.enforcement.index', ['due' => 1]) }}" class="hover:underline">{{ $tp['followUps'] }}</a></dd></div>
+            </dl>
+        </section>
+    @endif
+
     @if($storesPanel)
         <section class="card mt-6">
             <div class="card-header"><h3 class="font-semibold">Stores</h3><a href="{{ route('stores.index') }}" class="text-sm text-brand-700 hover:underline">Stores overview</a></div>

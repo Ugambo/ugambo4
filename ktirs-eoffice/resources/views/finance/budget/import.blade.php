@@ -20,7 +20,7 @@
         <div class="card">
             <div class="card-header"><h2 class="font-semibold">Columns</h2></div>
             <div class="card-body text-sm">
-                <p class="mb-2">The first row must be the column names: <code class="rounded bg-gray-100 px-1">code,name,category,department_code,year,amount</code></p>
+                <p class="mb-2">The first row must be the column names: <code class="break-all rounded bg-gray-100 px-1">code,name,category,department_code,year,amount</code></p>
                 <ul class="list-inside list-disc space-y-1 text-gray-700">
                     <li><strong>code</strong>: the economic code, e.g. 22020101.</li>
                     <li><strong>category</strong>: {{ collect($categories)->map(fn ($l, $v) => $v.' ('.$l.')')->join(', ') }}.</li>

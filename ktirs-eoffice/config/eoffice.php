@@ -47,6 +47,11 @@ return [
     // Finance: 'warn' or 'block' a final approval that would overspend the voucher's budget line
     'budget_control' => 'warn',
 
+    // Tax Audit & Compliance
+    'audit_response_days' => 21,
+    'tax_audit_department' => env('EOFFICE_TAX_AUDIT_DEPARTMENT', 'TACD'),
+    'legal_department' => env('EOFFICE_LEGAL_DEPARTMENT', 'LSD'),
+
     /*
     | Directorate registers: besides the people in a document's trail, these may
     | read (not act on) a directorate's non-confidential activities:

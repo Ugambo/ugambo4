@@ -2,8 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuditOutcome;
 use App\Enums\Rank;
 use App\Enums\ReturnStatus;
+use App\Models\AuditCase;
+use App\Models\AuditCaseEvent;
+use App\Models\AuditPlan;
 use App\Models\BudgetAdjustment;
 use App\Models\BudgetAllocation;
 use App\Models\BudgetLine;
@@ -13,6 +17,8 @@ use App\Models\Department;
 use App\Models\Directorate;
 use App\Models\Dispatch;
 use App\Models\Document;
+use App\Models\EmployerReturn;
+use App\Models\EnforcementCase;
 use App\Models\ExecutiveDirectorate;
 use App\Models\FileItem;
 use App\Models\FileRequest;
@@ -65,7 +71,7 @@ class SeederTest extends TestCase
 
         $this->assertSame(1, User::ofRank(Rank::ExecutiveChairman)->count());
         $this->assertSame(4, User::ofRank(Rank::ExecutiveDirector)->count());
-        $this->assertSame(4, User::ofRank(Rank::Director)->count());
+        $this->assertSame(6, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance and Legal Services');
         $this->assertSame(1, User::role(Roles::HR)->count());
         $this->assertSame(1, User::role(Roles::REGISTRY)->count());
         $this->assertSame(1, User::role(Roles::SECRETARY)->count());
@@ -155,6 +161,23 @@ class SeederTest extends TestCase
         $agsdFurniture = BudgetLine::where('code', '23010112')->sole();
         $f = app(BudgetService::class)->line($agsdFurniture, 2026);
         $this->assertSame([2_250_000.0, 2_250_000.0], [$f['paid'], $f['committed']]);
+
+        // Tax audit: this year's plan approved with cases at every stage, next year's in draft, enforcement and employers' returns
+        $this->assertSame('DEMO-0038', Directorate::where('abbreviation', 'TACD')->sole()->head->staff_id);
+        $this->assertSame('DEMO-0042', Directorate::where('abbreviation', 'LSD')->sole()->head->staff_id);
+        $this->assertSame(1, User::role(Roles::TAX_AUDITOR)->count());
+        $this->assertEquals(['approved', 'draft'], AuditPlan::orderBy('year')->get()->map(fn ($p) => $p->status->value)->all());
+        $stages = AuditCase::get()->countBy(fn ($c) => $c->status->value)->all();
+        $this->assertEquals(['closed' => 2, 'findings_issued' => 1, 'objected' => 1, 'instalments' => 1, 'in_progress' => 1, 'planned' => 2, 'legal' => 1, 'notified' => 1], $stages);
+        $settled = AuditCase::where('taxpayer_name', 'Gamji Bottling Company Ltd')->sole();
+        $this->assertSame([AuditOutcome::Settled, 4_270_500.0, 0.0], [$settled->outcome, $settled->assessed(), $settled->balance()]);
+        $this->assertTrue(AuditCase::where('taxpayer_name', 'Kankia Agro Mills Ltd')->sole()->response_due_on->isPast(), 'one response is overdue');
+        $this->assertSame(0, AuditCaseEvent::whereColumn('happened_on', '>', 'created_at')->count(), 'the case records read in order');
+        $this->assertEquals(['open' => 2, 'complied' => 1, 'legal' => 1], EnforcementCase::get()->countBy(fn ($c) => $c->status->value)->all());
+        $returns = EmployerReturn::where('year', now()->year - 1)->get()->countBy(fn ($r) => $r->state())->all();
+        $this->assertEquals(['received' => 5, 'late' => 1, 'outstanding' => 2], $returns);
+        $this->assertTrue(User::where('staff_id', 'DEMO-0039')->sole()->canSeeTaxAudit());
+        $this->assertFalse(User::where('staff_id', 'DEMO-0011')->sole()->canSeeTaxAudit());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void

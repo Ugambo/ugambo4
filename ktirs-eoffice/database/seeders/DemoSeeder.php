@@ -97,6 +97,12 @@ class DemoSeeder extends Seeder
         $make('DEMO-0035', 'Musa Garba', Rank::Staff, 'Store Officer', $dirs['AGSD'], null, [Roles::STOREKEEPER]);
         $make('DEMO-0036', 'Jamilu Abdullahi', Rank::Staff, 'Revenue Accountant', $dirs['RAD'], null, [Roles::REVENUE_ACCOUNTING]);
         $make('DEMO-0037', 'Ladidi Usman', Rank::Staff, 'Accounts Officer', $dirs['FAD'], null, [Roles::ACCOUNTS]);
+        // Tax Audit & Compliance: its Director and a tax auditor; Legal Services' Director takes the cases referred
+        $tacd = $make('DEMO-0038', 'Nura Abubakar', Rank::Director, 'Director, '.$dirs['TACD']->name, $dirs['TACD']);
+        $dirs['TACD']->update(['head_user_id' => $tacd->id]);
+        $make('DEMO-0039', 'Amina Sule', Rank::Staff, 'Tax Auditor', $dirs['TACD'], null, [Roles::TAX_AUDITOR]);
+        $legal = $make('DEMO-0042', 'Idris Yakubu', Rank::Director, 'Director, '.$dirs['LSD']->name, $dirs['LSD']);
+        $dirs['LSD']->update(['head_user_id' => $legal->id]);
 
         // An Area Revenue Office: its Controller and an officer on the collections desk
         $funtua = Department::where('abbreviation', 'ARO-FUN')->first();
@@ -118,13 +124,13 @@ class DemoSeeder extends Seeder
             $u, SignatureImage::normalise(DemoSignature::png($u->name), removeWhite: false)
         ));
 
-        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class, DemoRegistrySeeder::class, DemoFilesSeeder::class, DemoCircularsSeeder::class, DemoStoresSeeder::class, DemoRevenueSeeder::class, DemoFinanceSeeder::class]);
+        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class, DemoRegistrySeeder::class, DemoFilesSeeder::class, DemoCircularsSeeder::class, DemoStoresSeeder::class, DemoRevenueSeeder::class, DemoFinanceSeeder::class, DemoTaxAuditSeeder::class]);
 
         $this->command?->newLine();
         $this->command?->warn('  DEMO USERS (sample data, shown once)');
         $this->command?->line('  Sign in with a staff ID, e.g. DEMO-0001 (EC), DEMO-0010 (Director, Field Operations), DEMO-0011 (staff)');
         $this->command?->line("  Shared demo password: {$password}");
-        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Revenue Operations), DEMO-0034 (ED Corporate Service). Storekeeper: DEMO-0035. Revenue Accountant: DEMO-0036. Accounts officer: DEMO-0037. Area Revenue Controller, Funtua: DEMO-0040 (officer DEMO-0041).');
+        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Revenue Operations), DEMO-0034 (ED Corporate Service). Storekeeper: DEMO-0035. Revenue Accountant: DEMO-0036. Accounts officer: DEMO-0037. Tax audit: DEMO-0038 (Director), DEMO-0039 (auditor); Director, Legal Services: DEMO-0042. Area Revenue Controller, Funtua: DEMO-0040 (officer DEMO-0041).');
         $this->command?->line('  Deactivate all DEMO- users and retire their HR records before go-live.');
         $this->command?->newLine();
     }

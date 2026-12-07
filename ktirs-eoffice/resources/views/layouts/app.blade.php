@@ -99,6 +99,25 @@
             </div>
         @endif
 
+        @if($user->canSeeTaxAudit())
+            @php
+                $auditDue = \App\Models\EnforcementCase::where('status', 'open')->where(fn ($q) => $q->where('officer_id', $user->id)->orWhere(fn ($w) => $w->whereNull('officer_id')->where('created_by', $user->id)))
+                    ->whereNotNull('follow_up_on')->whereDate('follow_up_on', '<=', today()->toDateString())->count()
+                    + \App\Models\AuditCase::where('lead_id', $user->id)->where('status', 'findings_issued')->whereNotNull('response_due_on')->whereDate('response_due_on', '<', today()->toDateString())->count();
+                $taxAuditAll = \App\Support\TaxAuditAccess::seesAll($user);
+            @endphp
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Tax audit</p>
+                <x-sidebar-link route="tax-audit.cases.index" match="tax-audit.cases.*" icon="search" label="Audit cases" :count="$auditDue ?: null" />
+                @if($taxAuditAll)<x-sidebar-link route="tax-audit.plans.index" match="tax-audit.plans.*" icon="calendar" label="Audit plans" />@endif
+                <x-sidebar-link route="tax-audit.enforcement.index" match="tax-audit.enforcement.*" icon="shield" label="Enforcement" />
+                @if($taxAuditAll)
+                    <x-sidebar-link route="tax-audit.employers.index" match="tax-audit.employers.*" icon="document" label="Employers' returns" />
+                    <x-sidebar-link route="tax-audit.reports" match="tax-audit.reports" icon="chart" label="Tax audit reports" />
+                @endif
+            </div>
+        @endif
+
         @if($user->canSeeStores())
             @php
                 $storePending = \App\Models\StockVoucher::where('status', 'pending')->whereIn('store_id', $user->isEc() ? \App\Models\Store::pluck('id') : $user->approvesStores())->where('recorded_by', '!=', $user->id)->count();
