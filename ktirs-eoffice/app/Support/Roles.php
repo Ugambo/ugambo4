@@ -36,6 +36,10 @@ final class Roles
 
     public const TAX_ADMIN_MANAGER = 'tax_admin_manager';
 
+    public const TAXPAYER_SERVICE_OFFICER = 'taxpayer_service_officer';
+
+    public const TAXPAYER_SERVICE_MANAGER = 'taxpayer_service_manager';
+
     // Permissions
     public const MANAGE_USERS = 'manage users';
 
@@ -106,6 +110,15 @@ final class Roles
     /** Read every office's taxpayers, assessments, TCCs, objections and refunds. */
     public const VIEW_TAX_ADMIN = 'view tax administration';
 
+    /** Take enquiries, complaints and TIN requests, and record outreach, at one's office. */
+    public const DO_TAXPAYER_SERVICE = 'do taxpayer service';
+
+    /** Reassign and reopen any case, any office; delete outreach records. */
+    public const MANAGE_TAXPAYER_SERVICE = 'manage taxpayer service';
+
+    /** Read every office's service cases, TIN requests and outreach, and the reports. */
+    public const VIEW_TAXPAYER_SERVICE = 'view taxpayer service';
+
     /** Read the full nominal roll (without editing). */
     public const VIEW_STAFF = 'view staff records';
 
@@ -126,6 +139,8 @@ final class Roles
             self::ROAD_TAX_MANAGER => 'Road taxes manager (fees, plate stock, agents, commission, all offices)',
             self::TAX_OFFICER => 'Tax officer (taxpayers, assessments, TCCs, objections, refunds at their office)',
             self::TAX_ADMIN_MANAGER => 'Tax administration manager (issues assessments, decides TCCs, objections, refunds)',
+            self::TAXPAYER_SERVICE_OFFICER => 'Taxpayer service officer (enquiries, complaints, TIN requests, outreach at their office)',
+            self::TAXPAYER_SERVICE_MANAGER => 'Taxpayer service manager (all offices; reassigns and reopens cases)',
         ];
     }
 
@@ -160,6 +175,8 @@ final class Roles
             self::ROAD_TAX_MANAGER => [self::MANAGE_ROAD_TAX, self::DO_ROAD_TAX, self::VIEW_ROAD_TAX],
             self::TAX_OFFICER => [self::DO_TAX_ADMIN],
             self::TAX_ADMIN_MANAGER => [self::MANAGE_TAX_ADMIN, self::DO_TAX_ADMIN, self::VIEW_TAX_ADMIN],
+            self::TAXPAYER_SERVICE_OFFICER => [self::DO_TAXPAYER_SERVICE],
+            self::TAXPAYER_SERVICE_MANAGER => [self::MANAGE_TAXPAYER_SERVICE, self::DO_TAXPAYER_SERVICE, self::VIEW_TAXPAYER_SERVICE],
         ];
     }
 

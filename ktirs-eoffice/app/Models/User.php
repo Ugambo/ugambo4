@@ -9,6 +9,7 @@ use App\Support\RoadTaxAccess;
 use App\Support\Roles;
 use App\Support\TaxAdminAccess;
 use App\Support\TaxAuditAccess;
+use App\Support\TaxpayerServiceAccess;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -228,6 +229,14 @@ class User extends Authenticatable
     }
 
     private ?bool $canSeeTaxAdminCache = null;
+
+    /** Sees the Taxpayer Service module (an office, or every office). Cases referred to anyone else show under "Cases referred to me". */
+    public function canSeeTaxpayerService(): bool
+    {
+        return $this->canSeeTaxpayerServiceCache ??= TaxpayerServiceAccess::hasAny($this);
+    }
+
+    private ?bool $canSeeTaxpayerServiceCache = null;
 
     public function canManageFinance(): bool
     {

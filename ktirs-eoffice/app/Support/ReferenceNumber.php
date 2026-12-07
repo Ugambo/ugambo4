@@ -19,9 +19,11 @@ use App\Models\OfficeFile;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\RoadPaper;
+use App\Models\ServiceCase;
 use App\Models\Setting;
 use App\Models\StockVoucher;
 use App\Models\TccApplication;
+use App\Models\TinRegistration;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -97,6 +99,17 @@ final class ReferenceNumber
         };
 
         return self::make((string) config('eoffice.tax_admin_department', 'PITD'), $type, $taken);
+    }
+
+    /** Taxpayer Service numbers, e.g. KTIRS/TSD/CAS/2027/0001 (service desk case) or REG (TIN request). */
+    public static function taxpayerService(string $type): string
+    {
+        $taken = match ($type) {
+            'CAS' => fn (string $ref) => ServiceCase::where('number', $ref)->exists(),
+            'REG' => fn (string $ref) => TinRegistration::where('number', $ref)->exists(),
+        };
+
+        return self::make((string) config('eoffice.taxpayer_service_department', 'TSD'), $type, $taken);
     }
 
     /** Dispatch register number, e.g. KTIRS/REG/DSP/2027/0001. */

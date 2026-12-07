@@ -10,6 +10,7 @@ use App\Enums\DocumentType;
 use App\Enums\FileRequestStatus;
 use App\Enums\ReturnStatus;
 use App\Enums\RoadPaperKind;
+use App\Enums\ServiceCategory;
 use App\Models\Assessment;
 use App\Models\AuditCase;
 use App\Models\BankLine;
@@ -31,11 +32,13 @@ use App\Models\RevenueCentre;
 use App\Models\RevenueReturn;
 use App\Models\RevenueTarget;
 use App\Models\RoadPaper;
+use App\Models\ServiceCase;
 use App\Models\Setting;
 use App\Models\StockLevel;
 use App\Models\StockVoucher;
 use App\Models\Store;
 use App\Models\TccApplication;
+use App\Models\TinRegistration;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\Finance\BudgetService;
@@ -48,6 +51,7 @@ use App\Support\RevenueAccess;
 use App\Support\RoadTaxAccess;
 use App\Support\TaxAdminAccess;
 use App\Support\TaxAuditAccess;
+use App\Support\TaxpayerServiceAccess;
 use App\Support\WorkingDays;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -229,7 +233,21 @@ class DashboardController extends Controller
             ];
         }
 
+        // Taxpayer service: open and overdue cases, complaints, TIN requests, this month's TINs
+        $servicePanel = null;
+        if ($user->canSeeTaxpayerService()) {
+            $cases = TaxpayerServiceAccess::scopeCases(ServiceCase::open(), $user)->get(['id', 'category', 'status', 'due_on', 'assigned_to']);
+            $regs = TaxpayerServiceAccess::scope(TinRegistration::query(), $user);
+            $servicePanel = [
+                'open' => $cases->count(), 'overdue' => $cases->filter(fn ($c) => $c->isOverdue())->count(), 'mine' => $cases->where('assigned_to', $user->id)->count(),
+                'complaints' => $cases->where('category', ServiceCategory::Complaint)->count(),
+                'registrations' => (clone $regs)->open()->count(),
+                'tins' => (clone $regs)->where('status', 'issued')->whereBetween('issued_on', [today()->startOfMonth()->toDateString(), today()->toDateString()])->count(),
+            ];
+        }
+
         return view('dashboard', [
+            'servicePanel' => $servicePanel,
             'taxAdminPanel' => $taxAdminPanel,
             'financePanel' => $financePanel,
             'roadTaxPanel' => $roadTaxPanel,

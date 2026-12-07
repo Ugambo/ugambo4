@@ -30,6 +30,7 @@ use App\Models\LeaveType;
 use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
+use App\Models\OutreachEvent;
 use App\Models\Payment;
 use App\Models\Plate;
 use App\Models\Posting;
@@ -39,6 +40,7 @@ use App\Models\RevenueReturn;
 use App\Models\RevenueTarget;
 use App\Models\RoadPaper;
 use App\Models\RoadTaxDay;
+use App\Models\ServiceCase;
 use App\Models\StaffRecord;
 use App\Models\StockItem;
 use App\Models\StockLevel;
@@ -48,6 +50,7 @@ use App\Models\TaxCollection;
 use App\Models\TaxHead;
 use App\Models\Taxpayer;
 use App\Models\TccApplication;
+use App\Models\TinRegistration;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\Finance\BudgetService;
@@ -55,6 +58,7 @@ use App\Services\RoadTax\CollectionService;
 use App\Support\RoadTaxAccess;
 use App\Support\Roles;
 use App\Support\TaxAdminAccess;
+use App\Support\TaxpayerServiceAccess;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -87,7 +91,7 @@ class SeederTest extends TestCase
 
         $this->assertSame(1, User::ofRank(Rank::ExecutiveChairman)->count());
         $this->assertSame(4, User::ofRank(Rank::ExecutiveDirector)->count());
-        $this->assertSame(7, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services and Road Taxes');
+        $this->assertSame(8, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes and Taxpayer Service');
         $this->assertSame(1, User::role(Roles::HR)->count());
         $this->assertSame(1, User::role(Roles::REGISTRY)->count());
         $this->assertSame(1, User::role(Roles::SECRETARY)->count());
@@ -215,7 +219,7 @@ class SeederTest extends TestCase
         $this->assertTrue(TaxAdminAccess::isManager(User::where('staff_id', 'DEMO-0013')->sole()));
         $this->assertTrue(User::where('staff_id', 'DEMO-0036')->sole()->canSeeTaxAdmin());
         $this->assertFalse(User::where('staff_id', 'DEMO-0039')->sole()->canSeeTaxAdmin(), 'tax auditors do not see taxpayers\' affairs here');
-        $this->assertSame(8, Taxpayer::count());
+        $this->assertSame(10, Taxpayer::count(), 'eight taxpayers, and two registered through the TIN requests');
         $this->assertEquals(['draft' => 1, 'issued' => 6, 'objected' => 1, 'revised' => 1], Assessment::get()->countBy(fn ($a) => $a->status->value)->all());
         $this->assertSame(17, TaxCollection::count());
         $this->assertSame(1, TaxCollection::whereNull('bank_line_id')->count());
@@ -224,6 +228,16 @@ class SeederTest extends TestCase
         $this->assertEquals(['partly_upheld', 'received', 'refused'], Objection::pluck('status')->map->value->sort()->values()->all());
         $this->assertEquals(['approved', 'paid', 'received', 'recommended'], Refund::pluck('status')->map->value->sort()->values()->all());
         $this->assertSame(1, TccApplication::get()->filter->isValid()->count());
+
+        // Taxpayer service: the desk at headquarters sees every office, Funtua's desk its own; cases, TIN requests, outreach
+        $this->assertTrue(TaxpayerServiceAccess::isManager(User::where('staff_id', 'DEMO-0048')->sole()));
+        $this->assertNull(TaxpayerServiceAccess::officeIds(User::where('staff_id', 'DEMO-0049')->sole()));
+        $this->assertSame([RevenueCentre::where('code', 'ARO-FUN')->value('id')], TaxpayerServiceAccess::workOfficeIds(User::where('staff_id', 'DEMO-0050')->sole()));
+        $this->assertFalse(User::where('staff_id', 'DEMO-0046')->sole()->canSeeTaxpayerService(), 'tax officers only see the cases referred to them');
+        $this->assertSame(14, ServiceCase::count());
+        $this->assertEquals(['closed' => 6, 'in_progress' => 2, 'open' => 4, 'resolved' => 2], ServiceCase::get()->countBy(fn ($c) => $c->status->value)->sortKeys()->all());
+        $this->assertEquals(['issued' => 2, 'query' => 1, 'received' => 2, 'rejected' => 1, 'submitted' => 1], TinRegistration::get()->countBy(fn ($r) => $r->status->value)->sortKeys()->all());
+        $this->assertSame(6, OutreachEvent::count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void

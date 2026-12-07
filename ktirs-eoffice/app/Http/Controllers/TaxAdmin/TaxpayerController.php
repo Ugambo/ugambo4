@@ -8,6 +8,7 @@ use App\Models\RevenueCentre;
 use App\Models\Taxpayer;
 use App\Services\TaxAdmin\AssessmentService;
 use App\Support\TaxAdminAccess;
+use App\Support\TaxpayerServiceAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -64,6 +65,7 @@ class TaxpayerController extends Controller
             'taxpayer' => $taxpayer, 'assessments' => $assessments, 'receipts' => $receipts,
             'canWork' => TaxAdminAccess::canWorkAt($user, $taxpayer->revenue_centre_id),
             'owed' => $assessments->sum(fn ($a) => $a->balance()),
+            'serviceCases' => $user->canSeeTaxpayerService() ? TaxpayerServiceAccess::scopeCases($taxpayer->serviceCases()->getQuery(), $user)->latest('id')->limit(20)->get() : collect(),
         ]);
     }
 

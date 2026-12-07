@@ -1,0 +1,103 @@
+@php use App\Enums\RegistrationStatus as RS; $editable = $canWork && in_array($reg->status, [RS::Received, RS::Query], true); @endphp
+<x-app-layout :title="$reg->number">
+    <x-slot name="header">TIN request · {{ $reg->name }}</x-slot>
+    @include('taxpayer-service.partials.nav')
+
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+        <span class="font-mono text-sm text-gray-600">{{ $reg->number }}</span>
+        <span class="badge {{ $reg->status->badgeClasses() }}">{{ $reg->status->label() }}</span>
+        @if($reg->isOverdue())<span class="badge bg-red-100 text-red-800">Overdue since {{ $reg->dueOn()->format('j M') }}</span>@endif
+        <span class="ml-auto flex flex-wrap gap-2">
+            <a href="{{ route('taxpayer-service.registrations.slip', $reg) }}" class="btn-secondary btn-sm"><x-icon name="document" class="h-4 w-4" /> Acknowledgment slip</a>
+            @if($reg->status === RS::Issued)<a href="{{ route('taxpayer-service.registrations.notice', $reg) }}" class="btn-primary btn-sm"><x-icon name="document" class="h-4 w-4" /> TIN notification</a>@endif
+        </span>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div class="min-w-0 space-y-6 lg:col-span-2">
+            <section class="card">
+                <dl class="card-body grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                    <div><dt class="text-gray-500">Applicant</dt><dd>{{ $reg->name }}<div class="text-xs text-gray-500">{{ $reg->type->label() }}</div></dd></div>
+                    <div><dt class="text-gray-500">Registration number</dt><dd>{{ $reg->rc_number ?? '—' }}</dd></div>
+                    <div><dt class="text-gray-500">Address</dt><dd>{{ $reg->address ?? '—' }}</dd></div>
+                    <div><dt class="text-gray-500">Business or occupation</dt><dd>{{ $reg->business_nature ?? '—' }}</dd></div>
+                    <div><dt class="text-gray-500">Phone · email</dt><dd>{{ $reg->phone ?? '—' }}@if($reg->email)<div class="break-all text-xs">{{ $reg->email }}</div>@endif</dd></div>
+                    <div><dt class="text-gray-500">Contact person</dt><dd>{{ $reg->contact_person ?? '—' }}</dd></div>
+                    <div><dt class="text-gray-500">Received</dt><dd>{{ $reg->received_on->format('j M Y') }} · {{ $reg->creator->name }}<div class="text-xs text-gray-500">{{ $reg->officeName() }}</div></dd></div>
+                    <div><dt class="text-gray-500">Tax office</dt><dd>{{ $reg->taxOffice->name }}</dd></div>
+                    @if($reg->query_note && $reg->status === RS::Query)<div class="sm:col-span-2 rounded-md bg-gold-50 p-3"><dt class="font-medium text-gold-900">Missing</dt><dd class="whitespace-pre-line">{{ $reg->query_note }}</dd></div>@endif
+                    @if($reg->status === RS::Issued)<div class="sm:col-span-2 border-t border-gray-100 pt-3"><dt class="text-gray-500">TIN</dt><dd><span class="font-mono text-base font-semibold">{{ $reg->tin }}</span> · issued {{ $reg->issued_on->format('j M Y') }}
+                        @if($reg->taxpayer)<div class="text-xs">On the register as @if($seesTaxpayers)<a href="{{ route('tax-admin.taxpayers.show', $reg->taxpayer) }}" class="text-brand-700 hover:underline">{{ $reg->taxpayer->label() }}</a>@else{{ $reg->taxpayer->label() }}@endif</div>@endif</dd></div>@endif
+                    @if($reg->rejection_reason)<div class="sm:col-span-2 border-t border-gray-100 pt-3"><dt class="text-gray-500">Rejected · {{ $reg->decider?->name }}</dt><dd class="whitespace-pre-line">{{ $reg->rejection_reason }}</dd></div>@endif
+                </dl>
+            </section>
+
+            <form method="POST" action="{{ route('taxpayer-service.registrations.checks', $reg) }}" class="card">@csrf
+                <div class="card-header"><h2 class="font-semibold">Papers checked</h2></div>
+                <ul class="card-body space-y-2 text-sm">
+                    @foreach($checks as $k => $label)
+                        <li><label class="flex items-start gap-2"><input type="checkbox" name="checks[{{ $k }}]" value="1" @checked(! empty(($reg->checks ?? [])[$k])) @disabled(! $editable) class="mt-0.5 rounded border-gray-300"> {{ $label }}</label></li>
+                    @endforeach
+                </ul>
+                @error('checks')<p class="form-error px-4">{{ $message }}</p>@enderror
+                @if($editable)<div class="border-t border-gray-100 px-4 py-3"><button class="btn-secondary btn-sm">Save the checks</button></div>@endif
+            </form>
+
+            @if($duplicates->isNotEmpty())
+                <section class="card border-gold-300">
+                    <div class="card-header"><h2 class="font-semibold text-gold-900">Already on the register?</h2></div>
+                    <p class="px-4 pt-3 text-sm text-gray-600">These taxpayers share the phone, registration number or name. If the applicant already has a TIN, give it to them and reject this request.</p>
+                    <ul class="divide-y divide-gray-100 text-sm">
+                        @foreach($duplicates as $d)<li class="flex flex-wrap justify-between gap-2 px-4 py-2"><span>{{ $d->label() }}</span><span class="text-gray-500">{{ $d->phone }}{{ $d->rc_number ? ' · '.$d->rc_number : '' }}</span></li>@endforeach
+                    </ul>
+                </section>
+            @endif
+
+            <section class="card">
+                <div class="card-header"><h2 class="font-semibold">History</h2></div>
+                <ol class="divide-y divide-gray-100 text-sm">
+                    @foreach($history as $h)
+                        <li class="flex gap-3 px-4 py-2.5"><span class="w-32 shrink-0 text-gray-500">{{ $h->created_at->format('j M Y, H:i') }}</span><div class="min-w-0">{{ $h->description }}<div class="text-xs text-gray-500">{{ $h->causer?->name }}</div></div></li>
+                    @endforeach
+                </ol>
+            </section>
+        </div>
+
+        <aside class="order-first min-w-0 space-y-4 lg:order-none">
+            @if($editable)
+                <form method="POST" action="{{ route('taxpayer-service.registrations.submit', $reg) }}" class="card card-body space-y-2 text-sm">@csrf
+                    <p class="font-semibold">Send for a TIN</p>
+                    <p class="text-gray-600">Once every check is ticked and saved, send the request to the TIN system.</p>
+                    <button class="btn-primary btn-sm" @disabled(! $reg->allChecked())>Sent for a TIN</button>
+                </form>
+                <form method="POST" action="{{ route('taxpayer-service.registrations.query', $reg) }}" class="card card-body space-y-2 text-sm">@csrf
+                    <p class="font-semibold">Papers missing</p>
+                    <label for="query_note" class="form-label">What the applicant must bring</label>
+                    <textarea id="query_note" name="query_note" rows="2" required maxlength="2000" class="form-input">{{ old('query_note', $reg->query_note) }}</textarea>
+                    @error('query_note')<p class="form-error">{{ $message }}</p>@enderror
+                    <button class="btn-secondary btn-sm">Query the applicant</button>
+                </form>
+            @endif
+            @if($reg->status === RS::Submitted && $canWork)
+                <form method="POST" action="{{ route('taxpayer-service.registrations.issue', $reg) }}" class="card card-body space-y-2 text-sm">@csrf
+                    <p class="font-semibold">TIN issued</p>
+                    <label for="tin" class="form-label">TIN</label><input id="tin" name="tin" required maxlength="30" value="{{ old('tin') }}" class="form-input font-mono">
+                    @error('tin')<p class="form-error">{{ $message }}</p>@enderror
+                    <label for="issued_on" class="form-label">Issued on</label><input id="issued_on" name="issued_on" type="date" required value="{{ old('issued_on', today()->toDateString()) }}" min="{{ $reg->received_on->toDateString() }}" max="{{ today()->toDateString() }}" class="form-input">
+                    @error('issued_on')<p class="form-error">{{ $message }}</p>@enderror
+                    <p class="text-xs text-gray-500">The taxpayer is added to the register, kept by {{ $reg->taxOffice->name }}.</p>
+                    <button class="btn-primary btn-sm">Record the TIN</button>
+                </form>
+            @endif
+            @if($reg->status->isOpen() && $canWork)
+                <form method="POST" action="{{ route('taxpayer-service.registrations.reject', $reg) }}" class="card card-body space-y-2 text-sm">@csrf
+                    <p class="font-semibold">Reject</p>
+                    <label for="rejection_reason" class="form-label">Reason (e.g. already registered)</label>
+                    <textarea id="rejection_reason" name="rejection_reason" rows="2" required maxlength="2000" class="form-input"></textarea>
+                    @error('rejection_reason')<p class="form-error">{{ $message }}</p>@enderror
+                    <button class="btn-secondary btn-sm">Reject the request</button>
+                </form>
+            @endif
+        </aside>
+    </div>
+</x-app-layout>

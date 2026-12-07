@@ -26,7 +26,8 @@ files and approvals moving online between directorates.
 | 9c | Tax Audit & Compliance: yearly audit plans approved by the Director, audit cases from notice to findings, objection, payment, instalments or Legal; compliance visits and enforcement; employers' annual returns; letters and reports | **Done** |
 | 9d | Road Taxes: vehicle register, registration and renewals, papers and permits, drivers' licences, number plate stock, daily collections against banking, offences and fines, agents' commission, platform imports and reports | **Done** |
 | 9e | Revenue Administration: taxpayers, assessments with notices, receipts from the payment platform matched to bank statements, tax clearance certificates with public verification, objections, refunds, reports | **Done** |
-| 9 | Other department modules: ICT, Transport, Legal, Taxpayer Service (taxpayers from the TMS later; no money is handled here) | Next |
+| 9f | Taxpayer Service: service desk for enquiries, complaints and requests (referral, deadlines, ratings), TIN registration that adds taxpayers to the register, taxpayer education and outreach, reports | **Done** |
+| 9 | Other department modules: ICT, Transport, Legal (taxpayers from the TMS later; no money is handled here) | Next |
 | 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
 
 ## Run it locally
@@ -61,6 +62,7 @@ Sign in with an **email or staff ID**:
 | Director, Legal Services (takes tax cases referred to Legal) | `DEMO-0042` |
 | Director, Road Taxes · road tax officer (headquarters) · road tax officer (Funtua) | `DEMO-0043` · `DEMO-0044` · `DEMO-0045` |
 | Tax administration: Director, Personal Income Tax (manager) · tax officer (headquarters) · tax officer (Funtua) | `DEMO-0013` · `DEMO-0046` · `DEMO-0047` |
+| Taxpayer service: Director (manager) · officer at the desk at headquarters · front desk officer (Funtua) | `DEMO-0048` · `DEMO-0049` · `DEMO-0050` |
 
 All `DEMO-` users share the demo password printed by the seeder. Demo users are only seeded outside
 production (or with `EOFFICE_SEED_DEMO=true`). Deactivate them before go-live.
@@ -766,6 +768,79 @@ desk, and the Tax administration manager role to anyone else who decides (*Admin
 (*Admin → Settings → Tax administration*), then add taxpayers and import the platform's receipts and the banks'
 statements. If the department uses another code, set `EOFFICE_TAX_ADMIN_DEPARTMENT` in `.env`.
 
+## What Phase 9f contains
+
+**Taxpayer Service** (sidebar → *Taxpayer service*). The desk at headquarters belongs to the Taxpayer Service
+department; each Area Revenue Office's front desk records its own work.
+
+- **Service desk** (`KTIRS/TSD/CAS/{YEAR}/{SEQ}`): every enquiry, complaint or request, whether walk-in, phone,
+  email, letter, WhatsApp or the website, with who it is from (a TIN links it to the taxpayer on the register),
+  what it is about and the details.
+  - **Answered at the counter:** tick *Answered at the desk* and it is resolved at once.
+  - **Otherwise:** the officer keeps it, or assigns it, or refers it to anyone in the Service who can answer it (a tax
+    officer, Revenue Accounting, a Director). That person sees the case under *Cases referred to me* and works on it
+    even without the Taxpayer Service role.
+  - **The trail:** notes, what the taxpayer was told, waiting for the taxpayer, and assignments.
+  - **Closing:** whoever has the case resolves it; the desk confirms with the taxpayer and closes it with their rating
+    (1 to 5) and comments. A case is reopened, with a new deadline, if the taxpayer comes back.
+  - **Deadlines,** in working days: 5 for enquiries and requests, 3 for complaints, the next working day for urgent
+    cases. The managers are told of every complaint when it is received.
+  - **Acknowledgment slip** (PDF) with the case number and the date it is due.
+- **TIN registration** (`…/REG/…`): the request (individual, business, employer or MDA) is received at the desk,
+  with the tax office that will keep the taxpayer.
+  - The officer ticks the papers seen: form, identity, CAC or MDA letter, address, photograph. They can also query the
+    applicant for what is missing.
+  - Possible duplicates already on the register (same phone, registration number or a similar name) are shown, so a
+    second TIN is not requested.
+  - When all papers are checked, the request is sent for a TIN. The TIN is issued outside the e-Office, then recorded
+    here: the taxpayer is added to the register and the tax officers at that office are told.
+  - **PDFs:** an acknowledgment slip, and the **TIN notification** letter.
+  - Requests still open after the days allowed (default 3 working days) show as overdue.
+- **Outreach** (*Taxpayer service → Outreach*): workshops, radio and TV programmes, market and community visits,
+  schools and tax clubs, social media campaigns, with the place or medium, the audience and how many people were
+  reached.
+- **Reports** (Excel (CSV) or PDF; exports are recorded):
+  - **Service desk performance** by category, office and channel: received, resolved, on time, average working days,
+    still open, overdue, average rating;
+  - **Complaints**, every one with where it stands;
+  - **TIN registration** by kind of taxpayer and office, with days to the TIN and the TINs issued;
+  - **Outreach** by kind, with people reached.
+- **Reminders** (weekdays, 08:15): whoever has a case due today or overdue; the managers, of overdue cases and
+  complaints; the desk, of TIN requests overdue. One notice per person.
+- **Dashboard:** cases open, with you, overdue, complaints open, TIN requests being processed, TINs issued this month.
+  A taxpayer's page in Tax administration lists their service desk cases.
+- **Who sees what:**
+  - **Roles:** the new *Taxpayer service officer* and *Taxpayer service manager*; the Director of Taxpayer Service is a
+    manager.
+  - **Officers in the department** work at the desk at headquarters and see every office's cases.
+  - **Officers at an Area Revenue Office** work at that office, and its Controller and the heads over it see it.
+  - **The EC and the ED over the department** see everything.
+- **Settings** (*Admin → Settings → Taxpayer service*): working days to resolve a case, to resolve a complaint, and to
+  issue a TIN.
+
+Demo data: fourteen cases at headquarters and Funtua over the last weeks, covering:
+- answered at the desk, and referred to tax officers and Revenue Accounting;
+- resolved and rated, an urgent one, a reopened one;
+- a complaint overdue with the Director, and one with the Funtua tax officer.
+
+There are also seven TIN requests (two TINs issued, which added two taxpayers to the register; one sent and overdue,
+one queried, one not yet checked, one rejected as already registered, one just received) and six outreach activities.
+The Director is DEMO-0048, the officers are DEMO-0049 (headquarters) and DEMO-0050 (Funtua); DEMO-0046 sees the cases
+referred to them. All names, TINs and phone numbers are fictitious.
+
+### Upgrading an existing install to Phase 9f
+
+```bash
+php artisan migrate                                      # service cases and their trail, TIN requests, outreach
+php artisan db:seed --class=RolesAndPermissionsSeeder    # the Taxpayer service officer and manager roles and permissions
+```
+
+Then make sure the Director of Taxpayer Service (`TSD`) is set as the head of the department (*Admin →
+Departments*). Give the Taxpayer service officer role to the staff at the desk at headquarters and to each Area
+Revenue Office's front desk officer (placed in the office itself or one of its desks), and the manager role to anyone
+else who supervises (*Admin → Users*). Check the deadlines (*Admin → Settings → Taxpayer service*). If the department
+uses another code, set `EOFFICE_TAXPAYER_SERVICE_DEPARTMENT` in `.env`.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -779,7 +854,8 @@ Locally, `php artisan schedule:work` does the same. Scheduled jobs: the queue (e
 (monthly, on the 1st at 08:00) `files:overdue-reminders` (weekdays, 07:40) `revenue:late-reminders` (weekdays, 07:50: offices whose
 monthly collection return is past its due date) and `taxaudit:reminders` (weekdays, 07:55: audit responses and
 records overdue, enforcement follow-ups due) and `roadtax:reminders` (weekdays, 08:05: banking differences not explained, offices low on plates) and
-`taxadmin:reminders` (weekdays, 08:10: TCCs and objections due, collections not matched, refunds to pay).
+`taxadmin:reminders` (weekdays, 08:10: TCCs and objections due, collections not matched, refunds to pay) and
+`taxpayerservice:reminders` (weekdays, 08:15: service desk cases due or overdue, TIN requests overdue).
 
 ## Code map
 
@@ -881,6 +957,16 @@ app/Services/TaxAdmin/TaxAdminReportService.php   the four tax administration re
 app/Http/Controllers/TaxAdmin/         taxpayers, assessments, objections, TCCs, refunds, reports
 app/Http/Controllers/Revenue/{CollectionController,BankController}.php   receipts and bank reconciliation
 app/Console/Commands/TaxAdminReminders.php
+app/Models/{ServiceCase,ServiceCaseNote,TinRegistration,OutreachEvent}.php   taxpayer service
+app/Enums/{ServiceChannel,ServiceCategory,CaseStatus,RegistrationStatus,OutreachKind}.php
+app/Support/TaxpayerServiceAccess.php  the desk at headquarters, area front desks, referred cases
+app/Support/WorkingDays.php            also deadlines counted in working days (add)
+app/Services/TaxpayerServices/CaseService.php   opening, assigning and referring, notes, resolving, closing with a rating, reopening
+app/Services/TaxpayerServices/RegistrationService.php   TIN requests: checks, query, sending, the TIN and the new taxpayer
+app/Services/TaxpayerServices/TaxpayerServicePdf.php   acknowledgment slips and the TIN notification (PDF)
+app/Services/TaxpayerServices/TaxpayerServiceReportService.php   the four taxpayer service reports
+app/Http/Controllers/TaxpayerServices/ service desk, TIN registration, outreach, reports
+app/Console/Commands/TaxpayerServiceReminders.php
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

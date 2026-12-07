@@ -34,3 +34,4 @@ Schedule::command('revenue:late-reminders')->weekdays()->at('07:50');
 Schedule::command('taxaudit:reminders')->weekdays()->at('07:55');
 Schedule::command('roadtax:reminders')->weekdays()->at('08:05');
 Schedule::command('taxadmin:reminders')->weekdays()->at('08:10');
+Schedule::command('taxpayerservice:reminders')->weekdays()->at('08:15');

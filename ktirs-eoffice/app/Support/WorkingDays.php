@@ -75,6 +75,21 @@ final class WorkingDays
         return $d;
     }
 
+    /** The date $days working days after $from (a deadline counted in working days). */
+    public static function add(CarbonInterface $from, int $days): CarbonInterface
+    {
+        $holidays = self::holidays();
+        $d = $from->copy()->startOfDay();
+        for ($n = 0, $guard = 0; $n < $days && $guard < 3660; $guard++) {
+            $d = $d->addDay();
+            if (! $d->isWeekend() && ! isset($holidays[$d->toDateString()])) {
+                $n++;
+            }
+        }
+
+        return $d;
+    }
+
     /** @return array<string,bool> */
     private static function holidays(): array
     {

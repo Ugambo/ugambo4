@@ -81,6 +81,13 @@ class Setting extends Model
             'reconcile_days' => ['Days before an unmatched bank credit or receipt is flagged', 'int', ['required', 'integer', 'min:1', 'max:60'], 'Tax administration',
                 'Revenue Accounting is reminded of bank credits and receipts not matched after this many days.'],
 
+            'service_case_days' => ['Working days to resolve a service desk case', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Taxpayer service',
+                'Enquiries and requests not resolved in this time are overdue; the person it is assigned to and the manager are reminded. An urgent case is due the next working day.'],
+            'complaint_days' => ['Working days to resolve a complaint', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Taxpayer service',
+                'The manager is told of every complaint when it is received.'],
+            'registration_days' => ['Working days to issue a TIN', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Taxpayer service',
+                'TIN requests still open after this time are shown as overdue.'],
+
             'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
             'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',
                 'public: anyone with the code sees reference, date, signatories and status. login: staff must sign in.',

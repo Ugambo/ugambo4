@@ -51,6 +51,11 @@ class Taxpayer extends Model
         return $this->hasMany(Refund::class);
     }
 
+    public function serviceCases(): HasMany
+    {
+        return $this->hasMany(ServiceCase::class);
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);

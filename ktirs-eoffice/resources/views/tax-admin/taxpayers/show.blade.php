@@ -53,6 +53,18 @@
                     @if($taxpayer->tccApplications->isEmpty() && $taxpayer->refunds->isEmpty())<li class="px-4 py-4 text-center text-gray-500">None.</li>@endif
                 </ul>
             </section>
+
+            @if($serviceCases->isNotEmpty())
+                <section class="card">
+                    <div class="card-header"><h2 class="font-semibold">Service desk cases</h2></div>
+                    <ul class="divide-y divide-gray-100 text-sm">
+                        @foreach($serviceCases as $c)
+                            <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"><span class="min-w-0"><a href="{{ route('taxpayer-service.cases.show', $c) }}" class="font-mono text-xs text-brand-700 hover:underline">{{ $c->number }}</a> {{ $c->subject }}</span>
+                                <span class="text-gray-500">{{ $c->received_at->format('j M Y') }}</span><span class="badge {{ $c->status->badgeClasses() }}">{{ $c->status->label() }}</span></li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
         </div>
 
         <aside class="order-first min-w-0 space-y-4 lg:order-none">

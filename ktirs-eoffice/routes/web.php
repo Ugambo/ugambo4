@@ -66,12 +66,17 @@ use App\Http\Controllers\TaxAudit\AuditPlanController;
 use App\Http\Controllers\TaxAudit\EmployerReturnController;
 use App\Http\Controllers\TaxAudit\EnforcementController;
 use App\Http\Controllers\TaxAudit\TaxAuditReportController;
+use App\Http\Controllers\TaxpayerServices\CaseController as ServiceCaseController;
+use App\Http\Controllers\TaxpayerServices\OutreachController;
+use App\Http\Controllers\TaxpayerServices\RegistrationController as TinRegistrationController;
+use App\Http\Controllers\TaxpayerServices\TaxpayerServiceReportController;
 use App\Http\Controllers\VerifyController;
 use App\Services\Finance\FinanceReportService;
 use App\Services\Revenue\RevenueReportService;
 use App\Services\Stores\StoreReportService;
 use App\Services\TaxAdmin\TaxAdminReportService;
 use App\Services\TaxAudit\TaxAuditReportService;
+use App\Services\TaxpayerServices\TaxpayerServiceReportService;
 use App\Support\Roles;
 use Illuminate\Support\Facades\Route;
 
@@ -435,6 +440,41 @@ Route::middleware('auth')->group(function () {
 
         Route::get('reports/{report?}', [TaxAdminReportController::class, 'show'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(TaxAdminReportService::REPORTS))->name('reports');
+    });
+
+    Route::prefix('taxpayer-service')->name('taxpayer-service.')->group(function () {
+        Route::get('cases', [ServiceCaseController::class, 'index'])->name('cases.index');
+        Route::get('cases/new', [ServiceCaseController::class, 'create'])->name('cases.create');
+        Route::post('cases', [ServiceCaseController::class, 'store'])->name('cases.store');
+        Route::get('cases/{case}', [ServiceCaseController::class, 'show'])->name('cases.show');
+        Route::post('cases/{case}/assign', [ServiceCaseController::class, 'assign'])->name('cases.assign');
+        Route::post('cases/{case}/notes', [ServiceCaseController::class, 'note'])->name('cases.note');
+        Route::post('cases/{case}/resolve', [ServiceCaseController::class, 'resolve'])->name('cases.resolve');
+        Route::post('cases/{case}/close', [ServiceCaseController::class, 'close'])->name('cases.close');
+        Route::post('cases/{case}/reopen', [ServiceCaseController::class, 'reopen'])->name('cases.reopen');
+        Route::get('cases/{case}/slip', [ServiceCaseController::class, 'slip'])->middleware('throttle:60,1')->name('cases.slip');
+
+        Route::get('registrations', [TinRegistrationController::class, 'index'])->name('registrations.index');
+        Route::get('registrations/new', [TinRegistrationController::class, 'create'])->name('registrations.create');
+        Route::post('registrations', [TinRegistrationController::class, 'store'])->name('registrations.store');
+        Route::get('registrations/{registration}', [TinRegistrationController::class, 'show'])->name('registrations.show');
+        Route::post('registrations/{registration}/checks', [TinRegistrationController::class, 'checks'])->name('registrations.checks');
+        Route::post('registrations/{registration}/query', [TinRegistrationController::class, 'query'])->name('registrations.query');
+        Route::post('registrations/{registration}/submit', [TinRegistrationController::class, 'submit'])->name('registrations.submit');
+        Route::post('registrations/{registration}/issue', [TinRegistrationController::class, 'issue'])->name('registrations.issue');
+        Route::post('registrations/{registration}/reject', [TinRegistrationController::class, 'reject'])->name('registrations.reject');
+        Route::get('registrations/{registration}/slip', [TinRegistrationController::class, 'slip'])->middleware('throttle:60,1')->name('registrations.slip');
+        Route::get('registrations/{registration}/notice', [TinRegistrationController::class, 'notice'])->middleware('throttle:60,1')->name('registrations.notice');
+
+        Route::get('outreach', [OutreachController::class, 'index'])->name('outreach.index');
+        Route::get('outreach/new', [OutreachController::class, 'create'])->name('outreach.create');
+        Route::post('outreach', [OutreachController::class, 'store'])->name('outreach.store');
+        Route::get('outreach/{outreach}/edit', [OutreachController::class, 'edit'])->name('outreach.edit');
+        Route::put('outreach/{outreach}', [OutreachController::class, 'update'])->name('outreach.update');
+        Route::delete('outreach/{outreach}', [OutreachController::class, 'destroy'])->name('outreach.destroy');
+
+        Route::get('reports/{report?}', [TaxpayerServiceReportController::class, 'show'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(TaxpayerServiceReportService::REPORTS))->name('reports');
     });
 
     Route::prefix('tax-audit')->name('tax-audit.')->group(function () {

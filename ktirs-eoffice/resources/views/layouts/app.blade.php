@@ -151,6 +151,25 @@
             </div>
         @endif
 
+        @if($user->canSeeTaxpayerService())
+            @php
+                $tsMine = \App\Models\ServiceCase::open()->where('assigned_to', $user->id)->count();
+                $tsRegs = \App\Support\TaxpayerServiceAccess::scope(\App\Models\TinRegistration::open(), $user)->count();
+            @endphp
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Taxpayer service</p>
+                <x-sidebar-link route="taxpayer-service.cases.index" match="taxpayer-service.cases.*" icon="inbox" label="Service desk" :count="$tsMine ?: null" />
+                <x-sidebar-link route="taxpayer-service.registrations.index" match="taxpayer-service.registrations.*" icon="id-card" label="TIN registration" :count="$tsRegs ?: null" />
+                <x-sidebar-link route="taxpayer-service.outreach.index" match="taxpayer-service.outreach.*" icon="megaphone" label="Outreach" />
+                <x-sidebar-link route="taxpayer-service.reports" match="taxpayer-service.reports" icon="chart" label="Taxpayer service reports" />
+            </div>
+        @elseif($tsReferred = \App\Models\ServiceCase::open()->where('assigned_to', $user->id)->count())
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Taxpayer service</p>
+                <x-sidebar-link route="taxpayer-service.cases.index" match="taxpayer-service.cases.*" icon="inbox" label="Cases referred to me" :count="$tsReferred" />
+            </div>
+        @endif
+
         @if($user->canSeeRoadTaxes())
             @php
                 $roadIds = \App\Support\RoadTaxAccess::officeIds($user);

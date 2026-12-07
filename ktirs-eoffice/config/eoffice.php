@@ -60,6 +60,10 @@ return [
     'tcc_days' => 14,
     'refund_ec_threshold' => 1000000,
     'reconcile_days' => 5,
+    'taxpayer_service_department' => env('EOFFICE_TAXPAYER_SERVICE_DEPARTMENT', 'TSD'),
+    'service_case_days' => 5,
+    'complaint_days' => 3,
+    'registration_days' => 3,
 
     /*
     | Directorate registers: besides the people in a document's trail, these may
