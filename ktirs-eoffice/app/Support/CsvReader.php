@@ -52,12 +52,15 @@ final class CsvReader
         return [$rows, null];
     }
 
-    /** Neutralises spreadsheet formulas in exported cells (CSV injection). */
+    /** Neutralises spreadsheet formulas in exported cells (CSV injection); plain numbers such as -1,250.00 are left as they are. */
     public static function safe(mixed $value): string
     {
         $value = (string) $value;
+        if ($value === '' || preg_match('/^-?[0-9][0-9,]*(\.[0-9]+)?%?$/', $value)) {
+            return $value;
+        }
 
-        return $value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) ? "'".$value : $value;
+        return in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) ? "'".$value : $value;
     }
 
     /** A strict date from a CSV cell: YYYY-MM-DD or DD/MM/YYYY, and a real day (no 31/02). */

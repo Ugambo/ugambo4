@@ -30,7 +30,9 @@ files and approvals moving online between directorates.
 | 9g | ICT: help desk for every member of staff (deadlines by priority, technicians, ratings), equipment register with issue, repair and disposal history and a handover form, licences and renewals, reports; a Front desk unit in every Area Revenue Office | **Done** |
 | 9h | Transport: vehicle requests approved by the head of unit and allocated a vehicle and driver (no clashes, no expired papers or licences), a trip authority, the fleet register with papers and services, drivers, fuel log, maintenance jobs, reports; a Transport unit under Administration | **Done** |
 | 9i | Legal Services: matters in court (from Tax Audit's referrals or opened by Legal) with the court diary, sittings, judgment, appeal and recovery; requests for legal advice from any member of staff with deadlines and a signed advice; the register of the Service's agreements with renewals and notices; reports | **Done** |
-| 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
+| 10 | Hardening and deployment: security review, two-step sign-in (TOTP) for the EC, EDs, Directors and Super Admins, backups with restore, system health checks, [`DEPLOY.md`](DEPLOY.md), [`USER-GUIDE.md`](USER-GUIDE.md) | **Done** |
+
+**Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
 ## Run it locally
 
@@ -1104,6 +1106,51 @@ Then:
   the agreements in force with their signed copies.
 - If Legal sits elsewhere, set `EOFFICE_LEGAL_DEPARTMENT` in `.env`.
 
+## What Phase 10 contains
+
+- **Two-step sign-in** (`app/Support/TwoFactor.php`): after the password, a 6-digit code from an authenticator app
+  (Google Authenticator, Microsoft Authenticator, Authy). Set up under *Profile → Two-step sign-in* with a QR code; 8
+  one-time recovery codes are shown once (stored only as hashes); the secret is stored encrypted. A code cannot be used
+  twice; 5 wrong codes lock the step for 15 minutes; recovery-code sign-ins are logged and warn the user.
+  **Required** on the live server (`APP_ENV=production`, or `EOFFICE_TWO_FACTOR_ENFORCE=true`) for the ranks in
+  `EOFFICE_TWO_FACTOR_RANKS` (default `ec,ed,director`) and every Super Admin: they are taken to the set-up page until
+  it is done. Users move to a new phone themselves; a Super Admin can reset it for someone who lost both phone and
+  codes (*Admin → Users*), never their own. Every change is in the audit log.
+- **Security review**: a content security policy on every page (no outside hosts, no framing, no plugins); CSV exports
+  can no longer carry spreadsheet formulas (titles and column names included; plain numbers stay numbers); registry
+  letter bodies are sanitised like documents; a new password or deactivation signs the user out everywhere else; an
+  access sweep of every page as plain staff and as an ICT officer found no leaks; `composer audit` and `npm audit` clean.
+- **Backups** (`app/Services/System/BackupService.php`): `php artisan eoffice:backup`, nightly at 01:30: one zip in
+  `storage/app/backups` with the database (SQLite copy, or a MySQL/MariaDB dump written by PHP, so no `mysqldump` is
+  needed) and every stored file; AES-256 encrypted with `EOFFICE_BACKUP_PASSWORD`; kept `EOFFICE_BACKUP_KEEP_DAYS`
+  (14) days; optionally copied to `EOFFICE_BACKUP_COPY_TO`. Super Admins are notified if one fails.
+  *Admin → Backups*: the list, the last attempt, **Back up now** (run by the scheduler within a minute, so a large backup
+  is not cut short), and downloads (password asked again; logged).
+- **Restore** (`app/Services/System/RestoreService.php`): `php artisan eoffice:restore <file>` takes the e-Office offline,
+  makes a safety backup, replaces the database, moves the present files aside (not deleted) and puts back the backup's.
+- **System health** (`app/Services/System/SystemHealth.php`): *Admin → System health* and `php artisan eoffice:check`
+  check the environment, debug mode, HTTPS and secure cookies, email, PHP and its extensions, writable folders, disk
+  space, the scheduler (a heartbeat every minute), the queue and failed jobs, backups, demo users, Super Admins and
+  two-step sign-in. The command exits with an error if a check fails.
+- **Documents**: [`DEPLOY.md`](DEPLOY.md) (cPanel installation, `.env`, cron, HTTPS, email, two-step sign-in, backups
+  and restoring, go-live checklist, updating, troubleshooting) and [`USER-GUIDE.md`](USER-GUIDE.md) (for staff, by post
+  and by unit, and for ICT administrators). `.env.example` is now in the repository (it was excluded by mistake).
+
+### Upgrading an existing install to Phase 10
+
+```bash
+php artisan migrate        # two-step sign-in columns on users
+php artisan optimize
+php artisan eoffice:check  # see what is left to set up
+```
+
+Then, in `.env` (and `php artisan optimize` again):
+- `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=warning`, and `SESSION_SECURE_COOKIE=true` once on HTTPS.
+- `EOFFICE_BACKUP_PASSWORD` (write it down with `APP_KEY` and keep both off the server), and optionally
+  `EOFFICE_BACKUP_COPY_TO`.
+- `EOFFICE_TWO_FACTOR_RANKS` if two-step sign-in should cover other ranks. Tell the EC, EDs and Directors before
+  switching to production: they will be asked to set it up at their next sign-in.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -1122,7 +1169,8 @@ records overdue, enforcement follow-ups due) and `roadtax:reminders` (weekdays, 
 `ict:reminders` (weekdays, 08:20: help desk requests due, overdue or not assigned, licences expiring, fixes not
 confirmed closed) and `transport:reminders` (weekdays, 08:25: requests to approve or allocate, trips late back,
 vehicle papers, services and drivers' licences due) and `legal:reminders` (weekdays, 08:30: sittings coming and not
-recorded, advice due, referrals waiting, agreements ending).
+recorded, advice due, referrals waiting, agreements ending). `eoffice:backup` runs nightly at 01:30 (and within a minute of
+*Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
 
@@ -1265,6 +1313,13 @@ app/Services/Legal/LegalPdf.php        the signed advice (PDF)
 app/Services/Legal/LegalReportService.php  the five legal reports
 app/Http/Controllers/Legal/            advice, matters and referrals, agreements, reports
 app/Console/Commands/LegalReminders.php
+app/Support/TwoFactor.php              two-step sign-in: secrets, QR code, codes without replay, recovery codes
+app/Http/Controllers/TwoFactorController.php, Auth/TwoFactorChallengeController.php   set-up and the code at sign-in
+app/Http/Middleware/RequireTwoFactor.php   sends those who must use it to the set-up page
+app/Support/UserSessions.php           signs a user out of their other sessions
+app/Services/System/{BackupService,RestoreService,SystemHealth}.php   backups, restore, health checks
+app/Console/Commands/{BackupRun,BackupRestore,SystemCheck}.php   eoffice:backup, eoffice:restore, eoffice:check
+app/Http/Controllers/Admin/SystemController.php   Admin → Backups and System health
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\TwoFactor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,8 +25,17 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
-        $request->authenticate();
+        $user = $request->authenticate();
 
+        // With two-step sign-in on, the password alone does not sign in: the code is asked for next
+        if (TwoFactor::isOn($user)) {
+            $request->session()->regenerate();
+            $request->session()->put(TwoFactorChallengeController::PENDING, ['id' => $user->id, 'at' => now()->timestamp]);
+
+            return redirect()->route('two-factor.challenge');
+        }
+
+        Auth::login($user); // no "remember me": the idle timeout must always apply
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard', absolute: false));

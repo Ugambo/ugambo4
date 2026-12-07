@@ -295,6 +295,8 @@
                 @endcan
                 @can('manage settings')
                     <x-sidebar-link route="admin.settings.edit" match="admin.settings.*" icon="cog" label="Settings" />
+                    <x-sidebar-link route="admin.backups.index" match="admin.backups.*" icon="folder" label="Backups" />
+                    <x-sidebar-link route="admin.health" icon="check" label="System health" />
                 @endcan
                 @if($user->canViewAuditLog())
                     <x-sidebar-link route="admin.audit-log.index" icon="shield" label="Audit Log" />
@@ -377,6 +379,9 @@
             <div class="mb-4 flex items-start gap-2 rounded-md border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800" role="status">
                 <x-icon name="check" class="h-5 w-5 shrink-0" /> <span>{{ session('status') }}</span>
             </div>
+        @endif
+        @if (session('warning'))
+            <div class="mb-4 rounded-md border border-gold-400 bg-gold-50 px-4 py-3 text-sm text-gold-900" role="status">{{ session('warning') }}</div>
         @endif
         @if ($errors->any() && ! ($hideErrorSummary ?? false))
             <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">

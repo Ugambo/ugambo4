@@ -35,6 +35,22 @@ return [
     'login_max_attempts' => 5,
     'login_lockout_minutes' => 15,
 
+    /*
+    | Two-step sign-in (a 6-digit code from an authenticator app). Anyone may turn it on in My profile.
+    | When enforced, these ranks (and Super Admins) must set it up before they can do anything else.
+    | Enforced by default in production only, so the demo can be explored without a phone.
+    */
+    'two_factor_enforce' => (bool) env('EOFFICE_TWO_FACTOR_ENFORCE', env('APP_ENV') === 'production'),
+    /*
+    | Backups (php artisan eoffice:backup, nightly at 01:30): the database and stored files, in
+    | storage/app/backups. Set a password to encrypt them (AES-256), and a second folder to copy them to.
+    */
+    'backup_keep_days' => (int) env('EOFFICE_BACKUP_KEEP_DAYS', 14),
+    'backup_password' => env('EOFFICE_BACKUP_PASSWORD'),
+    'backup_copy_to' => env('EOFFICE_BACKUP_COPY_TO'),
+
+    'two_factor_ranks' => array_filter(explode(',', (string) env('EOFFICE_TWO_FACTOR_RANKS', 'ec,ed,director'))),
+
     // Verification page: 'public' (limited details, no login) or 'login'
     'verify_mode' => 'public',
 

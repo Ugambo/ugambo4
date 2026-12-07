@@ -1,5 +1,7 @@
 <?php
 
+use App\Services\System\BackupService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -38,3 +40,11 @@ Schedule::command('taxpayerservice:reminders')->weekdays()->at('08:15');
 Schedule::command('ict:reminders')->weekdays()->at('08:20');
 Schedule::command('transport:reminders')->weekdays()->at('08:25');
 Schedule::command('legal:reminders')->weekdays()->at('08:30');
+
+// Backups: nightly, and within a minute of "Back up now" (Admin → Backups); old ones are deleted after the days to keep
+Schedule::command('eoffice:backup')->dailyAt('01:30')->withoutOverlapping(120);
+Schedule::command('eoffice:backup --note="Asked for in Admin → Backups"')->everyMinute()->withoutOverlapping(120)
+    ->when(fn () => BackupService::takeRequest() !== null);
+
+// The scheduler's heartbeat, shown in Admin → System health
+Schedule::call(fn () => Cache::forever('eoffice:scheduler_heartbeat', now()->timestamp))->everyMinute()->name('scheduler-heartbeat');

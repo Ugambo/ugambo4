@@ -1,0 +1,209 @@
+# KTIRS e-Office: user guide
+
+The e-Office replaces paper memos, letters, files and registers at the Katsina State Internal Revenue
+Service. Everything you send, approve or file moves online, and every step is recorded.
+
+Part 1 is for **everyone**. Part 2 covers what each **post** does (Directors, EDs, the EC, P.A.s).
+Part 3 covers the **units with their own registers** (Registry, HR, Stores, Revenue, Finance, Tax Audit,
+Road Taxes, Tax Administration, Taxpayer Service, ICT, Transport, Legal). Part 4 is for **ICT administrators**.
+
+You only see the menus for your work: if a menu below is not in your sidebar, it is not part of your role.
+Ask ICT if you think it should be.
+
+---
+
+# Part 1: everyone
+
+## Signing in
+
+1. Open the e-Office address given by ICT (it starts with `https://`).
+2. Type your **staff ID** (e.g. `KT1234`) or your email, and your password.
+3. The first time, you are asked to choose a new password: at least 8 characters with capital and small
+   letters and a number. A short sentence you will remember is better than a word.
+
+Good to know:
+
+- After **5 wrong passwords** your account is locked for 15 minutes. If you have forgotten it, use
+  *Forgot your password?* on the sign-in page, or ask ICT to reset it.
+- You are **signed out after 30 minutes** without activity. Save drafts as you go.
+- Never share your password or let someone else work under your name: every action is recorded against it.
+- Sign out (top-right menu → *Sign out*) when you leave a shared computer.
+
+## Two-step sign-in
+
+The EC, EDs, Directors and ICT administrators must use **two-step sign-in**; anyone else may turn it on.
+After your password, the e-Office asks for a 6-digit code from an app on your phone, so a stolen
+password alone cannot open your account.
+
+**To set it up** (you are taken there at your first sign-in if your post requires it, or go to
+*Profile → Two-step sign-in*):
+
+1. Install **Google Authenticator**, **Microsoft Authenticator** or **Authy** on your phone (free).
+2. In the app, add an account and scan the square code on the screen.
+3. Type the 6-digit code the app shows, and press *Turn on*.
+4. You are shown **8 recovery codes**. Print them or write them down and keep them somewhere safe, away
+   from your phone. Each one signs you in once if your phone is lost. They are not shown again.
+
+**Each time you sign in**: password, then the current code from the app (it changes every 30 seconds).
+
+- **New phone?** Sign in, go to *Profile → Two-step sign-in → Move to a new phone*, and scan the new code.
+- **Lost your phone?** On the code screen choose *Lost your phone? Use a recovery code*, then move to a new
+  phone as above. If you have no recovery codes left, go to ICT in person: they will check who you are and
+  reset it.
+- **Code refused?** Make sure the phone's time is set automatically, and type the newest code.
+- *Make new recovery codes* (Profile → Two-step sign-in) replaces the old ones, e.g. if they may have been seen.
+
+## Your profile
+
+Top-right menu → *Profile*:
+
+- **Your details** and **password**.
+- **Signature and signing PIN**: draw your signature on screen (finger, mouse or stylus) or upload a photo
+  of it on white paper, and choose a 6-digit PIN. You need both to approve or sign anything. Five wrong PINs
+  block signing for 15 minutes.
+- **Email notifications**: on by default. You also see every notification under the bell at the top.
+- **Two-step sign-in** (above).
+
+## The screen
+
+- The **sidebar** on the left (the ☰ button on a phone) lists your menus.
+- The **dashboard** shows what is waiting for you, what is overdue and, for heads, how their units are doing.
+- The **bell** shows new notifications: something sent to you, returned, approved, a reminder.
+- **New document** (gold button) starts a memo, letter, report, payment voucher, store requisition, leave
+  application or HR request.
+
+## Sending a document
+
+1. Press **New document** and choose the type.
+2. **To**: the person it is for. **Through** (optional): people it should pass through first, in order, e.g. your
+   HOD then your Director. **Copy** (cc): people who should see it but not act.
+3. Choose **urgency** (Normal, Urgent, Very Urgent) and tick **Confidential** if only the people in its trail and
+   the EC may see it.
+4. Write the subject and the text. Add **attachments** (scans, spreadsheets, photos).
+5. Choose the **file** it belongs to (every document goes into a file; ask the file registry if the right file
+   does not exist yet).
+6. *Save draft* to finish later (under **Drafts**), or **Send**.
+
+The e-Office gives it a reference such as `KTIRS/DIRA/MEMO/2026/0042`. You can **recall** what you sent until the
+first person opens it. Once anyone has signed it, it is locked: changes need a new document referring to it.
+
+## When a document reaches you
+
+Open it from the **Inbox** (most urgent and longest waiting first). Read the text, attachments and the minutes
+of the people before you, then:
+
+| Action | When |
+|---|---|
+| **Forward** | Pass it on with your minute (your comment or instruction) to the next person. |
+| **Sign and approve** | You approve it (Directors and above). Needs your signature and PIN. You may forward it for higher approval; the EC's approval is final and adds the office stamp. |
+| **Return** | Send it back to someone earlier in the trail, with the reason. |
+| **Ask clarification** | Send it to someone earlier in the trail with a question; they answer in their minute and forward it back to you. |
+| **Reject** | Refuse it, with the reason. The author is told. |
+| **Noted** | You have seen it and nothing more is needed from you. |
+| **Close & file** | The matter is finished: it is closed and stays in its file. |
+| **Add comment** | If you are copied, or handled it earlier, you can add a comment without holding it. |
+
+Anything you hold longer than the agreed number of working days is **overdue**: you get a reminder each weekday
+morning, and your heads see it on their dashboards.
+
+## Finding things
+
+- **Sent**: what you sent, and where each item is now.
+- **Copied to me**: items you were copied on.
+- **Search**: by reference, subject, text, sender, date, type or status. You only find what you are allowed to see.
+- **Files** (under Records): the files you may see, with every document filed in them.
+- **Organisation**: the structure of the Service and who heads each part.
+
+## Signed PDFs and checking a document
+
+*Download* on a document gives a PDF: the letterhead, the text, the signatures, the minute trail and, at the foot
+of every page, a **verification code and QR code**. Anyone (a bank, a taxpayer, another agency) can scan the QR
+code or enter the code on the e-Office's *Verify* page to check the document is genuine and has not been changed.
+A document not yet signed prints as a watermarked working copy.
+
+## Things everyone can do
+
+| What | Where |
+|---|---|
+| Apply for leave | *New document → Leave application*. It goes to your Director, then HR grants it. |
+| Ask HR for something (letter, record change, …) | *New document → HR request*. |
+| See your HR record | *Staff → My HR record*. |
+| Read circulars | *Staff → Circulars* (a number shows unread ones). |
+| Report a computer, printer or network problem | *ICT → My ICT requests*. You can rate the fix afterwards. |
+| See the equipment issued to you | *ICT → My equipment*. |
+| Ask for an official vehicle | *Transport → My vehicle requests*. Your head of unit approves; Transport allocates a vehicle and driver. |
+| Ask for legal advice | *Legal → Ask Legal*. |
+
+---
+
+# Part 2: by post
+
+## Heads of department and Directors
+
+- Your **Inbox** holds what needs your decision; the **Department register** lists every (non-confidential)
+  document of your units, so you can follow up work you are not holding.
+- **Sign and approve** needs your signature and PIN (Profile). Directors must also use **two-step sign-in**.
+- Leave applications of your staff come to you to approve before HR grants them.
+- Your dashboard shows your units' pending and overdue items. Chase overdue items: reminders go out every weekday.
+- Directors who run a unit with its own register (Part 3) also see that unit's menus and reports.
+
+## Executive Directors and the Executive Chairman
+
+- The dashboard shows pending and overdue items per directorate and the longest-waiting items.
+- The EC's approval is final and stamps the document. The EC can open any document; opening a confidential
+  document from outside its trail is recorded.
+- Reports in each unit's menu (e.g. *Revenue reports*, *Finance reports*) can be exported to Excel (CSV) or PDF.
+- If you are away, ask ICT for a **delegation** to your P.A. or another officer for the period.
+
+## P.A.s and secretaries
+
+With a delegation from your principal (set up by ICT under *Admin → Delegations*, with start and end dates) you
+can open their inbox, write for them, minute, forward and return. Each action shows "on behalf of" your principal.
+You **cannot approve or sign** for them: approval needs the principal's own signature and PIN.
+
+---
+
+# Part 3: units with their own registers
+
+Each unit's officers see the menus below. The Director (or head) of the unit manages it: assigns work, approves,
+and sees its reports. Daily reminders tell officers about items due or overdue.
+
+| Unit | Menu | What it does |
+|---|---|---|
+| **Registry** | *Records → Incoming letters, Dispatch* | Records letters received (scan or photograph each page), gives the bearer an acknowledgment slip, sends the letter to the right office; dispatches outgoing letters with proof of delivery. |
+| **File registry** | *Records → Files* | Opens files (number, classification, custodian), files documents and older papers, handles requests for files and keeps the movement card. |
+| **Human Resources** | *Human Resources* | Nominal roll and personnel records, postings and redeployments (with handover), leave (granting, balances, leave types), HR requests and reports. Asks ICT for accounts for new staff. |
+| **Stores** | *Stores* | Items and stock in each store, receipts, issues against approved store requisitions, returns, transfers, adjustments and write-offs, stock counts, bin cards, reports. |
+| **Revenue (field offices and Revenue Accounting)** | *Revenue* | Monthly collection returns from every office (controller → Director Field Operations → Revenue Accounting), targets, receipts from the payment platform, bank reconciliation, performance reports. |
+| **Finance & Accounts** | *Finance* | The budget by economic code, payment vouchers checked against budget lines, payments with deductions at source, refunds and agents' commission to pay, reports. |
+| **Tax Audit & Compliance** | *Tax audit* | Audit plans, audit cases from notice to findings, objections and payment; compliance visits and enforcement; employers' annual returns; letters and reports. Cases can be referred to Legal. |
+| **Road Taxes** | *Road taxes* | Vehicle register, registrations and renewals, papers and permits, number plate stock, daily collections against banking, offences and fines, agents, reports. |
+| **Tax Administration** | *Tax administration* | Taxpayers, assessments and notices, objections, tax clearance certificates (with public verification), refunds, reports. |
+| **Taxpayer Service** | *Taxpayer service* | The service desk for enquiries, complaints and requests (refer to the right office, deadlines, the taxpayer's rating), TIN registration, outreach and education, reports. Staff who receive a referred case see *Cases referred to me*. |
+| **ICT** | *ICT → Help desk, Asset register, Licences* | Help desk requests (assigned to technicians, deadlines by priority), the equipment register with issue, repair and disposal, licences and renewals, reports. |
+| **Transport** | *Transport → Vehicle requests, Fleet* | Allocates a vehicle and driver to approved requests (the e-Office refuses clashes, expired papers and expired licences), the trip authority, fleet papers, services, fuel and repairs, reports. |
+| **Legal Services** | *Legal → Requests for advice, Matters, Agreements* | Requests for advice (deadlines, a signed advice), matters in court with the court diary, sittings, judgments and recovery, referrals from Tax Audit, the register of the Service's agreements, reports. |
+
+---
+
+# Part 4: ICT administrators
+
+The *Admin* menu (Super Admins and those given the admin roles):
+
+| Menu | Use |
+|---|---|
+| **Users** | Find a user; edit rank, post, department and **functional roles**; deactivate (they are signed out at once); reset a password (a temporary one is shown once); **reset two-step sign-in** for someone who lost their phone and recovery codes — check who they are first. |
+| **Staff without accounts** | Staff on HR's nominal roll who have no login yet: create their account here. |
+| **Directorates / Departments / Units & Area Offices / Import structure** | The organisation, its heads and its codes. |
+| **Delegations** | Let a P.A. or officer act for someone for a period. Revoke when no longer needed. |
+| **Settings** | Letterhead details, reference formats, working days and public holidays, upload limits, idle sign-out, logo and stamp, unit settings. |
+| **Backups** | The nightly backups; *Back up now*; download a backup (asks for your password again and is recorded). Download one each week to the encrypted drive kept off-site. |
+| **System health** | Checks the server set-up, the scheduler, emails, backups and accounts. Look at it each week and after any change on the server. |
+| **Audit Log** | Every sign-in, view of a confidential item, action, download and admin change, with filters and exports. |
+
+Rules for administrators:
+
+- Use your own named account, with two-step sign-in. Keep at least two Super Admins.
+- Never ask a user for their password, PIN or recovery codes; reset them instead.
+- When someone leaves the Service or changes post, update or deactivate their account the same day.
+- Installation, restoring a backup and updates are in `DEPLOY.md`.

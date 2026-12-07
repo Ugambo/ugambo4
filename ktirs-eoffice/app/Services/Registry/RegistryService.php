@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Notifications\OfficeNotice;
 use App\Services\DocumentWorkflow;
 use App\Support\Attachments;
+use App\Support\HtmlBody;
 use App\Support\Office;
 use App\Support\ReferenceNumber;
 use App\Support\Roles;
@@ -49,7 +50,7 @@ class RegistryService
             $doc = new Document([
                 'type' => DocumentType::Incoming,
                 'subject' => $data['subject'],
-                'body' => $data['body'] ?? null,
+                'body' => isset($data['body']) ? HtmlBody::clean($data['body']) : null,
                 'urgency' => $data['urgency'] ?? 'normal',
                 'is_confidential' => (bool) ($data['is_confidential'] ?? false),
                 'addressed_to_id' => $to->id,

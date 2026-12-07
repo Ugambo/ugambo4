@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\ForcePasswordChange;
+use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
             EnsureAccountIsActive::class,
             ForcePasswordChange::class,
+            RequireTwoFactor::class,
         ]);
 
         $middleware->alias([

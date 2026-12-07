@@ -32,7 +32,7 @@ class StructureImportController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, StructureImporter::COLUMNS);
             foreach ($this->importer->export() as $row) {
-                fputcsv($out, $row);
+                fputcsv($out, array_map([CsvReader::class, 'safe'], $row));
             }
             fclose($out);
         }, 'ktirs-structure-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv']);

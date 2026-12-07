@@ -25,6 +25,7 @@
                 @if($user->paTo)<div><dt class="text-gray-500">P.A. to</dt><dd class="font-medium">{{ $user->paTo->name }}</dd></div>@endif
                 <div><dt class="text-gray-500">Roles</dt><dd class="font-medium">{{ $user->roles->map(fn ($r) => \App\Support\Roles::label($r->name))->join(', ') ?: '—' }}</dd></div>
                 <div><dt class="text-gray-500">Confidential audit permission</dt><dd class="font-medium">{{ $user->hasDirectPermission(\App\Support\Roles::AUDIT_CONFIDENTIAL) ? 'Yes' : 'No' }}</dd></div>
+                <div><dt class="text-gray-500">Two-step sign-in</dt><dd class="font-medium">{{ \App\Support\TwoFactor::isOn($user) ? 'On since '.$user->two_factor_confirmed_at->format('j M Y').' · '.\App\Support\TwoFactor::codesLeft($user).' recovery codes left' : (\App\Support\TwoFactor::isExpectedOf($user) ? 'Not set up (required for this post on the live system)' : 'Off') }}</dd></div>
                 <div><dt class="text-gray-500">Last sign-in</dt><dd class="font-medium">{{ $user->last_login_at?->format('j M Y, H:i') ?? 'Never' }}{{ $user->last_login_ip ? ' from '.$user->last_login_ip : '' }}</dd></div>
                 <div><dt class="text-gray-500">Password</dt><dd class="font-medium">{{ $user->must_change_password ? 'Temporary (must be changed at next sign-in)' : 'Set by user'.($user->password_changed_at ? ' on '.$user->password_changed_at->format('j M Y') : '') }}</dd></div>
             </dl>
@@ -83,6 +84,12 @@
                     @csrf
                     <button class="btn-secondary">Issue temporary password</button>
                 </form>
+                @if (\App\Support\TwoFactor::isOn($user) && ! $user->is(auth()->user()))
+                    <form method="POST" action="{{ route('admin.users.reset-two-factor', $user) }}" onsubmit="return confirm('Reset two-step sign-in for {{ addslashes($user->name) }}? Do this only when they have lost their phone and their recovery codes, and you have confirmed who they are.')">
+                        @csrf
+                        <button class="btn-secondary">Reset two-step sign-in</button>
+                    </form>
+                @endif
                 @unless($user->is(auth()->user()))
                     <form method="POST" action="{{ route('admin.users.toggle-active', $user) }}" onsubmit="return confirm('{{ $user->is_active ? 'Deactivate' : 'Reactivate' }} {{ addslashes($user->name) }}?')">
                         @csrf @method('PATCH')

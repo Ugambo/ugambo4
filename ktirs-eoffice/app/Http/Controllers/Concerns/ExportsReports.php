@@ -20,12 +20,12 @@ trait ExportsReports
         return response()->streamDownload(function () use ($result, $subtitle) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, [$result['title']]);
-            fputcsv($out, [$subtitle]);
+            fputcsv($out, [CsvReader::safe($result['title'])]);
+            fputcsv($out, [CsvReader::safe($subtitle)]);
             foreach ($result['tables'] as $table) {
                 fputcsv($out, []);
-                fputcsv($out, [$table['title']]);
-                fputcsv($out, array_map(fn ($c) => $c[0], $table['columns']));
+                fputcsv($out, [CsvReader::safe($table['title'])]);
+                fputcsv($out, array_map(fn ($c) => CsvReader::safe($c[0]), $table['columns']));
                 foreach ($table['rows'] as $row) {
                     fputcsv($out, array_map(fn ($cell) => CsvReader::safe(is_array($cell) ? $cell['text'] : $cell), $row));
                 }

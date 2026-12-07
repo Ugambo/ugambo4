@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\DirectorateController;
 use App\Http\Controllers\Admin\ExecutiveDirectorateController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StructureImportController;
+use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BrandingController;
@@ -84,6 +85,7 @@ use App\Http\Controllers\Transport\FuelController;
 use App\Http\Controllers\Transport\JobController as TransportJobController;
 use App\Http\Controllers\Transport\TransportReportController;
 use App\Http\Controllers\Transport\TripController;
+use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\VerifyController;
 use App\Services\Finance\FinanceReportService;
 use App\Services\Ict\IctReportService;
@@ -119,6 +121,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/profile/signature', [SignatureController::class, 'update'])->middleware('throttle:10,1')->name('profile.signature.update');
     Route::get('/profile/signature', [SignatureController::class, 'show'])->name('profile.signature.show');
     Route::put('/profile/pin', [SignatureController::class, 'updatePin'])->middleware('throttle:10,1')->name('profile.pin.update');
+    Route::get('/profile/two-factor', [TwoFactorController::class, 'show'])->name('profile.two-factor');
+    Route::post('/profile/two-factor', [TwoFactorController::class, 'store'])->middleware('throttle:10,1')->name('profile.two-factor.store');
+    Route::post('/profile/two-factor/recovery-codes', [TwoFactorController::class, 'regenerate'])->middleware('password.confirm')->name('profile.two-factor.codes');
+    Route::delete('/profile/two-factor', [TwoFactorController::class, 'destroy'])->middleware('password.confirm')->name('profile.two-factor.destroy');
 
     // Modules delivered in later phases: named now so the navigation is complete.
     // e-Memo and other directorate activities (memo, letter, report, voucher, store requisition)
@@ -684,6 +690,7 @@ Route::middleware('auth')->group(function () {
             Route::post('users/{user}/link-staff', [UserController::class, 'linkStaff'])->name('users.link-staff');
             Route::patch('users/{user}/toggle-active', [UserController::class, 'toggleActive'])->name('users.toggle-active');
             Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
+            Route::post('users/{user}/reset-two-factor', [TwoFactorController::class, 'reset'])->name('users.reset-two-factor');
             Route::resource('users', UserController::class)->except(['destroy']);
         });
 
@@ -707,6 +714,11 @@ Route::middleware('auth')->group(function () {
             Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
             Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
             Route::get('settings/stamp', [SettingsController::class, 'stamp'])->name('settings.stamp');
+            Route::get('backups', [SystemController::class, 'backups'])->name('backups.index');
+            Route::post('backups', [SystemController::class, 'requestBackup'])->middleware('throttle:5,10')->name('backups.store');
+            Route::get('backups/{name}', [SystemController::class, 'download'])->where('name', 'ktirs-eoffice-[0-9-]+\.zip')
+                ->middleware(['password.confirm', 'throttle:10,1'])->name('backups.download');
+            Route::get('health', [SystemController::class, 'health'])->name('health');
         });
 
         // Admins with audit rights and the Executive Chairman

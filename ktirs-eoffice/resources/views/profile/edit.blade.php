@@ -45,6 +45,21 @@
             </div>
         </div>
 
+        <div class="card">
+            <div class="card-header flex items-center justify-between gap-3">
+                <h2 class="font-semibold">Two-step sign-in</h2>
+                @if (\App\Support\TwoFactor::isOn($user))
+                    <span class="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">On</span>
+                @else
+                    <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">Off</span>
+                @endif
+            </div>
+            <div class="card-body flex flex-wrap items-center justify-between gap-3 text-sm">
+                <p class="max-w-xl text-gray-600">After your password, a 6-digit code from an authenticator app on your phone.@if (\App\Support\TwoFactor::isExpectedOf($user)) Required for your post on the live system.@endif</p>
+                <a href="{{ route('profile.two-factor') }}" class="btn-secondary btn-sm">{{ \App\Support\TwoFactor::isOn($user) ? 'Manage' : 'Set up' }}</a>
+            </div>
+        </div>
+
         @include('profile.partials.signature')
     </div>
 </x-app-layout>

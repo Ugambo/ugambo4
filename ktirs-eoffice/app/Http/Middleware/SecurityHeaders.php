@@ -17,6 +17,25 @@ class SecurityHeaders
         $response->headers->set('Referrer-Policy', 'same-origin');
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
+        // Nothing is loaded from other sites. Scripts allow inline handlers and Alpine (eval); the policy still
+        // blocks outside hosts, plugins, framing by other sites, and forms posting elsewhere. Responses that set
+        // their own (attachments, PDFs) keep theirs; the Vite dev server (public/hot) is left alone.
+        if (! $response->headers->has('Content-Security-Policy') && ! is_file(public_path('hot'))) {
+            $response->headers->set('Content-Security-Policy', implode('; ', [
+                "default-src 'self'",
+                "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+                "style-src 'self' 'unsafe-inline'",
+                "img-src 'self' data: blob:",
+                "font-src 'self' data:",
+                "connect-src 'self'",
+                "frame-src 'self'",
+                "object-src 'none'",
+                "base-uri 'self'",
+                "form-action 'self'",
+                "frame-ancestors 'self'",
+            ]));
+        }
+
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }

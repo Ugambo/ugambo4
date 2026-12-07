@@ -38,7 +38,8 @@ class LoginRequest extends FormRequest
         return ['login' => 'email or staff ID'];
     }
 
-    public function authenticate(): void
+    /** Checks the password; returns the user without signing in (the controller asks for a code first if needed). */
+    public function authenticate(): User
     {
         $this->ensureIsNotRateLimited();
 
@@ -65,9 +66,9 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        Auth::login($user); // no "remember me": the idle timeout must always apply
-
         RateLimiter::clear($this->accountKey());
+
+        return $user;
     }
 
     public function ensureIsNotRateLimited(): void

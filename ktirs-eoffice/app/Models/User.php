@@ -13,6 +13,7 @@ use App\Support\TaxAdminAccess;
 use App\Support\TaxAuditAccess;
 use App\Support\TaxpayerServiceAccess;
 use App\Support\TransportAccess;
+use App\Support\UserSessions;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -54,7 +55,19 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'signing_pin',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
+
+    protected static function booted(): void
+    {
+        // A new password, or a deactivated account, signs the person out everywhere else
+        static::updated(function (User $user) {
+            if ($user->wasChanged('password') || ($user->wasChanged('is_active') && ! $user->is_active)) {
+                UserSessions::endOthers($user);
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -62,6 +75,9 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password_changed_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
             'password' => 'hashed',
             'rank' => Rank::class,
             'is_active' => 'boolean',
