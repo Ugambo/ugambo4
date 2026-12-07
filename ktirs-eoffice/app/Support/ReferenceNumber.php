@@ -6,18 +6,22 @@ use App\Enums\DocumentType;
 use App\Enums\FileCategory;
 use App\Enums\RoadPaperKind;
 use App\Enums\StockVoucherKind;
+use App\Models\Assessment;
 use App\Models\AuditCase;
 use App\Models\Circular;
 use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\DocumentSequence;
 use App\Models\EnforcementCase;
+use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Models\RoadPaper;
 use App\Models\Setting;
 use App\Models\StockVoucher;
+use App\Models\TccApplication;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -79,6 +83,20 @@ final class ReferenceNumber
     public static function offenceTicket(): string
     {
         return self::make((string) config('eoffice.road_taxes_department', 'RTD'), 'OFF', fn (string $ref) => OffenceTicket::where('number', $ref)->exists());
+    }
+
+    /** Tax administration numbers, e.g. KTIRS/PITD/ASM/2027/0001 (assessment), TCA (TCC application), TCC (certificate), OBJ, RFD. */
+    public static function taxAdmin(string $type): string
+    {
+        $taken = match ($type) {
+            'ASM' => fn (string $ref) => Assessment::where('number', $ref)->exists(),
+            'TCA' => fn (string $ref) => TccApplication::where('number', $ref)->exists(),
+            'TCC' => fn (string $ref) => TccApplication::where('tcc_number', $ref)->exists(),
+            'OBJ' => fn (string $ref) => Objection::where('number', $ref)->exists(),
+            'RFD' => fn (string $ref) => Refund::where('number', $ref)->exists(),
+        };
+
+        return self::make((string) config('eoffice.tax_admin_department', 'PITD'), $type, $taken);
     }
 
     /** Dispatch register number, e.g. KTIRS/REG/DSP/2027/0001. */

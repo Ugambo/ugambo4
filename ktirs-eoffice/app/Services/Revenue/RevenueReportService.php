@@ -3,10 +3,12 @@
 namespace App\Services\Revenue;
 
 use App\Enums\ReturnStatus;
+use App\Models\BankLine;
 use App\Models\RevenueCentre;
 use App\Models\RevenueReturn;
 use App\Models\RevenueReturnLine;
 use App\Models\RevenueTarget;
+use App\Models\TaxCollection;
 use App\Models\TaxHead;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -24,6 +26,9 @@ class RevenueReportService
         'heads' => ['Collections by tax head', 'What was collected under each tax head against target in the period.'],
         'trend' => ['Monthly trend', 'Target and collections month by month through the year, with the running total.'],
         'status' => ['Return status and late returns', 'Where each office\'s return for the last month of the period stands, and which are late.'],
+        'receipts' => ['Receipts by tax and office', 'Receipts from the payment platform in the period, by tax head and office, and how much of each is matched to a bank credit.'],
+        'mda' => ['Receipts by MDA', 'Non-tax and other revenue receipts in the period by the MDA they were collected for.'],
+        'reconciliation' => ['Bank reconciliation', 'Bank credits in the period against receipts, by bank: matched, unmatched and not revenue.'],
     ];
 
     public function build(string $report, array $f): array
@@ -35,6 +40,9 @@ class RevenueReportService
             'heads' => $this->heads($f),
             'trend' => $this->trend($f),
             'status' => $this->status($f),
+            'receipts' => $this->receipts($f),
+            'mda' => $this->mda($f),
+            'reconciliation' => $this->reconciliation($f),
         };
     }
 
@@ -187,6 +195,87 @@ class RevenueReportService
                 'foot' => null, 'note' => $late ? 'They are reminded each morning until it is sent.' : 'None.',
             ],
         ]];
+    }
+
+    /** Receipts in the period's months, for the offices in view. */
+    private function receiptQuery(array $f)
+    {
+        $from = CarbonImmutable::create($f['year'], $f['from'], 1)->toDateString();
+        $to = CarbonImmutable::create($f['year'], $f['to'], 1)->endOfMonth()->toDateString();
+
+        return TaxCollection::query()->toBase()->whereBetween('paid_on', [$from, $to])
+            ->whereIn('revenue_centre_id', $this->centres($f)->pluck('id')->all() ?: [0]);
+    }
+
+    private function receipts(array $f): array
+    {
+        $rows = $this->receiptQuery($f)
+            ->selectRaw('tax_head_id, revenue_centre_id, count(*) as n, sum(amount) as total, sum(case when bank_line_id is null then amount else 0 end) as unmatched')
+            ->groupBy('tax_head_id', 'revenue_centre_id')->get();
+        $heads = TaxHead::ordered()->get()->keyBy('id');
+        $offices = $this->centres($f)->keyBy('id');
+        $byHead = $rows->groupBy('tax_head_id');
+        $grand = (float) $rows->sum('total');
+        $headRows = $heads->filter(fn ($h) => isset($byHead[$h->id]))->map(fn ($h) => [
+            $h->code, $h->name, number_format((int) $byHead[$h->id]->sum('n')), self::money($byHead[$h->id]->sum('total')),
+            $grand > 0 ? number_format($byHead[$h->id]->sum('total') / $grand * 100, 1).'%' : '—', self::money($byHead[$h->id]->sum('unmatched')),
+        ])->values()->all();
+        $byOffice = $rows->groupBy('revenue_centre_id');
+        $officeRows = $offices->filter(fn ($o) => isset($byOffice[$o->id]))->map(fn ($o) => [
+            $o->name, number_format((int) $byOffice[$o->id]->sum('n')), self::money($byOffice[$o->id]->sum('total')),
+            $grand > 0 ? number_format($byOffice[$o->id]->sum('total') / $grand * 100, 1).'%' : '—', self::money($byOffice[$o->id]->sum('unmatched')),
+        ])->values()->all();
+        $foot = [number_format((int) $rows->sum('n')), self::money($grand), $grand > 0 ? '100%' : '—', self::money($rows->sum('unmatched'))];
+
+        return ['tables' => [
+            ['title' => 'By tax head', 'rows' => $headRows, 'columns' => [['Code', 'left'], ['Tax head', 'left'], ['Receipts', 'right'], ['Amount', 'right'], ['Share', 'right'], ['Not matched to bank', 'right']],
+                'foot' => $headRows ? ['', 'Total', ...$foot] : null, 'note' => 'From the payment platform\'s receipts imported under Revenue → Collections.'],
+            ['title' => 'By office', 'rows' => $officeRows, 'columns' => [['Office', 'left'], ['Receipts', 'right'], ['Amount', 'right'], ['Share', 'right'], ['Not matched to bank', 'right']],
+                'foot' => $officeRows ? ['Total', ...$foot] : null, 'note' => null],
+        ]];
+    }
+
+    private function mda(array $f): array
+    {
+        $rows = $this->receiptQuery($f)->selectRaw("coalesce(mda, '') as mda, tax_head_id, count(*) as n, sum(amount) as total")->groupBy('mda', 'tax_head_id')->get();
+        $heads = TaxHead::pluck('name', 'id');
+        $table = $rows->sortBy([['mda', 'asc'], ['total', 'desc']])->map(fn ($r) => [
+            $r->mda !== '' ? $r->mda : 'Not given', $heads[$r->tax_head_id] ?? '—', number_format((int) $r->n), self::money($r->total),
+        ])->values()->all();
+
+        return ['tables' => [[
+            'title' => 'MDAs', 'rows' => $table, 'columns' => [['MDA', 'left'], ['Tax head', 'left'], ['Receipts', 'right'], ['Amount', 'right']],
+            'foot' => $table ? ['Total', '', number_format((int) $rows->sum('n')), self::money($rows->sum('total'))] : null,
+            'note' => 'Receipts with no MDA are taxes collected by KTIRS itself.',
+        ]]];
+    }
+
+    private function reconciliation(array $f): array
+    {
+        $from = CarbonImmutable::create($f['year'], $f['from'], 1)->toDateString();
+        $to = CarbonImmutable::create($f['year'], $f['to'], 1)->endOfMonth()->toDateString();
+        $receipts = $this->receiptQuery($f)->selectRaw('bank, count(*) as n, sum(amount) as total, sum(case when bank_line_id is null then amount else 0 end) as unmatched')
+            ->groupBy('bank')->get()->keyBy(fn ($r) => mb_strtolower($r->bank));
+        $credits = ($f['centres'] ?? null) === null
+            ? BankLine::query()->toBase()->whereBetween('value_date', [$from, $to])
+                ->selectRaw("bank, sum(amount) as total, sum(case when status = 'matched' then amount else 0 end) as matched, sum(case when status = 'unmatched' then amount else 0 end) as unmatched, sum(case when status = 'excluded' then amount else 0 end) as excluded")
+                ->groupBy('bank')->get()->keyBy(fn ($r) => mb_strtolower($r->bank))
+            : collect();
+        $banks = $receipts->keys()->merge($credits->keys())->unique()->sort()->values();
+        $rows = $banks->map(fn ($b) => [
+            $credits[$b]->bank ?? $receipts[$b]->bank, self::money($receipts[$b]->total ?? 0), self::money($receipts[$b]->unmatched ?? 0),
+            isset($credits[$b]) ? self::money($credits[$b]->total) : '—', isset($credits[$b]) ? self::money($credits[$b]->matched) : '—',
+            isset($credits[$b]) ? self::money($credits[$b]->unmatched) : '—', isset($credits[$b]) ? self::money($credits[$b]->excluded) : '—',
+        ])->all();
+
+        return ['tables' => [[
+            'title' => 'Banks', 'rows' => $rows,
+            'columns' => [['Bank', 'left'], ['Receipts', 'right'], ['Receipts not matched', 'right'], ['Bank credits', 'right'], ['Matched', 'right'], ['Credits not matched', 'right'], ['Not revenue', 'right']],
+            'foot' => $rows ? ['Total', self::money($receipts->sum('total')), self::money($receipts->sum('unmatched')), $credits->isEmpty() ? '—' : self::money($credits->sum('total')),
+                $credits->isEmpty() ? '—' : self::money($credits->sum('matched')), $credits->isEmpty() ? '—' : self::money($credits->sum('unmatched')), $credits->isEmpty() ? '—' : self::money($credits->sum('excluded'))] : null,
+            'note' => ($f['centres'] ?? null) === null ? 'Bank credits are by value date; receipts by date paid. Credits not matched are worked through under Revenue → Bank reconciliation.'
+                : 'Bank credits are shown only to Revenue Accounting and those who see every office.',
+        ]]];
     }
 
     /** @return Collection<int, RevenueCentre> */

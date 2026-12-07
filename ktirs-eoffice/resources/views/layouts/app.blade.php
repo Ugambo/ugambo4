@@ -83,6 +83,11 @@
                 <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Revenue</p>
                 <x-sidebar-link route="revenue.index" :match="['revenue.index', 'revenue.returns.*']" icon="banknotes" label="Monthly returns" :count="$revenueWaiting ?: null" />
                 <x-sidebar-link route="revenue.targets.index" match="revenue.targets.*" icon="calendar" label="Targets" />
+                <x-sidebar-link route="revenue.collections.index" match="revenue.collections.*" icon="document" label="Receipts" />
+                @if(\App\Support\RevenueAccess::centreIds($user) === null)
+                    @php $bankUnmatched = \App\Models\BankLine::where('status', 'unmatched')->count(); @endphp
+                    <x-sidebar-link route="revenue.bank.index" match="revenue.bank.*" icon="arrows" label="Bank reconciliation" :count="$bankUnmatched ?: null" />
+                @endif
                 <x-sidebar-link route="revenue.reports" match="revenue.reports" icon="chart" label="Revenue reports" />
             </div>
         @endif
@@ -96,6 +101,10 @@
                 <x-sidebar-link route="finance.payments.index" match="finance.payments.*" icon="banknotes" label="Payments" :count="$toPay ?: null" />
                 <x-sidebar-link route="finance.budget.index" match="finance.budget.*" icon="book" label="Budget" />
                 <x-sidebar-link route="finance.reports" match="finance.reports" icon="chart" label="Finance reports" />
+                @if($user->canManageFinance() && ! $user->canSeeTaxAdmin())
+                    @php $refundsToPay = \App\Models\Refund::where('status', 'approved')->count(); @endphp
+                    <x-sidebar-link route="tax-admin.refunds.index" match="tax-admin.refunds.*" icon="banknotes" label="Tax refunds to pay" :count="$refundsToPay ?: null" />
+                @endif
                 @if($user->canManageFinance() && ! $user->canSeeRoadTaxes())
                     @php $commissionToPay = \App\Models\AgentCommission::where('status', 'approved')->count(); @endphp
                     <x-sidebar-link route="road-taxes.agents.index" match="road-taxes.agents.*" icon="user-group" label="Agents' commission" :count="$commissionToPay ?: null" />
@@ -119,6 +128,26 @@
                     <x-sidebar-link route="tax-audit.employers.index" match="tax-audit.employers.*" icon="document" label="Employers' returns" />
                     <x-sidebar-link route="tax-audit.reports" match="tax-audit.reports" icon="chart" label="Tax audit reports" />
                 @endif
+            </div>
+        @endif
+
+        @if($user->canSeeTaxAdmin())
+            @php
+                $taIds = \App\Support\TaxAdminAccess::officeIds($user);
+                $taManager = \App\Support\TaxAdminAccess::isManager($user);
+                $tccWaiting = \App\Models\TccApplication::when($taIds !== null, fn ($q) => $q->whereIn('revenue_centre_id', $taIds ?: [0]))
+                    ->whereIn('status', $taManager ? ['recommended'] : ['received', 'under_review'])->count();
+                $objectionsOpen = $taManager ? \App\Models\Objection::open()->count() : 0;
+                $refundsWaiting = \App\Models\Refund::where('status', 'recommended')->get()->filter(fn ($r) => \App\Services\TaxAdmin\RefundService::canApprove($r, $user))->count();
+            @endphp
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Tax administration</p>
+                <x-sidebar-link route="tax-admin.taxpayers.index" match="tax-admin.taxpayers.*" icon="users" label="Taxpayers" />
+                <x-sidebar-link route="tax-admin.assessments.index" match="tax-admin.assessments.*" icon="document" label="Assessments" />
+                <x-sidebar-link route="tax-admin.objections.index" match="tax-admin.objections.*" icon="exclamation" label="Objections" :count="$objectionsOpen ?: null" />
+                <x-sidebar-link route="tax-admin.tcc.index" match="tax-admin.tcc.*" icon="check" label="Clearance certificates" :count="$tccWaiting ?: null" />
+                <x-sidebar-link route="tax-admin.refunds.index" match="tax-admin.refunds.*" icon="banknotes" label="Refunds" :count="$refundsWaiting ?: null" />
+                <x-sidebar-link route="tax-admin.reports" match="tax-admin.reports" icon="chart" label="Tax administration reports" />
             </div>
         @endif
 

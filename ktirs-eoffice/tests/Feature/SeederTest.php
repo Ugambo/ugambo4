@@ -6,9 +6,11 @@ use App\Enums\AuditOutcome;
 use App\Enums\Rank;
 use App\Enums\ReturnStatus;
 use App\Models\AgentCommission;
+use App\Models\Assessment;
 use App\Models\AuditCase;
 use App\Models\AuditCaseEvent;
 use App\Models\AuditPlan;
+use App\Models\BankLine;
 use App\Models\BudgetAdjustment;
 use App\Models\BudgetAllocation;
 use App\Models\BudgetLine;
@@ -25,11 +27,13 @@ use App\Models\FileItem;
 use App\Models\FileRequest;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
+use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
 use App\Models\Payment;
 use App\Models\Plate;
 use App\Models\Posting;
+use App\Models\Refund;
 use App\Models\RevenueCentre;
 use App\Models\RevenueReturn;
 use App\Models\RevenueTarget;
@@ -40,13 +44,17 @@ use App\Models\StockItem;
 use App\Models\StockLevel;
 use App\Models\StockVoucher;
 use App\Models\Store;
+use App\Models\TaxCollection;
 use App\Models\TaxHead;
+use App\Models\Taxpayer;
+use App\Models\TccApplication;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\Finance\BudgetService;
 use App\Services\RoadTax\CollectionService;
 use App\Support\RoadTaxAccess;
 use App\Support\Roles;
+use App\Support\TaxAdminAccess;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -200,6 +208,22 @@ class SeederTest extends TestCase
         $funtua = User::where('staff_id', 'DEMO-0045')->sole();
         $this->assertSame([RevenueCentre::where('code', 'ARO-FUN')->value('id')], RoadTaxAccess::workOfficeIds($funtua));
         $this->assertFalse(User::where('staff_id', 'DEMO-0041')->sole()->canSeeRoadTaxes());
+
+        // Tax administration: taxpayers, assessments at each stage, receipts and statements mostly matched, TCCs, objections, refunds
+        $this->assertSame(2, User::role(Roles::TAX_OFFICER)->count());
+        $this->assertSame([RevenueCentre::where('code', 'ARO-FUN')->value('id')], TaxAdminAccess::workOfficeIds(User::where('staff_id', 'DEMO-0047')->sole()));
+        $this->assertTrue(TaxAdminAccess::isManager(User::where('staff_id', 'DEMO-0013')->sole()));
+        $this->assertTrue(User::where('staff_id', 'DEMO-0036')->sole()->canSeeTaxAdmin());
+        $this->assertFalse(User::where('staff_id', 'DEMO-0039')->sole()->canSeeTaxAdmin(), 'tax auditors do not see taxpayers\' affairs here');
+        $this->assertSame(8, Taxpayer::count());
+        $this->assertEquals(['draft' => 1, 'issued' => 6, 'objected' => 1, 'revised' => 1], Assessment::get()->countBy(fn ($a) => $a->status->value)->all());
+        $this->assertSame(17, TaxCollection::count());
+        $this->assertSame(1, TaxCollection::whereNull('bank_line_id')->count());
+        $this->assertEquals(['matched' => 16, 'unmatched' => 1, 'excluded' => 1], BankLine::get()->countBy(fn ($l) => $l->status->value)->all());
+        $this->assertEquals(['issued', 'received', 'recommended', 'refused', 'under_review'], TccApplication::pluck('status')->map->value->sort()->values()->all());
+        $this->assertEquals(['partly_upheld', 'received', 'refused'], Objection::pluck('status')->map->value->sort()->values()->all());
+        $this->assertEquals(['approved', 'paid', 'received', 'recommended'], Refund::pluck('status')->map->value->sort()->values()->all());
+        $this->assertSame(1, TccApplication::get()->filter->isValid()->count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void

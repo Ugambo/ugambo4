@@ -7,6 +7,7 @@ use App\Support\FinanceAccess;
 use App\Support\RevenueAccess;
 use App\Support\RoadTaxAccess;
 use App\Support\Roles;
+use App\Support\TaxAdminAccess;
 use App\Support\TaxAuditAccess;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -220,6 +221,13 @@ class User extends Authenticatable
     }
 
     private ?bool $canSeeRoadTaxesCache = null;
+
+    public function canSeeTaxAdmin(): bool
+    {
+        return $this->canSeeTaxAdminCache ??= TaxAdminAccess::hasAny($this);
+    }
+
+    private ?bool $canSeeTaxAdminCache = null;
 
     public function canManageFinance(): bool
     {

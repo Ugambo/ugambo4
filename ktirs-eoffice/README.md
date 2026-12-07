@@ -25,6 +25,7 @@ files and approvals moving online between directorates.
 | 9b | Finance & Accounts: the budget by economic code (appropriation, supplementary budgets, reductions, virements, import), payment vouchers charged to budget lines, payments register with deductions at source, finance reports | **Done** |
 | 9c | Tax Audit & Compliance: yearly audit plans approved by the Director, audit cases from notice to findings, objection, payment, instalments or Legal; compliance visits and enforcement; employers' annual returns; letters and reports | **Done** |
 | 9d | Road Taxes: vehicle register, registration and renewals, papers and permits, drivers' licences, number plate stock, daily collections against banking, offences and fines, agents' commission, platform imports and reports | **Done** |
+| 9e | Revenue Administration: taxpayers, assessments with notices, receipts from the payment platform matched to bank statements, tax clearance certificates with public verification, objections, refunds, reports | **Done** |
 | 9 | Other department modules: ICT, Transport, Legal, Taxpayer Service (taxpayers from the TMS later; no money is handled here) | Next |
 | 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
 
@@ -59,6 +60,7 @@ Sign in with an **email or staff ID**:
 | Director, Tax Audit & Compliance · Tax auditor | `DEMO-0038` · `DEMO-0039` |
 | Director, Legal Services (takes tax cases referred to Legal) | `DEMO-0042` |
 | Director, Road Taxes · road tax officer (headquarters) · road tax officer (Funtua) | `DEMO-0043` · `DEMO-0044` · `DEMO-0045` |
+| Tax administration: Director, Personal Income Tax (manager) · tax officer (headquarters) · tax officer (Funtua) | `DEMO-0013` · `DEMO-0046` · `DEMO-0047` |
 
 All `DEMO-` users share the demo password printed by the seeder. Demo users are only seeded outside
 production (or with `EOFFICE_SEED_DEMO=true`). Deactivate them before go-live.
@@ -685,6 +687,85 @@ give the Road tax officer role to the staff at headquarters and on each Area Rev
 Plates*). Vehicles already licensed can be added from the platform's export (*Papers issued → Import*). If the
 department uses another code, set `EOFFICE_ROAD_TAXES_DEPARTMENT` in `.env`.
 
+## What Phase 9e contains
+
+**Revenue Administration** (sidebar → *Tax administration*, and *Revenue → Receipts* and *Bank reconciliation*).
+No money is received here: taxes are paid at the collecting banks or on the State's payment platform, and what
+they report is imported. Taxpayers are typed in for now (the TMS is not connected).
+
+- **Taxpayers** (*Tax administration → Taxpayers*): TIN, name, type (individual, business, employer), RC or BN
+  number, phone, email, address and the office that keeps the taxpayer. The taxpayer's page shows their
+  assessments, receipts, TCC applications, objections and refunds.
+- **Assessments** (`KTIRS/PITD/ASM/{YEAR}/{SEQ}`): self-assessment, best of judgement, government, additional or
+  levy, for a tax head and year (or period), with income assessed, tax payable and the basis. The officer drafts;
+  the manager or a head over the office issues, which prints the **notice of assessment** (PDF) with the due date
+  (default 30 days). Receipts are linked to the assessment to show what is paid and the balance; an assessment
+  past its due date with a balance is overdue. The manager can withdraw one issued in error.
+- **Objections** (`…/OBJ/…`): received against an issued assessment (flagged late after the objection period,
+  default 30 days), reviewed and decided by the manager: upheld (the assessment is withdrawn), partly upheld (a
+  revised assessment replaces it, and its receipts move to it), refused, withdrawn by the taxpayer, or appealed to
+  the Tax Appeal Tribunal.
+- **Receipts** (*Revenue → Receipts*): imported from the payment platform's export (CSV: `receipt_number, paid_on,
+  payer_name, tin, tax_head, office_code, mda, bank, payment_reference, amount, assessment_number`). All rows are
+  checked first and nothing is imported if any has a problem; receipts already imported are skipped. A receipt is
+  linked to its taxpayer by TIN and to its assessment by number when given.
+- **Bank reconciliation** (*Revenue → Bank reconciliation*, for Revenue Accounting and those who see every office):
+  statements from the collecting banks are imported (CSV: `value_date, reference, narration, amount`; only credits
+  are kept, and a statement imported twice adds nothing). *Match automatically* pairs a credit with a receipt by bank
+  and reference, or by bank, amount and a date within 3 days, only where there is one possible pair. Others are
+  matched by hand (one credit to one or more receipts that add up to it), or marked not revenue (e.g. a transfer
+  between KTIRS accounts) with a reason. Credits and receipts not matched after the days allowed (default 5) are
+  flagged.
+- **Tax clearance certificates** (`…/TCA/…` for the application, `…/TCC/…` for the certificate): the application is
+  received at an office; the last three years' income, tax assessed and tax paid are filled in from the records
+  (the officer completes years from before the e-Office from the returns file), the officer ticks the checks
+  (identity, three years, returns, tax paid, no arrears, no open audit) or queries the taxpayer, and recommends.
+  The application page warns of any assessment not fully paid. The manager issues the **certificate** (PDF, valid
+  to 31 December, with a QR code and code that anyone can check on the public verification page) or refuses it
+  with the reason. An application should be decided within the days allowed (default 14).
+- **Refunds** (`…/RFD/…`): a claim received at an office, reviewed by the officer who recommends an amount (not more
+  than claimed), approved by the manager, or by the Executive Chairman above the threshold (default ₦1,000,000),
+  or rejected. Finance & Accounts is told of an approved refund and records the payment (*Finance → Tax refunds to
+  pay* for those without Tax administration access).
+- **Reports** (Excel (CSV) or PDF; exports are recorded): *Tax administration → Reports*: assessments issued,
+  paid and outstanding with ageing; TCCs received, issued and refused, and days taken; top 50 taxpayers by tax
+  paid; objections and refunds. *Revenue → Reports* adds receipts by tax and office (with how much is matched to
+  the bank), receipts by MDA, and the bank reconciliation.
+- **Reminders** (weekdays, 08:10): tax officers of TCC applications at their office due within two days or
+  overdue; the managers of applications recommended or overdue and of objections open beyond the objection
+  period; Revenue Accounting of bank credits and receipts not matched; Finance of approved refunds not paid. One
+  notice per person.
+- **Dashboard:** tax owed and overdue, TCC applications open and overdue, objections open, refunds awaiting a
+  decision, and bank credits not matched. The sidebar counts TCCs, objections and refunds to act on.
+- **Who sees what:** the new *Tax officer* and *Tax administration manager* roles; the Director of Personal Income
+  Tax (`PITD`) is a manager. An officer works at the offices they belong to (headquarters, or the assessment desk of
+  an Area Revenue Office). The Area Revenue Controller and the Directors and ED over an office see that office.
+  The EC, the ED over the department and Revenue Accounting see all offices. Tax auditors do not see taxpayers
+  here yet.
+- **Settings** (*Admin → Settings → Tax administration*): days to pay an assessment, days to object, days to decide
+  a TCC, the refund amount the EC approves above, and the days allowed to match a bank credit.
+
+Demo data: eight fictitious taxpayers at headquarters and Funtua; assessments issued, objected, revised and one in
+draft; an objection partly upheld, one refused, one open; seventeen receipts from the platform and two bank
+statements, matched automatically with one credit unknown, one transfer marked not revenue and one receipt not
+yet on a statement; TCC applications issued (its certificate can be checked on the verification page),
+recommended, under review and overdue, refused and just received; refunds paid, approved, awaiting the EC and
+received. The manager is DEMO-0013, the officers DEMO-0046 (headquarters) and DEMO-0047 (Funtua); Revenue Accounting
+is DEMO-0036. All names, TINs, amounts and references are fictitious.
+
+### Upgrading an existing install to Phase 9e
+
+```bash
+php artisan migrate                                      # taxpayers, assessments, receipts, bank statements, TCCs, objections, refunds
+php artisan db:seed --class=RolesAndPermissionsSeeder    # the Tax officer and Tax administration manager roles and permissions
+```
+
+Then make sure the Director of Personal Income Tax (`PITD`) is set as the head of the department (*Admin →
+Departments*), give the Tax officer role to the staff at headquarters and on each Area Revenue Office's assessment
+desk, and the Tax administration manager role to anyone else who decides (*Admin → Users*), check the settings
+(*Admin → Settings → Tax administration*), then add taxpayers and import the platform's receipts and the banks'
+statements. If the department uses another code, set `EOFFICE_TAX_ADMIN_DEPARTMENT` in `.env`.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -697,7 +778,8 @@ Locally, `php artisan schedule:work` does the same. Scheduled jobs: the queue (e
 (daily), `hr:apply-postings` (daily, 00:15: postings that take effect today) and `hr:retirement-reminders`
 (monthly, on the 1st at 08:00) `files:overdue-reminders` (weekdays, 07:40) `revenue:late-reminders` (weekdays, 07:50: offices whose
 monthly collection return is past its due date) and `taxaudit:reminders` (weekdays, 07:55: audit responses and
-records overdue, enforcement follow-ups due) and `roadtax:reminders` (weekdays, 08:05: banking differences not explained, offices low on plates).
+records overdue, enforcement follow-ups due) and `roadtax:reminders` (weekdays, 08:05: banking differences not explained, offices low on plates) and
+`taxadmin:reminders` (weekdays, 08:10: TCCs and objections due, collections not matched, refunds to pay).
 
 ## Code map
 
@@ -757,7 +839,7 @@ app/Models/{TaxHead,RevenueCentre,RevenueTarget,RevenueReturn,RevenueReturnLine,
 app/Enums/{TaxCategory,ReturnStatus}.php
 app/Support/RevenueAccess.php          which offices a person sees
 app/Services/Revenue/ReturnService.php preparing, submitting, verifying, querying and accepting returns; late reminders
-app/Services/Revenue/RevenueReportService.php   the four revenue reports
+app/Services/Revenue/RevenueReportService.php   the revenue reports (returns, targets, receipts, MDAs, bank reconciliation)
 app/Http/Controllers/Revenue/          returns board and returns, targets and import, reports, tax heads and offices
 app/Console/Commands/RevenueLateReminders.php
 app/Models/{BudgetLine,BudgetAllocation,BudgetAdjustment,Payment}.php   finance
@@ -787,6 +869,18 @@ app/Services/RoadTax/CollectionService.php   daily collections against banking, 
 app/Services/RoadTax/RoadTaxReportService.php   the six road taxes reports
 app/Http/Controllers/RoadTax/          vehicles, papers and imports, plates, collections, offences, agents, fees, reports
 app/Console/Commands/RoadTaxReminders.php
+app/Models/{Taxpayer,Assessment,TaxCollection,BankStatement,BankLine,TccApplication,TccYear,Objection,Refund}.php   tax administration
+app/Enums/{AssessmentKind,AssessmentStatus,BankLineStatus,TccStatus,ObjectionStatus,RefundStatus}.php
+app/Support/Concerns/OfficeScopedAccess.php   office-based access shared by road taxes and tax administration
+app/Support/TaxAdminAccess.php         who manages, works at and sees which offices
+app/Services/TaxAdmin/AssessmentService.php   taxpayers, assessments, linking receipts, objections and revisions
+app/Services/TaxAdmin/ReconciliationService.php   receipt and statement imports, matching, not revenue
+app/Services/TaxAdmin/{TccService,RefundService}.php   TCC applications and certificates; refund claims
+app/Services/TaxAdmin/TaxAdminPdf.php  notice of assessment and certificate (PDF)
+app/Services/TaxAdmin/TaxAdminReportService.php   the four tax administration reports
+app/Http/Controllers/TaxAdmin/         taxpayers, assessments, objections, TCCs, refunds, reports
+app/Http/Controllers/Revenue/{CollectionController,BankController}.php   receipts and bank reconciliation
+app/Console/Commands/TaxAdminReminders.php
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

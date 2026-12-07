@@ -32,6 +32,10 @@ final class Roles
 
     public const ROAD_TAX_MANAGER = 'road_tax_manager';
 
+    public const TAX_OFFICER = 'tax_officer';
+
+    public const TAX_ADMIN_MANAGER = 'tax_admin_manager';
+
     // Permissions
     public const MANAGE_USERS = 'manage users';
 
@@ -93,6 +97,15 @@ final class Roles
     /** Read every office's road taxes and the road taxes reports. */
     public const VIEW_ROAD_TAX = 'view road taxes';
 
+    /** Keep taxpayers, raise assessments, receive TCC applications, objections and refund claims at one's office. */
+    public const DO_TAX_ADMIN = 'do tax administration';
+
+    /** Issue assessments; decide TCCs, objections and refunds; any office. */
+    public const MANAGE_TAX_ADMIN = 'manage tax administration';
+
+    /** Read every office's taxpayers, assessments, TCCs, objections and refunds. */
+    public const VIEW_TAX_ADMIN = 'view tax administration';
+
     /** Read the full nominal roll (without editing). */
     public const VIEW_STAFF = 'view staff records';
 
@@ -111,6 +124,8 @@ final class Roles
             self::TAX_AUDIT_MANAGER => 'Tax audit manager (approves plans, assigns and closes cases)',
             self::ROAD_TAX_OFFICER => 'Road taxes officer (vehicles, papers, plates, offences at their office)',
             self::ROAD_TAX_MANAGER => 'Road taxes manager (fees, plate stock, agents, commission, all offices)',
+            self::TAX_OFFICER => 'Tax officer (taxpayers, assessments, TCCs, objections, refunds at their office)',
+            self::TAX_ADMIN_MANAGER => 'Tax administration manager (issues assessments, decides TCCs, objections, refunds)',
         ];
     }
 
@@ -137,12 +152,14 @@ final class Roles
             // access is a separate permission granted directly to a named user.
             self::AUDITOR => [self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG, self::VIEW_STAFF, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX],
             self::STOREKEEPER => [self::MANAGE_STORES, self::VIEW_STORES],
-            self::REVENUE_ACCOUNTING => [self::MANAGE_REVENUE, self::VIEW_REVENUE, self::VIEW_ROAD_TAX],
+            self::REVENUE_ACCOUNTING => [self::MANAGE_REVENUE, self::VIEW_REVENUE, self::VIEW_ROAD_TAX, self::VIEW_TAX_ADMIN],
             self::ACCOUNTS => [self::MANAGE_FINANCE, self::VIEW_FINANCE],
             self::TAX_AUDITOR => [self::DO_TAX_AUDIT, self::VIEW_TAX_AUDIT],
             self::TAX_AUDIT_MANAGER => [self::MANAGE_TAX_AUDIT, self::DO_TAX_AUDIT, self::VIEW_TAX_AUDIT],
             self::ROAD_TAX_OFFICER => [self::DO_ROAD_TAX],
             self::ROAD_TAX_MANAGER => [self::MANAGE_ROAD_TAX, self::DO_ROAD_TAX, self::VIEW_ROAD_TAX],
+            self::TAX_OFFICER => [self::DO_TAX_ADMIN],
+            self::TAX_ADMIN_MANAGER => [self::MANAGE_TAX_ADMIN, self::DO_TAX_ADMIN, self::VIEW_TAX_ADMIN],
         ];
     }
 

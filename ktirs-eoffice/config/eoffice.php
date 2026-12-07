@@ -54,6 +54,12 @@ return [
     'roadtax_low_plate_stock' => 20,
     'roadtax_banking_days' => 2,
     'legal_department' => env('EOFFICE_LEGAL_DEPARTMENT', 'LSD'),
+    'tax_admin_department' => env('EOFFICE_TAX_ADMIN_DEPARTMENT', 'PITD'),
+    'assessment_due_days' => 30,
+    'objection_days' => 30,
+    'tcc_days' => 14,
+    'refund_ec_threshold' => 1000000,
+    'reconcile_days' => 5,
 
     /*
     | Directorate registers: besides the people in a document's trail, these may

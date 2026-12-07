@@ -70,6 +70,17 @@ class Setting extends Model
             'roadtax_banking_days' => ['Days allowed to bank a day\'s road tax collections', 'int', ['required', 'integer', 'min:0', 'max:14'], 'Road taxes',
                 'After this many days, an office whose banking does not match its collections, with no explanation, is reminded.'],
 
+            'assessment_due_days' => ['Days to pay an assessment', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Tax administration',
+                'The date to pay on a notice of assessment, counted from the day it is issued.'],
+            'objection_days' => ['Days a taxpayer has to object to an assessment', 'int', ['required', 'integer', 'min:7', 'max:90'], 'Tax administration',
+                'An objection received later is marked late; the manager decides whether to hear it.'],
+            'tcc_days' => ['Days to decide a TCC application', 'int', ['required', 'integer', 'min:1', 'max:60'], 'Tax administration',
+                'Applications not decided in this time are shown as overdue and the manager is reminded.'],
+            'refund_ec_threshold' => ['Refunds above this amount (₦) need the EC\'s approval', 'int', ['required', 'integer', 'min:0', 'max:1000000000'], 'Tax administration',
+                'Up to this amount the tax administration manager approves a refund; above it, the Executive Chairman.'],
+            'reconcile_days' => ['Days before an unmatched bank credit or receipt is flagged', 'int', ['required', 'integer', 'min:1', 'max:60'], 'Tax administration',
+                'Revenue Accounting is reminded of bank credits and receipts not matched after this many days.'],
+
             'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
             'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',
                 'public: anyone with the code sees reference, date, signatories and status. login: staff must sign in.',

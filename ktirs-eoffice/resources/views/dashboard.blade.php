@@ -208,6 +208,21 @@
         </section>
     @endif
 
+    @if($taxAdminPanel)
+        @php $ta = $taxAdminPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Tax administration</h3><a href="{{ route('tax-admin.reports') }}" class="text-sm text-brand-700 hover:underline">Reports</a></div>
+            <dl @class(['grid grid-cols-2 gap-4 p-4 text-sm', 'sm:grid-cols-5' => $ta['unmatched'] === null, 'sm:grid-cols-6' => $ta['unmatched'] !== null])>
+                <div><dt class="text-gray-500">Owed on assessments</dt><dd class="text-2xl font-bold">₦{{ number_format($ta['owed']) }}</dd></div>
+                <div><dt class="text-gray-500">Assessments overdue</dt><dd class="text-2xl font-bold {{ $ta['overdue'] ? 'text-red-700' : '' }}"><a href="{{ route('tax-admin.assessments.index', ['overdue' => 1]) }}" class="hover:underline">{{ $ta['overdue'] }}</a></dd></div>
+                <div><dt class="text-gray-500">TCC applications being processed</dt><dd class="text-2xl font-bold {{ $ta['tcc_overdue'] ? 'text-red-700' : '' }}"><a href="{{ route('tax-admin.tcc.index') }}" class="hover:underline">{{ $ta['tcc'] }}</a>@if($ta['tcc_overdue'])<span class="ml-1 text-sm font-normal">({{ $ta['tcc_overdue'] }} overdue)</span>@endif</dd></div>
+                <div><dt class="text-gray-500">Objections open</dt><dd class="text-2xl font-bold {{ $ta['objections'] ? 'text-gold-800' : '' }}"><a href="{{ route('tax-admin.objections.index') }}" class="hover:underline">{{ $ta['objections'] }}</a></dd></div>
+                <div><dt class="text-gray-500">Refund claims to decide</dt><dd class="text-2xl font-bold"><a href="{{ route('tax-admin.refunds.index') }}" class="hover:underline">{{ $ta['refunds'] }}</a></dd></div>
+                @if($ta['unmatched'] !== null)<div><dt class="text-gray-500">Bank credits not matched</dt><dd class="text-2xl font-bold {{ $ta['unmatched'] ? 'text-gold-800' : '' }}"><a href="{{ route('revenue.bank.index', ['status' => 'unmatched', 'from' => today()->subYear()->toDateString()]) }}" class="hover:underline">{{ $ta['unmatched'] }}</a></dd></div>@endif
+            </dl>
+        </section>
+    @endif
+
     @if($roadTaxPanel)
         @php $rp = $roadTaxPanel; @endphp
         <section class="card mt-6">

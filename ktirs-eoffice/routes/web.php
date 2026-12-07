@@ -34,6 +34,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Registry\DispatchController;
 use App\Http\Controllers\Registry\IncomingController;
 use App\Http\Controllers\Reports\ReportController;
+use App\Http\Controllers\Revenue\BankController;
+use App\Http\Controllers\Revenue\CollectionController as RevenueCollectionController;
 use App\Http\Controllers\Revenue\ReturnController;
 use App\Http\Controllers\Revenue\RevenueReportController;
 use App\Http\Controllers\Revenue\RevenueSetupController;
@@ -53,6 +55,12 @@ use App\Http\Controllers\Stores\StockItemController;
 use App\Http\Controllers\Stores\StoreController;
 use App\Http\Controllers\Stores\StoreReportController;
 use App\Http\Controllers\Stores\VoucherController;
+use App\Http\Controllers\TaxAdmin\AssessmentController;
+use App\Http\Controllers\TaxAdmin\ObjectionController;
+use App\Http\Controllers\TaxAdmin\RefundController;
+use App\Http\Controllers\TaxAdmin\TaxAdminReportController;
+use App\Http\Controllers\TaxAdmin\TaxpayerController;
+use App\Http\Controllers\TaxAdmin\TccController;
 use App\Http\Controllers\TaxAudit\AuditCaseController;
 use App\Http\Controllers\TaxAudit\AuditPlanController;
 use App\Http\Controllers\TaxAudit\EmployerReturnController;
@@ -62,6 +70,7 @@ use App\Http\Controllers\VerifyController;
 use App\Services\Finance\FinanceReportService;
 use App\Services\Revenue\RevenueReportService;
 use App\Services\Stores\StoreReportService;
+use App\Services\TaxAdmin\TaxAdminReportService;
 use App\Services\TaxAudit\TaxAuditReportService;
 use App\Support\Roles;
 use Illuminate\Support\Facades\Route;
@@ -272,6 +281,21 @@ Route::middleware('auth')->group(function () {
         Route::get('reports/{report?}', [RevenueReportController::class, 'show'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(RevenueReportService::REPORTS))->name('reports');
 
+        Route::get('collections', [RevenueCollectionController::class, 'index'])->name('collections.index');
+        Route::get('collections/import', [RevenueCollectionController::class, 'importForm'])->name('collections.import');
+        Route::get('collections/template', [RevenueCollectionController::class, 'template'])->name('collections.template');
+        Route::post('collections/import', [RevenueCollectionController::class, 'import'])->middleware('throttle:10,1')->name('collections.import.store');
+
+        Route::get('bank', [BankController::class, 'index'])->name('bank.index');
+        Route::get('bank/import', [BankController::class, 'importForm'])->name('bank.import');
+        Route::get('bank/template', [BankController::class, 'template'])->name('bank.template');
+        Route::post('bank/import', [BankController::class, 'import'])->middleware('throttle:10,1')->name('bank.import.store');
+        Route::post('bank/auto-match', [BankController::class, 'autoMatch'])->middleware('throttle:10,1')->name('bank.auto-match');
+        Route::get('bank/lines/{line}', [BankController::class, 'show'])->name('bank.show');
+        Route::post('bank/lines/{line}/match', [BankController::class, 'match'])->name('bank.match');
+        Route::post('bank/lines/{line}/unmatch', [BankController::class, 'unmatch'])->name('bank.unmatch');
+        Route::post('bank/lines/{line}/exclude', [BankController::class, 'exclude'])->name('bank.exclude');
+
         Route::get('setup', [RevenueSetupController::class, 'index'])->name('setup');
         Route::post('setup/tax-heads', [RevenueSetupController::class, 'storeHead'])->name('setup.heads.store');
         Route::put('setup/tax-heads/{taxHead}', [RevenueSetupController::class, 'updateHead'])->name('setup.heads.update');
@@ -358,6 +382,59 @@ Route::middleware('auth')->group(function () {
         Route::delete('fees/{fee}', [RoadFeeController::class, 'destroy'])->name('fees.destroy');
 
         Route::get('reports/{report?}', [RoadTaxReportController::class, 'show'])->name('reports');
+    });
+
+    // Tax administration: taxpayers, assessments, objections, TCCs, refunds (access checked in the controllers and services)
+    Route::prefix('tax-admin')->name('tax-admin.')->group(function () {
+        Route::get('taxpayers', [TaxpayerController::class, 'index'])->name('taxpayers.index');
+        Route::get('taxpayers/new', [TaxpayerController::class, 'create'])->name('taxpayers.create');
+        Route::post('taxpayers', [TaxpayerController::class, 'store'])->name('taxpayers.store');
+        Route::get('taxpayers/{taxpayer}', [TaxpayerController::class, 'show'])->name('taxpayers.show');
+        Route::get('taxpayers/{taxpayer}/edit', [TaxpayerController::class, 'edit'])->name('taxpayers.edit');
+        Route::put('taxpayers/{taxpayer}', [TaxpayerController::class, 'update'])->name('taxpayers.update');
+
+        Route::get('assessments', [AssessmentController::class, 'index'])->name('assessments.index');
+        Route::get('assessments/new', [AssessmentController::class, 'create'])->name('assessments.create');
+        Route::post('assessments', [AssessmentController::class, 'store'])->name('assessments.store');
+        Route::get('assessments/{assessment}', [AssessmentController::class, 'show'])->name('assessments.show');
+        Route::get('assessments/{assessment}/edit', [AssessmentController::class, 'edit'])->name('assessments.edit');
+        Route::put('assessments/{assessment}', [AssessmentController::class, 'update'])->name('assessments.update');
+        Route::post('assessments/{assessment}/issue', [AssessmentController::class, 'issue'])->name('assessments.issue');
+        Route::post('assessments/{assessment}/withdraw', [AssessmentController::class, 'withdraw'])->name('assessments.withdraw');
+        Route::post('assessments/{assessment}/receipts', [AssessmentController::class, 'link'])->name('assessments.link');
+        Route::delete('assessments/{assessment}/receipts/{receipt}', [AssessmentController::class, 'unlink'])->name('assessments.unlink');
+        Route::get('assessments/{assessment}/notice', [AssessmentController::class, 'notice'])->middleware('throttle:60,1')->name('assessments.notice');
+        Route::post('assessments/{assessment}/objections', [ObjectionController::class, 'store'])->name('objections.store');
+
+        Route::get('objections', [ObjectionController::class, 'index'])->name('objections.index');
+        Route::get('objections/{objection}', [ObjectionController::class, 'show'])->name('objections.show');
+        Route::post('objections/{objection}/review', [ObjectionController::class, 'review'])->name('objections.review');
+        Route::post('objections/{objection}/decide', [ObjectionController::class, 'decide'])->name('objections.decide');
+        Route::post('objections/{objection}/withdraw', [ObjectionController::class, 'withdraw'])->name('objections.withdraw');
+        Route::post('objections/{objection}/appeal', [ObjectionController::class, 'appeal'])->name('objections.appeal');
+
+        Route::get('tcc', [TccController::class, 'index'])->name('tcc.index');
+        Route::get('tcc/new', [TccController::class, 'create'])->name('tcc.create');
+        Route::post('tcc', [TccController::class, 'store'])->name('tcc.store');
+        Route::get('tcc/{tcc}', [TccController::class, 'show'])->name('tcc.show');
+        Route::post('tcc/{tcc}/review', [TccController::class, 'review'])->name('tcc.review');
+        Route::post('tcc/{tcc}/query', [TccController::class, 'query'])->name('tcc.query');
+        Route::post('tcc/{tcc}/recommend', [TccController::class, 'recommend'])->name('tcc.recommend');
+        Route::post('tcc/{tcc}/issue', [TccController::class, 'issue'])->name('tcc.issue');
+        Route::post('tcc/{tcc}/refuse', [TccController::class, 'refuse'])->name('tcc.refuse');
+        Route::get('tcc/{tcc}/certificate', [TccController::class, 'certificate'])->middleware('throttle:60,1')->name('tcc.certificate');
+
+        Route::get('refunds', [RefundController::class, 'index'])->name('refunds.index');
+        Route::get('refunds/new', [RefundController::class, 'create'])->name('refunds.create');
+        Route::post('refunds', [RefundController::class, 'store'])->name('refunds.store');
+        Route::get('refunds/{refund}', [RefundController::class, 'show'])->name('refunds.show');
+        Route::post('refunds/{refund}/recommend', [RefundController::class, 'recommend'])->name('refunds.recommend');
+        Route::post('refunds/{refund}/approve', [RefundController::class, 'approve'])->name('refunds.approve');
+        Route::post('refunds/{refund}/reject', [RefundController::class, 'reject'])->name('refunds.reject');
+        Route::post('refunds/{refund}/paid', [RefundController::class, 'pay'])->name('refunds.pay');
+
+        Route::get('reports/{report?}', [TaxAdminReportController::class, 'show'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(TaxAdminReportService::REPORTS))->name('reports');
     });
 
     Route::prefix('tax-audit')->name('tax-audit.')->group(function () {

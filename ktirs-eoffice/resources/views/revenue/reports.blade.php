@@ -20,11 +20,11 @@
             <div><label for="to" class="form-label">{{ $key === 'status' ? 'Month' : 'To month' }}</label>
                 <select id="to" name="to" class="form-input">@foreach(range(1, 12) as $m)<option value="{{ $m }}" @selected($m === $filters['to'])>{{ \Carbon\Carbon::create(2000, $m, 1)->format('F') }}</option>@endforeach</select></div>
         @endif
-        @if(in_array($key, ['heads', 'trend'], true))
+        @if(in_array($key, ['heads', 'trend', 'receipts', 'mda', 'reconciliation'], true))
             <div><label for="centre" class="form-label">Office</label>
                 <select id="centre" name="centre" class="form-input"><option value="">All offices</option>@foreach($centres as $c)<option value="{{ $c->id }}" @selected($filters['centre'] === $c->id)>{{ $c->name }}</option>@endforeach</select></div>
         @endif
-        @if($key !== 'status')
+        @if(! in_array($key, ['status', 'receipts', 'mda', 'reconciliation'], true))
             <div><label for="basis" class="form-label">Count</label>
                 <select id="basis" name="basis" class="form-input"><option value="accepted" @selected($filters['basis'] === 'accepted')>Accepted returns</option><option value="received" @selected($filters['basis'] === 'received')>All returns received</option></select></div>
         @endif
