@@ -104,11 +104,17 @@ class DemoSeeder extends Seeder
         $legal = $make('DEMO-0042', 'Idris Yakubu', Rank::Director, 'Director, '.$dirs['LSD']->name, $dirs['LSD']);
         $dirs['LSD']->update(['head_user_id' => $legal->id]);
 
+        // Road Taxes: its Director and an officer at headquarters; an officer on Funtua's road taxes desk (below)
+        $rtd = $make('DEMO-0043', 'Garba Shehu', Rank::Director, 'Director, '.$dirs['RTD']->name, $dirs['RTD']);
+        $dirs['RTD']->update(['head_user_id' => $rtd->id]);
+        $make('DEMO-0044', 'Zulaihat Musa', Rank::Staff, 'Road Tax Officer', $dirs['RTD'], null, [Roles::ROAD_TAX_OFFICER]);
+
         // An Area Revenue Office: its Controller and an officer on the collections desk
         $funtua = Department::where('abbreviation', 'ARO-FUN')->first();
         $controller = $make('DEMO-0040', 'Ahmed Tukur', Rank::HeadOfDepartment, 'Area Revenue Controller, Funtua', $dirs['FOD'], $funtua);
         $funtua->update(['head_user_id' => $controller->id]);
         $make('DEMO-0041', 'Sadiya Bala', Rank::Staff, 'Revenue Officer', $dirs['FOD'], Department::where('abbreviation', 'FUN-COL')->first());
+        $make('DEMO-0045', 'Abubakar Idris', Rank::Staff, 'Road Tax Officer, Funtua', $dirs['FOD'], Department::where('abbreviation', 'FUN-RTX')->first(), [Roles::ROAD_TAX_OFFICER]);
 
         Delegation::create([
             'principal_id' => $ec->id,
@@ -124,13 +130,13 @@ class DemoSeeder extends Seeder
             $u, SignatureImage::normalise(DemoSignature::png($u->name), removeWhite: false)
         ));
 
-        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class, DemoRegistrySeeder::class, DemoFilesSeeder::class, DemoCircularsSeeder::class, DemoStoresSeeder::class, DemoRevenueSeeder::class, DemoFinanceSeeder::class, DemoTaxAuditSeeder::class]);
+        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class, DemoRegistrySeeder::class, DemoFilesSeeder::class, DemoCircularsSeeder::class, DemoStoresSeeder::class, DemoRevenueSeeder::class, DemoFinanceSeeder::class, DemoTaxAuditSeeder::class, DemoRoadTaxSeeder::class]);
 
         $this->command?->newLine();
         $this->command?->warn('  DEMO USERS (sample data, shown once)');
         $this->command?->line('  Sign in with a staff ID, e.g. DEMO-0001 (EC), DEMO-0010 (Director, Field Operations), DEMO-0011 (staff)');
         $this->command?->line("  Shared demo password: {$password}");
-        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Revenue Operations), DEMO-0034 (ED Corporate Service). Storekeeper: DEMO-0035. Revenue Accountant: DEMO-0036. Accounts officer: DEMO-0037. Tax audit: DEMO-0038 (Director), DEMO-0039 (auditor); Director, Legal Services: DEMO-0042. Area Revenue Controller, Funtua: DEMO-0040 (officer DEMO-0041).');
+        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Revenue Operations), DEMO-0034 (ED Corporate Service). Storekeeper: DEMO-0035. Revenue Accountant: DEMO-0036. Accounts officer: DEMO-0037. Tax audit: DEMO-0038 (Director), DEMO-0039 (auditor); Director, Legal Services: DEMO-0042. Road taxes: DEMO-0043 (Director), DEMO-0044 (officer, headquarters), DEMO-0045 (officer, Funtua). Area Revenue Controller, Funtua: DEMO-0040 (officer DEMO-0041).');
         $this->command?->line('  Deactivate all DEMO- users and retire their HR records before go-live.');
         $this->command?->newLine();
     }

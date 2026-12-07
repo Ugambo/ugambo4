@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Carbon\CarbonImmutable;
+
 /**
  * Reads a CSV upload into rows keyed by lower-case header names. Handles the
  * byte-order mark Excel adds, skips blank lines and stops past a row limit.
@@ -56,5 +58,20 @@ final class CsvReader
         $value = (string) $value;
 
         return $value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) ? "'".$value : $value;
+    }
+
+    /** A strict date from a CSV cell: YYYY-MM-DD or DD/MM/YYYY, and a real day (no 31/02). */
+    public static function date(string $value): ?CarbonImmutable
+    {
+        $value = trim($value);
+        if (preg_match('#^(\d{4})-(\d{1,2})-(\d{1,2})$#', $value, $m)) {
+            [$y, $mo, $d] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } elseif (preg_match('#^(\d{1,2})/(\d{1,2})/(\d{4})$#', $value, $m)) {
+            [$d, $mo, $y] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        } else {
+            return null;
+        }
+
+        return checkdate($mo, $d, $y) ? CarbonImmutable::create($y, $mo, $d) : null;
     }
 }

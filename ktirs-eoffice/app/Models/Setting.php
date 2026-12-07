@@ -65,6 +65,11 @@ class Setting extends Model
             'audit_response_days' => ['Days a taxpayer has to answer audit findings', 'int', ['required', 'integer', 'min:7', 'max:90'], 'Tax audit',
                 'The response date on the findings letter. The case lead is reminded when it passes without an answer.'],
 
+            'roadtax_low_plate_stock' => ['Warn when an office has fewer plates than', 'int', ['required', 'integer', 'min:0', 'max:10000'], 'Road taxes',
+                'Road taxes managers are reminded to send number plates to an office whose stock falls below this.'],
+            'roadtax_banking_days' => ['Days allowed to bank a day\'s road tax collections', 'int', ['required', 'integer', 'min:0', 'max:14'], 'Road taxes',
+                'After this many days, an office whose banking does not match its collections, with no explanation, is reminded.'],
+
             'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
             'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',
                 'public: anyone with the code sees reference, date, signatories and status. login: staff must sign in.',

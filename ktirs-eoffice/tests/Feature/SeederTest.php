@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\AuditOutcome;
 use App\Enums\Rank;
 use App\Enums\ReturnStatus;
+use App\Models\AgentCommission;
 use App\Models\AuditCase;
 use App\Models\AuditCaseEvent;
 use App\Models\AuditPlan;
@@ -24,12 +25,16 @@ use App\Models\FileItem;
 use App\Models\FileRequest;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
+use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
 use App\Models\Payment;
+use App\Models\Plate;
 use App\Models\Posting;
 use App\Models\RevenueCentre;
 use App\Models\RevenueReturn;
 use App\Models\RevenueTarget;
+use App\Models\RoadPaper;
+use App\Models\RoadTaxDay;
 use App\Models\StaffRecord;
 use App\Models\StockItem;
 use App\Models\StockLevel;
@@ -37,7 +42,10 @@ use App\Models\StockVoucher;
 use App\Models\Store;
 use App\Models\TaxHead;
 use App\Models\User;
+use App\Models\Vehicle;
 use App\Services\Finance\BudgetService;
+use App\Services\RoadTax\CollectionService;
+use App\Support\RoadTaxAccess;
 use App\Support\Roles;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -71,7 +79,7 @@ class SeederTest extends TestCase
 
         $this->assertSame(1, User::ofRank(Rank::ExecutiveChairman)->count());
         $this->assertSame(4, User::ofRank(Rank::ExecutiveDirector)->count());
-        $this->assertSame(6, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance and Legal Services');
+        $this->assertSame(7, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services and Road Taxes');
         $this->assertSame(1, User::role(Roles::HR)->count());
         $this->assertSame(1, User::role(Roles::REGISTRY)->count());
         $this->assertSame(1, User::role(Roles::SECRETARY)->count());
@@ -178,6 +186,20 @@ class SeederTest extends TestCase
         $this->assertEquals(['received' => 5, 'late' => 1, 'outstanding' => 2], $returns);
         $this->assertTrue(User::where('staff_id', 'DEMO-0039')->sole()->canSeeTaxAudit());
         $this->assertFalse(User::where('staff_id', 'DEMO-0011')->sole()->canSeeTaxAudit());
+
+        // Road taxes: fee schedule, plates sent to two offices, vehicles and papers, offences, one banking difference unexplained, commission
+        $this->assertSame('DEMO-0043', Directorate::where('abbreviation', 'RTD')->sole()->head->staff_id);
+        $this->assertSame(2, User::role(Roles::ROAD_TAX_OFFICER)->count());
+        $this->assertSame(28, Vehicle::count());
+        $this->assertSame(20, Plate::where('status', 'issued')->count());
+        $this->assertSame(1, RoadPaper::whereNotNull('cancelled_at')->count());
+        $this->assertEquals(['paid' => 1, 'unpaid' => 2, 'waived' => 1, 'court' => 1], OffenceTicket::get()->countBy(fn ($t) => $t->status->value)->all());
+        $this->assertCount(1, app(CollectionService::class)->unexplained());
+        $this->assertSame(1, RoadTaxDay::count());
+        $this->assertEquals(['approved', 'draft'], AgentCommission::orderBy('month')->pluck('status')->map->value->all());
+        $funtua = User::where('staff_id', 'DEMO-0045')->sole();
+        $this->assertSame([RevenueCentre::where('code', 'ARO-FUN')->value('id')], RoadTaxAccess::workOfficeIds($funtua));
+        $this->assertFalse(User::where('staff_id', 'DEMO-0041')->sole()->canSeeRoadTaxes());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void

@@ -24,6 +24,7 @@ files and approvals moving online between directorates.
 | 9a | Revenue: monthly collection returns from every office (controller → Director Field Operations → Revenue Accounting), targets per office and tax head, performance reports, late returns | **Done** |
 | 9b | Finance & Accounts: the budget by economic code (appropriation, supplementary budgets, reductions, virements, import), payment vouchers charged to budget lines, payments register with deductions at source, finance reports | **Done** |
 | 9c | Tax Audit & Compliance: yearly audit plans approved by the Director, audit cases from notice to findings, objection, payment, instalments or Legal; compliance visits and enforcement; employers' annual returns; letters and reports | **Done** |
+| 9d | Road Taxes: vehicle register, registration and renewals, papers and permits, drivers' licences, number plate stock, daily collections against banking, offences and fines, agents' commission, platform imports and reports | **Done** |
 | 9 | Other department modules: ICT, Transport, Legal, Taxpayer Service (taxpayers from the TMS later; no money is handled here) | Next |
 | 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
 
@@ -57,6 +58,7 @@ Sign in with an **email or staff ID**:
 | Accounts officer (Finance & Accounts) | `DEMO-0037` |
 | Director, Tax Audit & Compliance · Tax auditor | `DEMO-0038` · `DEMO-0039` |
 | Director, Legal Services (takes tax cases referred to Legal) | `DEMO-0042` |
+| Director, Road Taxes · road tax officer (headquarters) · road tax officer (Funtua) | `DEMO-0043` · `DEMO-0044` · `DEMO-0045` |
 
 All `DEMO-` users share the demo password printed by the seeder. Demo users are only seeded outside
 production (or with `EOFFICE_SEED_DEMO=true`). Deactivate them before go-live.
@@ -608,6 +610,81 @@ their departments (*Admin → Departments*), give the Tax auditor role to the au
 Tax audit manager role to anyone besides the Director who approves plans and closes cases. If the departments use
 other codes, set `EOFFICE_TAX_AUDIT_DEPARTMENT` and `EOFFICE_LEGAL_DEPARTMENT` in `.env`.
 
+## What Phase 9d contains
+
+**Road Taxes** (sidebar → *Road taxes*). No money is received here: fees are paid at the bank or on the licensing
+platform, and the receipt or payment reference is recorded. What the platform issues can be imported from its
+export (CSV).
+
+- **Vehicle register** (*Road taxes → Vehicles*): plate number, type, make, model, colour, year, chassis and engine
+  numbers, the owner (name, phone, address, TIN), the office and the date registered. Search by plate, owner, phone
+  or chassis, and filter by vehicle licence valid, expiring in 30 days, expired or none. A vehicle can be marked
+  transferred out of the State or scrapped.
+- **New registration:** a plate is taken from the office's stock (a manager may also use plates at headquarters),
+  or a plate issued elsewhere is typed in; the registration fee is recorded with its receipt, and the first vehicle
+  licence with it if asked (`KTIRS/RTD/REG/{YEAR}/{SEQ}`, `…/VL/…`). A vehicle registered before can be added to
+  the register without a fee.
+- **Papers and permits** on the vehicle's page: vehicle licence renewals, roadworthiness, hackney permits, change of
+  ownership (the register's owner changes and the previous owner is kept on the paper), proof of ownership. Drivers'
+  licences and learners' permits are recorded for a person (*Papers issued → Driver's licence or learner's permit*).
+  The fee and the expiry come from the **fee schedule** unless entered (*Road taxes → Fees*: an amount for each
+  paper and each offence's fine, for a kind of vehicle or any, and how many months a paper runs). A paper recorded in
+  error is cancelled with the reason (by the officer on the same day, by a manager after), never deleted.
+- **Number plate stock** (*Road taxes → Plates*): the manager records each delivery from the Store as a run of
+  numbers (e.g. KTN 001 AA to KTN 300 AA, by category), sends plates to offices (the lowest numbers first), and finds
+  any plate to see where it is and which vehicle has it. Plates damaged or lost are recorded with a note. An office
+  is low when it has fewer plates of a category than the setting (*Admin → Settings → Road taxes*, default 20).
+- **Collections and banking** (*Road taxes → Collections & banking*): for each office and day, the fees for papers
+  issued plus fines paid, against what was banked for that day (lodgements recorded with bank and teller
+  reference, or imported from the bank statement or settlement report as CSV: `office_code, collection_date,
+  banked_on, bank, reference, amount, agent_code`). A day that does not match after the banking days allowed
+  (default 2) is flagged until the Area Revenue Controller, a Director over the office or the manager explains it.
+- **Offences and fines** (`KTIRS/RTD/OFF/{YEAR}/{SEQ}`, or the booklet's number): offence, place, plate (matched to
+  the register), driver or owner, fine (from the schedule unless entered), vehicle held. The fine is recorded as
+  paid with its receipt, waived by a manager, or charged to the mobile court by a manager or a head over the office;
+  a held vehicle is released only after the fine is paid or waived.
+- **Agents and commission** (*Road taxes → Agents*): agents with their office and commission rate; papers can be
+  recorded against an agent. Each month the manager works out the commission on the agents' papers and approves it;
+  Finance & Accounts is told and records the payment (*Finance → Agents' commission* for those without Road Taxes
+  access).
+- **Import from the licensing platform** (*Papers issued → Import from the platform*, CSV: `number, kind,
+  plate_number, holder_name, holder_phone, issued_on, expires_on, amount, receipt_reference, office_code,
+  agent_code, vehicle_type, make, model`): all rows are checked first and nothing is imported if any has a problem;
+  vehicles not on the register are added from the row.
+- **Reports** (Excel (CSV) or PDF; exports are recorded): collections by office, by kind of paper and by day;
+  banking reconciliation with the days that do not match; plate stock and plates issued; papers expiring in a period
+  (and already expired) with the owner's phone; offences and fines, and vehicles held; agents' collections and
+  commission.
+- **Reminders** (weekdays, 08:05): each office's road tax officers and its heads are told of banking differences
+  not explained; the managers of offices low on plates. One notice per person.
+- **Dashboard:** collected this month, banking differences not explained, plates in stock, vehicle licences
+  expiring in 30 days, fines unpaid. The sidebar counts vehicles still held.
+- **Who sees what:** the new *Road tax officer* and *Road taxes manager* roles; the Director of Road Taxes is a
+  manager. An officer works at the offices they belong to (headquarters, or the road taxes desk of an Area Revenue
+  Office). The Area Revenue Controller and the Directors and ED over an office see that office. The EC, the ED over
+  Road Taxes, internal auditors and Revenue Accounting see all offices.
+
+Demo data: a sample fee schedule, three deliveries of plates sent to the Road Taxes office at headquarters and to
+Funtua (one damaged), twenty vehicles registered over the last months with their first licence, eight older vehicles
+with licences valid, expiring and expired, renewals, a change of ownership, drivers' licences, a cancelled paper, five
+offences (paid, unpaid with the bus held, waived, sent to court), lodgements for every day with one difference
+explained and one not, three agents, last month's commission approved and this month's in draft. The Director is
+DEMO-0043, the officers DEMO-0044 (headquarters) and DEMO-0045 (Funtua). All owners, plates, amounts and references
+are fictitious, and so is the fee schedule: enter the approved one.
+
+### Upgrading an existing install to Phase 9d
+
+```bash
+php artisan migrate                                      # vehicles, papers, plates, offences, lodgements, agents, commission, fee schedule
+php artisan db:seed --class=RolesAndPermissionsSeeder    # the Road tax officer and Road taxes manager roles and permissions
+```
+
+Then make sure the Director of Road Taxes (`RTD`) is set as the head of the department (*Admin → Departments*),
+give the Road tax officer role to the staff at headquarters and on each Area Revenue Office's road taxes desk
+(*Admin → Users*), enter the fee schedule (*Road taxes → Fees*), and record the plates in stock (*Road taxes →
+Plates*). Vehicles already licensed can be added from the platform's export (*Papers issued → Import*). If the
+department uses another code, set `EOFFICE_ROAD_TAXES_DEPARTMENT` in `.env`.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -620,7 +697,7 @@ Locally, `php artisan schedule:work` does the same. Scheduled jobs: the queue (e
 (daily), `hr:apply-postings` (daily, 00:15: postings that take effect today) and `hr:retirement-reminders`
 (monthly, on the 1st at 08:00) `files:overdue-reminders` (weekdays, 07:40) `revenue:late-reminders` (weekdays, 07:50: offices whose
 monthly collection return is past its due date) and `taxaudit:reminders` (weekdays, 07:55: audit responses and
-records overdue, enforcement follow-ups due).
+records overdue, enforcement follow-ups due) and `roadtax:reminders` (weekdays, 08:05: banking differences not explained, offices low on plates).
 
 ## Code map
 
@@ -700,6 +777,16 @@ app/Services/TaxAudit/TaxAuditLetters.php      audit notice, findings letter, de
 app/Services/TaxAudit/TaxAuditReportService.php   the six tax audit reports
 app/Http/Controllers/TaxAudit/         cases, plans, enforcement, employers' returns, reports
 app/Console/Commands/TaxAuditReminders.php
+app/Models/{Vehicle,RoadPaper,Plate,PlateBatch,OffenceTicket,RoadFee,RoadAgent,AgentCommission,RoadLodgement,RoadTaxDay}.php   road taxes
+app/Models/Concerns/StoresPlainDates.php   date columns stored as Y-m-d (so they compare and group by day)
+app/Enums/{VehicleType,VehicleStatus,RoadPaperKind,PlateCategory,PlateStatus,RoadOffence,OffenceStatus,CommissionStatus}.php
+app/Support/RoadTaxAccess.php          who manages, works at and sees which offices
+app/Services/RoadTax/RoadTaxService.php   registration, papers, cancellations, offences
+app/Services/RoadTax/PlateService.php  plate deliveries, sending to offices, write-offs, stock summary
+app/Services/RoadTax/CollectionService.php   daily collections against banking, explanations, agents' commission
+app/Services/RoadTax/RoadTaxReportService.php   the six road taxes reports
+app/Http/Controllers/RoadTax/          vehicles, papers and imports, plates, collections, offences, agents, fees, reports
+app/Console/Commands/RoadTaxReminders.php
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

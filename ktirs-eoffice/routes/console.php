@@ -32,3 +32,4 @@ Schedule::command('revenue:late-reminders')->weekdays()->at('07:50');
 
 // Tax audit: responses and records overdue, enforcement follow-ups due
 Schedule::command('taxaudit:reminders')->weekdays()->at('07:55');
+Schedule::command('roadtax:reminders')->weekdays()->at('08:05');

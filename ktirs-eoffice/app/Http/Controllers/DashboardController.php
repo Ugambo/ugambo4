@@ -9,6 +9,7 @@ use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\FileRequestStatus;
 use App\Enums\ReturnStatus;
+use App\Enums\RoadPaperKind;
 use App\Models\AuditCase;
 use App\Models\BudgetLine;
 use App\Models\Circular;
@@ -18,22 +19,28 @@ use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\EnforcementCase;
 use App\Models\FileRequest;
+use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
 use App\Models\Payment;
+use App\Models\Plate;
 use App\Models\RevenueCentre;
 use App\Models\RevenueReturn;
 use App\Models\RevenueTarget;
+use App\Models\RoadPaper;
 use App\Models\Setting;
 use App\Models\StockLevel;
 use App\Models\StockVoucher;
 use App\Models\Store;
 use App\Models\User;
+use App\Models\Vehicle;
 use App\Services\Finance\BudgetService;
 use App\Services\Finance\PaymentService;
 use App\Services\Revenue\ReturnService;
+use App\Services\RoadTax\CollectionService;
 use App\Support\FinanceAccess;
 use App\Support\Office;
 use App\Support\RevenueAccess;
+use App\Support\RoadTaxAccess;
 use App\Support\TaxAuditAccess;
 use App\Support\WorkingDays;
 use Illuminate\Http\Request;
@@ -180,8 +187,28 @@ class DashboardController extends Controller
             ];
         }
 
+        // Road taxes: collected this month, banking differences not explained, plates, licences expiring, fines unpaid
+        $roadTaxPanel = null;
+        if ($user->canSeeRoadTaxes()) {
+            $ids = RoadTaxAccess::officeIds($user);
+            $scope = fn ($q, string $col = 'revenue_centre_id') => $q->when($ids !== null, fn ($w) => $w->whereIn($col, $ids ?: [0]));
+            $month = [today()->startOfMonth()->toDateString(), today()->toDateString()];
+            $soon = today()->addDays(30)->toDateString();
+            $roadTaxPanel = [
+                'collected' => (float) $scope(RoadPaper::standing())->whereBetween('issued_on', $month)->sum('amount')
+                    + (float) $scope(OffenceTicket::query())->where('status', 'paid')->whereBetween('paid_on', $month)->sum('fine'),
+                'unexplained' => app(CollectionService::class)->unexplained($ids)->count(),
+                'plates' => $scope(Plate::inStock())->count(),
+                'expiring' => $scope(Vehicle::query())->where('status', 'active')->whereHas('papers', fn ($p) => $p->standing()->where('kind', RoadPaperKind::VehicleLicence->value)
+                    ->whereBetween('expires_on', [today()->toDateString(), $soon]))
+                    ->whereDoesntHave('papers', fn ($p) => $p->standing()->where('kind', RoadPaperKind::VehicleLicence->value)->where('expires_on', '>', $soon))->count(),
+                'unpaid' => $scope(OffenceTicket::query())->where('status', 'unpaid')->count(),
+            ];
+        }
+
         return view('dashboard', [
             'financePanel' => $financePanel,
+            'roadTaxPanel' => $roadTaxPanel,
             'taxAuditPanel' => $taxAuditPanel,
             'revenuePanel' => $revenuePanel,
             'storesPanel' => $storesPanel,

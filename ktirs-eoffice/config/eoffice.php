@@ -50,6 +50,9 @@ return [
     // Tax Audit & Compliance
     'audit_response_days' => 21,
     'tax_audit_department' => env('EOFFICE_TAX_AUDIT_DEPARTMENT', 'TACD'),
+    'road_taxes_department' => env('EOFFICE_ROAD_TAXES_DEPARTMENT', 'RTD'),
+    'roadtax_low_plate_stock' => 20,
+    'roadtax_banking_days' => 2,
     'legal_department' => env('EOFFICE_LEGAL_DEPARTMENT', 'LSD'),
 
     /*

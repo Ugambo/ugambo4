@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Rank;
 use App\Support\FinanceAccess;
 use App\Support\RevenueAccess;
+use App\Support\RoadTaxAccess;
 use App\Support\Roles;
 use App\Support\TaxAuditAccess;
 use Database\Factories\UserFactory;
@@ -211,6 +212,14 @@ class User extends Authenticatable
     }
 
     private ?bool $canSeeTaxAuditCache = null;
+
+    /** Sees the Road taxes menu: road taxes staff and managers, the heads over an office, Revenue Accounting, auditors, the EC. */
+    public function canSeeRoadTaxes(): bool
+    {
+        return $this->canSeeRoadTaxesCache ??= RoadTaxAccess::hasAny($this);
+    }
+
+    private ?bool $canSeeRoadTaxesCache = null;
 
     public function canManageFinance(): bool
     {

@@ -96,6 +96,10 @@
                 <x-sidebar-link route="finance.payments.index" match="finance.payments.*" icon="banknotes" label="Payments" :count="$toPay ?: null" />
                 <x-sidebar-link route="finance.budget.index" match="finance.budget.*" icon="book" label="Budget" />
                 <x-sidebar-link route="finance.reports" match="finance.reports" icon="chart" label="Finance reports" />
+                @if($user->canManageFinance() && ! $user->canSeeRoadTaxes())
+                    @php $commissionToPay = \App\Models\AgentCommission::where('status', 'approved')->count(); @endphp
+                    <x-sidebar-link route="road-taxes.agents.index" match="road-taxes.agents.*" icon="user-group" label="Agents' commission" :count="$commissionToPay ?: null" />
+                @endif
             </div>
         @endif
 
@@ -115,6 +119,23 @@
                     <x-sidebar-link route="tax-audit.employers.index" match="tax-audit.employers.*" icon="document" label="Employers' returns" />
                     <x-sidebar-link route="tax-audit.reports" match="tax-audit.reports" icon="chart" label="Tax audit reports" />
                 @endif
+            </div>
+        @endif
+
+        @if($user->canSeeRoadTaxes())
+            @php
+                $roadIds = \App\Support\RoadTaxAccess::officeIds($user);
+                $roadHeld = \App\Models\OffenceTicket::where('impounded', true)->whereNull('released_on')->when($roadIds !== null, fn ($q) => $q->whereIn('revenue_centre_id', $roadIds ?: [0]))->count();
+            @endphp
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Road taxes</p>
+                <x-sidebar-link route="road-taxes.vehicles.index" match="road-taxes.vehicles.*" icon="truck" label="Vehicles" />
+                <x-sidebar-link route="road-taxes.papers.index" match="road-taxes.papers.*" icon="id-card" label="Papers issued" />
+                <x-sidebar-link route="road-taxes.plates.index" match="road-taxes.plates.*" icon="cube" label="Number plates" />
+                <x-sidebar-link route="road-taxes.collections.index" match="road-taxes.collections.*" icon="banknotes" label="Collections & banking" />
+                <x-sidebar-link route="road-taxes.offences.index" match="road-taxes.offences.*" icon="shield" label="Offences" :count="$roadHeld ?: null" />
+                <x-sidebar-link route="road-taxes.agents.index" match="road-taxes.agents.*" icon="user-group" label="Agents" />
+                <x-sidebar-link route="road-taxes.reports" match="road-taxes.reports" icon="chart" label="Road taxes reports" />
             </div>
         @endif
 

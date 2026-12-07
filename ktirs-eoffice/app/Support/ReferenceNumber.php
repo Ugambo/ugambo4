@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\DocumentType;
 use App\Enums\FileCategory;
+use App\Enums\RoadPaperKind;
 use App\Enums\StockVoucherKind;
 use App\Models\AuditCase;
 use App\Models\Circular;
@@ -11,8 +12,10 @@ use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\DocumentSequence;
 use App\Models\EnforcementCase;
+use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
 use App\Models\Payment;
+use App\Models\RoadPaper;
 use App\Models\Setting;
 use App\Models\StockVoucher;
 use Illuminate\Support\Facades\DB;
@@ -64,6 +67,18 @@ final class ReferenceNumber
     public static function enforcement(): string
     {
         return self::make((string) config('eoffice.tax_audit_department', 'TACD'), 'ENF', fn (string $ref) => EnforcementCase::where('number', $ref)->exists());
+    }
+
+    /** Road taxes paper number when the platform gives none, e.g. KTIRS/RTD/VL/2027/0001. */
+    public static function roadPaper(RoadPaperKind $kind): string
+    {
+        return self::make((string) config('eoffice.road_taxes_department', 'RTD'), $kind->code(), fn (string $ref) => RoadPaper::where('number', $ref)->exists());
+    }
+
+    /** Offence ticket number when the booklet gives none, e.g. KTIRS/RTD/OFF/2027/0001. */
+    public static function offenceTicket(): string
+    {
+        return self::make((string) config('eoffice.road_taxes_department', 'RTD'), 'OFF', fn (string $ref) => OffenceTicket::where('number', $ref)->exists());
     }
 
     /** Dispatch register number, e.g. KTIRS/REG/DSP/2027/0001. */

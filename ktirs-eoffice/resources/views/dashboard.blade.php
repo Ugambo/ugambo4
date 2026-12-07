@@ -208,6 +208,20 @@
         </section>
     @endif
 
+    @if($roadTaxPanel)
+        @php $rp = $roadTaxPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Road taxes</h3><a href="{{ route('road-taxes.collections.index') }}" class="text-sm text-brand-700 hover:underline">Collections & banking</a></div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-5">
+                <div><dt class="text-gray-500">Collected this month</dt><dd class="text-2xl font-bold">₦{{ number_format($rp['collected']) }}</dd></div>
+                <div><dt class="text-gray-500">Banking differences not explained</dt><dd class="text-2xl font-bold {{ $rp['unexplained'] ? 'text-red-700' : '' }}"><a href="{{ route('road-taxes.collections.index', ['unexplained' => 1, 'from' => today()->subDays(90)->toDateString()]) }}" class="hover:underline">{{ $rp['unexplained'] }}</a></dd></div>
+                <div><dt class="text-gray-500">Plates in stock</dt><dd class="text-2xl font-bold"><a href="{{ route('road-taxes.plates.index') }}" class="hover:underline">{{ number_format($rp['plates']) }}</a></dd></div>
+                <div><dt class="text-gray-500">Vehicle licences expiring in 30 days</dt><dd class="text-2xl font-bold {{ $rp['expiring'] ? 'text-gold-800' : '' }}"><a href="{{ route('road-taxes.reports', 'expiring') }}" class="hover:underline">{{ $rp['expiring'] }}</a></dd></div>
+                <div><dt class="text-gray-500">Fines unpaid</dt><dd class="text-2xl font-bold"><a href="{{ route('road-taxes.offences.index', ['status' => 'unpaid']) }}" class="hover:underline">{{ $rp['unpaid'] }}</a></dd></div>
+            </dl>
+        </section>
+    @endif
+
     @if($storesPanel)
         <section class="card mt-6">
             <div class="card-header"><h3 class="font-semibold">Stores</h3><a href="{{ route('stores.index') }}" class="text-sm text-brand-700 hover:underline">Stores overview</a></div>

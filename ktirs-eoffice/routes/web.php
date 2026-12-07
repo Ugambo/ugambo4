@@ -38,6 +38,14 @@ use App\Http\Controllers\Revenue\ReturnController;
 use App\Http\Controllers\Revenue\RevenueReportController;
 use App\Http\Controllers\Revenue\RevenueSetupController;
 use App\Http\Controllers\Revenue\TargetController;
+use App\Http\Controllers\RoadTax\OffenceController;
+use App\Http\Controllers\RoadTax\PlateController;
+use App\Http\Controllers\RoadTax\RoadAgentController;
+use App\Http\Controllers\RoadTax\RoadCollectionController;
+use App\Http\Controllers\RoadTax\RoadFeeController;
+use App\Http\Controllers\RoadTax\RoadPaperController;
+use App\Http\Controllers\RoadTax\RoadTaxReportController;
+use App\Http\Controllers\RoadTax\VehicleController;
 use App\Http\Controllers\SignatureController;
 use App\Http\Controllers\Stores\RequisitionController;
 use App\Http\Controllers\Stores\StockCountController;
@@ -296,7 +304,62 @@ Route::middleware('auth')->group(function () {
             ->whereIn('report', array_keys(FinanceReportService::REPORTS))->name('reports');
     });
 
-    // Tax Audit & Compliance
+    // Road Taxes
+    Route::prefix('road-taxes')->name('road-taxes.')->group(function () {
+        Route::get('vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
+        Route::get('vehicles/new', [VehicleController::class, 'create'])->name('vehicles.create');
+        Route::post('vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
+        Route::get('vehicles/{vehicle}', [VehicleController::class, 'show'])->name('vehicles.show');
+        Route::get('vehicles/{vehicle}/edit', [VehicleController::class, 'edit'])->name('vehicles.edit');
+        Route::put('vehicles/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');
+        Route::post('vehicles/{vehicle}/papers', [VehicleController::class, 'paper'])->name('vehicles.papers');
+        Route::post('vehicles/{vehicle}/status', [VehicleController::class, 'status'])->name('vehicles.status');
+
+        Route::get('papers', [RoadPaperController::class, 'index'])->name('papers.index');
+        Route::get('papers/licence', [RoadPaperController::class, 'createPerson'])->name('papers.person');
+        Route::post('papers/licence', [RoadPaperController::class, 'storePerson'])->name('papers.person.store');
+        Route::get('papers/import', [RoadPaperController::class, 'importForm'])->name('papers.import');
+        Route::post('papers/import', [RoadPaperController::class, 'import'])->name('papers.import.store');
+        Route::get('papers/template', [RoadPaperController::class, 'template'])->name('papers.template');
+        Route::post('papers/{paper}/cancel', [RoadPaperController::class, 'cancel'])->name('papers.cancel');
+
+        Route::get('plates', [PlateController::class, 'index'])->name('plates.index');
+        Route::post('plates/batches', [PlateController::class, 'receive'])->name('plates.receive');
+        Route::post('plates/send', [PlateController::class, 'send'])->name('plates.send');
+        Route::post('plates/{plate}/write-off', [PlateController::class, 'writeOff'])->name('plates.write-off');
+
+        Route::get('collections', [RoadCollectionController::class, 'index'])->name('collections.index');
+        Route::post('collections/lodgements', [RoadCollectionController::class, 'store'])->name('collections.lodgements.store');
+        Route::delete('collections/lodgements/{lodgement}', [RoadCollectionController::class, 'destroy'])->name('collections.lodgements.destroy');
+        Route::post('collections/explain', [RoadCollectionController::class, 'explain'])->name('collections.explain');
+        Route::get('collections/import', [RoadCollectionController::class, 'importForm'])->name('collections.import');
+        Route::post('collections/import', [RoadCollectionController::class, 'import'])->name('collections.import.store');
+        Route::get('collections/template', [RoadCollectionController::class, 'template'])->name('collections.template');
+
+        Route::get('offences', [OffenceController::class, 'index'])->name('offences.index');
+        Route::get('offences/new', [OffenceController::class, 'create'])->name('offences.create');
+        Route::post('offences', [OffenceController::class, 'store'])->name('offences.store');
+        Route::get('offences/{ticket}', [OffenceController::class, 'show'])->name('offences.show');
+        Route::post('offences/{ticket}/pay', [OffenceController::class, 'pay'])->name('offences.pay');
+        Route::post('offences/{ticket}/resolve', [OffenceController::class, 'resolve'])->name('offences.resolve');
+        Route::post('offences/{ticket}/release', [OffenceController::class, 'release'])->name('offences.release');
+
+        Route::get('agents', [RoadAgentController::class, 'index'])->name('agents.index');
+        Route::post('agents', [RoadAgentController::class, 'store'])->name('agents.store');
+        Route::get('agents/{agent}', [RoadAgentController::class, 'show'])->name('agents.show');
+        Route::put('agents/{agent}', [RoadAgentController::class, 'update'])->name('agents.update');
+        Route::post('commission', [RoadAgentController::class, 'generate'])->name('commission.generate');
+        Route::post('commission/{statement}/approve', [RoadAgentController::class, 'approve'])->name('commission.approve');
+        Route::post('commission/{statement}/paid', [RoadAgentController::class, 'paid'])->name('commission.paid');
+
+        Route::get('fees', [RoadFeeController::class, 'index'])->name('fees.index');
+        Route::post('fees', [RoadFeeController::class, 'store'])->name('fees.store');
+        Route::put('fees/{fee}', [RoadFeeController::class, 'update'])->name('fees.update');
+        Route::delete('fees/{fee}', [RoadFeeController::class, 'destroy'])->name('fees.destroy');
+
+        Route::get('reports/{report?}', [RoadTaxReportController::class, 'show'])->name('reports');
+    });
+
     Route::prefix('tax-audit')->name('tax-audit.')->group(function () {
         Route::get('plans', [AuditPlanController::class, 'index'])->name('plans.index');
         Route::post('plans', [AuditPlanController::class, 'store'])->name('plans.store');
