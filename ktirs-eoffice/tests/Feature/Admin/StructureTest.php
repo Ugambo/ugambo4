@@ -178,7 +178,7 @@ class StructureTest extends TestCase
 
         $this->assertSame(4, ExecutiveDirectorate::count());
         $this->assertSame(17, Directorate::count());
-        $this->assertSame(108, Department::count());
+        $this->assertSame(109, Department::count());
         $this->assertSame(['PITD', 'NTRD', 'RTD', 'FOD'], ExecutiveDirectorate::where('abbreviation', 'ROD')->sole()->departments->pluck('abbreviation')->all());
     }
 }

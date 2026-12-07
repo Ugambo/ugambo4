@@ -97,6 +97,13 @@ class Setting extends Model
             'ict_licence_notice_days' => ['Days before a licence expires to start reminding', 'int', ['required', 'integer', 'min:7', 'max:180'], 'ICT help desk',
                 'The ICT managers and the officer responsible are reminded at this many days, then 14, 7 and 1 day before, and on the day.'],
 
+            'transport_papers_notice_days' => ['Days before vehicle papers or a driver\'s licence expire to start reminding', 'int', ['required', 'integer', 'min:7', 'max:180'], 'Transport',
+                'Insurance, vehicle licence and roadworthiness. The transport officers are reminded at this many days, then 14, 7 and 1 day before, and on the day. A vehicle whose papers have expired cannot be given a trip.'],
+            'transport_service_notice_days' => ['Days before a service falls due to start reminding', 'int', ['required', 'integer', 'min:1', 'max:60'], 'Transport'],
+            'transport_service_notice_km' => ['Kilometres before a service falls due to start reminding', 'int', ['required', 'integer', 'min:50', 'max:5000'], 'Transport'],
+            'transport_service_interval_km' => ['Usual kilometres between services', 'int', ['required', 'integer', 'min:1000', 'max:30000'], 'Transport',
+                'Suggested as the next service when a service is closed; the transport officer can change it.'],
+
             'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
             'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',
                 'public: anyone with the code sees reference, date, signatories and status. login: staff must sign in.',

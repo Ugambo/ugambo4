@@ -80,6 +80,11 @@ class OrganisationSeeder extends Seeder
         'RTX' => 'Road Taxes',
     ];
 
+    /** Units at headquarters, under their department: department => [unit code suffix => name] */
+    public const HQ_UNITS = [
+        'AGSD' => ['TRN' => 'Transport'],
+    ];
+
     public function run(): void
     {
         $order = 0;
@@ -93,6 +98,16 @@ class OrganisationSeeder extends Seeder
         $n = 0;
         foreach (self::EC_UNITS as $code => $name) {
             $this->department($code, $name, null, 100 + ++$n);
+        }
+
+        foreach (self::HQ_UNITS as $deptCode => $units) {
+            $dept = Directorate::where('abbreviation', $deptCode)->first();
+            foreach ($units as $suffix => $unit) {
+                Department::withTrashed()->firstOrCreate(
+                    ['abbreviation' => $deptCode.'-'.$suffix],
+                    ['directorate_id' => $dept->id, 'name' => $unit, 'type' => 'unit', 'is_active' => true],
+                );
+            }
         }
 
         $fod = Directorate::where('abbreviation', 'FOD')->first();

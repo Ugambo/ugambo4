@@ -132,6 +132,15 @@ class DemoSeeder extends Seeder
         $make('DEMO-0052', 'Yusuf Danjuma', Rank::Staff, 'ICT Officer (hardware and network)', $dirs['ICTD'], null, [Roles::ICT_OFFICER]);
         $make('DEMO-0053', 'Maryam Sabo', Rank::Staff, 'ICT Officer (applications and accounts)', $dirs['ICTD'], null, [Roles::ICT_OFFICER]);
 
+        // Transport (a unit of Administration & General Services): its head (manager), a transport officer, and three drivers
+        $trn = Department::where('abbreviation', config('eoffice.transport_unit', 'AGSD-TRN'))->first();
+        $trnHead = $make('DEMO-0054', 'Lawal Musa', Rank::HeadOfDepartment, 'Head of Transport', $dirs['AGSD'], $trn);
+        $trn?->update(['head_user_id' => $trnHead->id]);
+        $make('DEMO-0055', 'Rabiu Sani', Rank::Staff, 'Transport Officer', $dirs['AGSD'], $trn, [Roles::TRANSPORT_OFFICER]);
+        $make('DEMO-0056', 'Ibrahim Garba', Rank::Staff, 'Driver', $dirs['AGSD'], $trn);
+        $make('DEMO-0057', 'Abdulrahman Bala', Rank::Staff, 'Driver', $dirs['AGSD'], $trn);
+        $make('DEMO-0058', 'Sule Haruna', Rank::Staff, 'Driver', $dirs['AGSD'], $trn);
+
         Delegation::create([
             'principal_id' => $ec->id,
             'delegate_id' => $secretary->id,
@@ -146,13 +155,13 @@ class DemoSeeder extends Seeder
             $u, SignatureImage::normalise(DemoSignature::png($u->name), removeWhite: false)
         ));
 
-        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class, DemoRegistrySeeder::class, DemoFilesSeeder::class, DemoCircularsSeeder::class, DemoStoresSeeder::class, DemoRevenueSeeder::class, DemoFinanceSeeder::class, DemoTaxAuditSeeder::class, DemoRoadTaxSeeder::class, DemoTaxAdminSeeder::class, DemoTaxpayerServiceSeeder::class, DemoIctSeeder::class]);
+        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class, DemoRegistrySeeder::class, DemoFilesSeeder::class, DemoCircularsSeeder::class, DemoStoresSeeder::class, DemoRevenueSeeder::class, DemoFinanceSeeder::class, DemoTaxAuditSeeder::class, DemoRoadTaxSeeder::class, DemoTaxAdminSeeder::class, DemoTaxpayerServiceSeeder::class, DemoIctSeeder::class, DemoTransportSeeder::class]);
 
         $this->command?->newLine();
         $this->command?->warn('  DEMO USERS (sample data, shown once)');
         $this->command?->line('  Sign in with a staff ID, e.g. DEMO-0001 (EC), DEMO-0010 (Director, Field Operations), DEMO-0011 (staff)');
         $this->command?->line("  Shared demo password: {$password}");
-        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Revenue Operations), DEMO-0034 (ED Corporate Service). Storekeeper: DEMO-0035. Revenue Accountant: DEMO-0036. Accounts officer: DEMO-0037. Tax audit: DEMO-0038 (Director), DEMO-0039 (auditor); Director, Legal Services: DEMO-0042. Road taxes: DEMO-0043 (Director), DEMO-0044 (officer, headquarters), DEMO-0045 (officer, Funtua). Tax administration: DEMO-0013 (Director, Personal Income Tax), DEMO-0046 (tax officer, headquarters), DEMO-0047 (tax officer, Funtua). Taxpayer service: DEMO-0048 (Director), DEMO-0049 (officer, headquarters), DEMO-0050 (front desk, Funtua). ICT: DEMO-0051 (Director), DEMO-0052 and DEMO-0053 (ICT officers). Area Revenue Controller, Funtua: DEMO-0040 (officer DEMO-0041).');
+        $this->command?->line('  HR officer: DEMO-0030. Registry: DEMO-0031. P.A.s: DEMO-0032 (EC), DEMO-0033 (ED Revenue Operations), DEMO-0034 (ED Corporate Service). Storekeeper: DEMO-0035. Revenue Accountant: DEMO-0036. Accounts officer: DEMO-0037. Tax audit: DEMO-0038 (Director), DEMO-0039 (auditor); Director, Legal Services: DEMO-0042. Road taxes: DEMO-0043 (Director), DEMO-0044 (officer, headquarters), DEMO-0045 (officer, Funtua). Tax administration: DEMO-0013 (Director, Personal Income Tax), DEMO-0046 (tax officer, headquarters), DEMO-0047 (tax officer, Funtua). Taxpayer service: DEMO-0048 (Director), DEMO-0049 (officer, headquarters), DEMO-0050 (front desk, Funtua). ICT: DEMO-0051 (Director), DEMO-0052 and DEMO-0053 (ICT officers). Transport: DEMO-0054 (head), DEMO-0055 (transport officer), DEMO-0056 to DEMO-0058 (drivers); Director of Administration: DEMO-0016. Area Revenue Controller, Funtua: DEMO-0040 (officer DEMO-0041).');
         $this->command?->line('  Deactivate all DEMO- users and retire their HR records before go-live.');
         $this->command?->newLine();
     }

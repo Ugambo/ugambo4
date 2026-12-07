@@ -36,3 +36,4 @@ Schedule::command('roadtax:reminders')->weekdays()->at('08:05');
 Schedule::command('taxadmin:reminders')->weekdays()->at('08:10');
 Schedule::command('taxpayerservice:reminders')->weekdays()->at('08:15');
 Schedule::command('ict:reminders')->weekdays()->at('08:20');
+Schedule::command('transport:reminders')->weekdays()->at('08:25');

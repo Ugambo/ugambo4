@@ -13,6 +13,8 @@ use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\DocumentSequence;
 use App\Models\EnforcementCase;
+use App\Models\FleetJob;
+use App\Models\FleetVehicle;
 use App\Models\IctAsset;
 use App\Models\IctTicket;
 use App\Models\Objection;
@@ -26,6 +28,7 @@ use App\Models\Setting;
 use App\Models\StockVoucher;
 use App\Models\TccApplication;
 use App\Models\TinRegistration;
+use App\Models\TripRequest;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -123,6 +126,18 @@ final class ReferenceNumber
         };
 
         return self::make((string) config('eoffice.ict_department', 'ICTD'), $type, $taken);
+    }
+
+    /** Fleet number, trip request or maintenance job, e.g. KTIRS/AGSD/TRP/2027/0001. */
+    public static function transport(string $type): string
+    {
+        $taken = match ($type) {
+            'FLT' => fn (string $ref) => FleetVehicle::where('fleet_no', $ref)->exists(),
+            'TRP' => fn (string $ref) => TripRequest::where('number', $ref)->exists(),
+            'JOB' => fn (string $ref) => FleetJob::where('number', $ref)->exists(),
+        };
+
+        return self::make((string) config('eoffice.transport_department', 'AGSD'), $type, $taken);
     }
 
     /** Dispatch register number, e.g. KTIRS/REG/DSP/2027/0001. */

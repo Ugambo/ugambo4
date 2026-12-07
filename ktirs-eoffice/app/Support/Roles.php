@@ -44,6 +44,10 @@ final class Roles
 
     public const ICT_MANAGER = 'ict_manager';
 
+    public const TRANSPORT_OFFICER = 'transport_officer';
+
+    public const TRANSPORT_MANAGER = 'transport_manager';
+
     // Permissions
     public const MANAGE_USERS = 'manage users';
 
@@ -132,6 +136,15 @@ final class Roles
     /** Read the asset register, every help desk request, licences and the ICT reports. */
     public const VIEW_ICT = 'view ict';
 
+    /** Allocate vehicles and drivers to approved trips, close trips, keep the fleet, fuel and maintenance records. */
+    public const DO_TRANSPORT = 'do transport';
+
+    /** Ground and dispose of vehicles, register drivers, delete records entered in error. */
+    public const MANAGE_TRANSPORT = 'manage transport';
+
+    /** Read the whole fleet, every trip, fuel and maintenance record and the transport reports. */
+    public const VIEW_TRANSPORT = 'view transport';
+
     /** Read the full nominal roll (without editing). */
     public const VIEW_STAFF = 'view staff records';
 
@@ -156,6 +169,8 @@ final class Roles
             self::TAXPAYER_SERVICE_MANAGER => 'Taxpayer service manager (all offices; reassigns and reopens cases)',
             self::ICT_OFFICER => 'ICT officer (help desk requests, equipment register, licences)',
             self::ICT_MANAGER => 'ICT manager (assigns requests, disposes of equipment)',
+            self::TRANSPORT_OFFICER => 'Transport officer (allocates vehicles and drivers, fuel, maintenance)',
+            self::TRANSPORT_MANAGER => 'Transport manager (drivers, grounds and disposes of vehicles)',
         ];
     }
 
@@ -180,7 +195,7 @@ final class Roles
             self::SECRETARY => [],
             // Explicit audit rights over non-confidential documents. Confidential
             // access is a separate permission granted directly to a named user.
-            self::AUDITOR => [self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG, self::VIEW_STAFF, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX, self::VIEW_ICT],
+            self::AUDITOR => [self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG, self::VIEW_STAFF, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX, self::VIEW_ICT, self::VIEW_TRANSPORT],
             self::STOREKEEPER => [self::MANAGE_STORES, self::VIEW_STORES],
             self::REVENUE_ACCOUNTING => [self::MANAGE_REVENUE, self::VIEW_REVENUE, self::VIEW_ROAD_TAX, self::VIEW_TAX_ADMIN],
             self::ACCOUNTS => [self::MANAGE_FINANCE, self::VIEW_FINANCE],
@@ -194,6 +209,8 @@ final class Roles
             self::TAXPAYER_SERVICE_MANAGER => [self::MANAGE_TAXPAYER_SERVICE, self::DO_TAXPAYER_SERVICE, self::VIEW_TAXPAYER_SERVICE],
             self::ICT_OFFICER => [self::DO_ICT, self::VIEW_ICT],
             self::ICT_MANAGER => [self::MANAGE_ICT, self::DO_ICT, self::VIEW_ICT],
+            self::TRANSPORT_OFFICER => [self::DO_TRANSPORT, self::VIEW_TRANSPORT],
+            self::TRANSPORT_MANAGER => [self::MANAGE_TRANSPORT, self::DO_TRANSPORT, self::VIEW_TRANSPORT],
         ];
     }
 

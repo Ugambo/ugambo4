@@ -8,9 +8,11 @@ use App\Enums\DispatchStatus;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\FileRequestStatus;
+use App\Enums\FleetStatus;
 use App\Enums\ReturnStatus;
 use App\Enums\RoadPaperKind;
 use App\Enums\ServiceCategory;
+use App\Enums\TripStatus;
 use App\Models\Assessment;
 use App\Models\AuditCase;
 use App\Models\BankLine;
@@ -22,6 +24,7 @@ use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\EnforcementCase;
 use App\Models\FileRequest;
+use App\Models\FleetVehicle;
 use App\Models\IctAsset;
 use App\Models\IctLicence;
 use App\Models\IctTicket;
@@ -42,6 +45,7 @@ use App\Models\StockVoucher;
 use App\Models\Store;
 use App\Models\TccApplication;
 use App\Models\TinRegistration;
+use App\Models\TripRequest;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\Finance\BudgetService;
@@ -56,6 +60,7 @@ use App\Support\RoadTaxAccess;
 use App\Support\TaxAdminAccess;
 use App\Support\TaxAuditAccess;
 use App\Support\TaxpayerServiceAccess;
+use App\Support\TransportAccess;
 use App\Support\WorkingDays;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -263,7 +268,25 @@ class DashboardController extends Controller
             ];
         }
 
+        // Transport: requests to approve, and for the transport unit what waits, what is out, papers and services
+        $transportPanel = null;
+        $toApproveTrips = TransportAccess::awaitingApproval(TripRequest::query(), $user)->count();
+        if ($user->canSeeAllTransport() || $toApproveTrips) {
+            $all = $user->canSeeAllTransport();
+            $vehicles = $all ? FleetVehicle::active()->get() : collect();
+            $transportPanel = [
+                'approve' => $toApproveTrips, 'all' => $all, 'officer' => $user->isTransportOfficer(),
+                'waiting' => $all ? TripRequest::where('status', TripStatus::Approved->value)->count() : null,
+                'out' => $all ? TripRequest::where('status', TripStatus::Allocated->value)->where('departs_at', '<=', now())->count() : null,
+                'overdue' => $all ? TripRequest::where('status', TripStatus::Allocated->value)->where('returns_at', '<', now())->count() : null,
+                'fleet' => $vehicles->count(), 'onRoad' => $vehicles->where('status', FleetStatus::Active)->count(),
+                'papers' => $vehicles->filter(fn ($v) => $v->papersToRenew() !== [])->count(), 'expired' => $vehicles->filter(fn ($v) => $v->expiredPapers() !== [])->count(),
+                'service' => $vehicles->filter(fn ($v) => $v->serviceDue())->count(),
+            ];
+        }
+
         return view('dashboard', [
+            'transportPanel' => $transportPanel,
             'servicePanel' => $servicePanel,
             'ictPanel' => $ictPanel,
             'taxAdminPanel' => $taxAdminPanel,

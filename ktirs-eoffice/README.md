@@ -28,7 +28,8 @@ files and approvals moving online between directorates.
 | 9e | Revenue Administration: taxpayers, assessments with notices, receipts from the payment platform matched to bank statements, tax clearance certificates with public verification, objections, refunds, reports | **Done** |
 | 9f | Taxpayer Service: service desk for enquiries, complaints and requests (referral, deadlines, ratings), TIN registration that adds taxpayers to the register, taxpayer education and outreach, reports | **Done** |
 | 9g | ICT: help desk for every member of staff (deadlines by priority, technicians, ratings), equipment register with issue, repair and disposal history and a handover form, licences and renewals, reports; a Front desk unit in every Area Revenue Office | **Done** |
-| 9 | Other department modules: Transport, Legal (taxpayers from the TMS later; no money is handled here) | Next |
+| 9h | Transport: vehicle requests approved by the head of unit and allocated a vehicle and driver (no clashes, no expired papers or licences), a trip authority, the fleet register with papers and services, drivers, fuel log, maintenance jobs, reports; a Transport unit under Administration | **Done** |
+| 9 | Other department modules: Legal (taxpayers from the TMS later; no money is handled here) | Next |
 | 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
 
 ## Run it locally
@@ -65,6 +66,7 @@ Sign in with an **email or staff ID**:
 | Tax administration: Director, Personal Income Tax (manager) · tax officer (headquarters) · tax officer (Funtua) | `DEMO-0013` · `DEMO-0046` · `DEMO-0047` |
 | Taxpayer service: Director (manager) · officer at the desk at headquarters · front desk officer (Funtua) | `DEMO-0048` · `DEMO-0049` · `DEMO-0050` |
 | ICT: Director (manager) · ICT officers (technicians) | `DEMO-0051` · `DEMO-0052`, `DEMO-0053` |
+| Transport: Director of Administration (manager) · Head of Transport (manager) · transport officer · drivers | `DEMO-0016` · `DEMO-0054` · `DEMO-0055` · `DEMO-0056` to `DEMO-0058` |
 
 All `DEMO-` users share the demo password printed by the seeder. Demo users are only seeded outside
 production (or with `EOFFICE_SEED_DEMO=true`). Deactivate them before go-live.
@@ -932,6 +934,106 @@ Then:
 - Load the existing equipment (tags already on items can be kept) and the licences.
 - If the department uses another code, set `EOFFICE_ICT_DEPARTMENT` in `.env`.
 
+## What Phase 9h contains
+
+**Transport & Logistics** (sidebar → *Transport*, for everyone). This is the Service's own fleet; road taxes paid by
+the public are in Phase 9d.
+
+- **Vehicle requests** (`KTIRS/AGSD/TRP/{YEAR}/{SEQ}`): any member of staff asks for a vehicle: where to, what for,
+  leaving and back by, how many passengers and who.
+  - **Approval:** by the head of their unit (for a desk, the head of the office above it), else the Director of their
+    department, else the ED over it. The form says who before it is sent. Directors and above need no approval.
+    Someone acting for the approver (a delegation) can decide, and so can the Director over the unit.
+  - A transport officer may log a request for a caller.
+  - **Allocation:** a transport officer gives an approved request a vehicle and a driver. Refused:
+    - a vehicle or driver already on another trip at that time;
+    - a vehicle grounded, in the workshop, or with expired insurance, vehicle licence or roadworthiness;
+    - a driver who is not registered, or whose licence has expired.
+
+    The officer is warned (not stopped) when papers or the licence expire during the trip, or when there are more
+    passengers than seats. Pool vehicles are listed first; vehicles attached to an office or an officer are marked.
+    The vehicle and driver can be changed until it leaves.
+  - **Trip authority** (PDF, the movement order the driver carries), with spaces for the odometer readings.
+  - **Closing:** once the trip has left, the officer or the driver records the odometer out and in and the time back;
+    the vehicle's odometer moves on.
+  - The requester can cancel while it is open; so can the transport unit.
+  - Everyone is told at each step: the approver, the transport unit, the requester, the driver.
+  - **Who sees what:** everyone sees their own; heads of department and units their people's; drivers the trips they
+    drive; transport staff, the ED over Administration and auditors all.
+- **Fleet register** (`KTIRS/AGSD/FLT/{YEAR}/{SEQ}`, or the fleet number a vehicle already carries).
+  - Each vehicle: plate number (no duplicates), kind, make, model, year, colour, chassis and engine numbers, fuel,
+    seats, date acquired and cost, odometer.
+  - It can be attached to a department or unit (or the pool), be the official vehicle of an officer, and have a regular
+    driver.
+  - **Papers:** insurance, vehicle licence and roadworthiness, each with its expiry date and renewals; the next
+    service by kilometres or date.
+  - Transport officers can also ground a vehicle (unsafe, papers missing) and put it back on the road, and correct
+    the odometer with a reason.
+  - Only a manager disposes of a vehicle (auction, boarded, transferred, written off, stolen), with the approval and
+    any proceeds.
+  - Every step is in the vehicle's **history**, with its trips, fuel and workshop jobs, and its km per litre over the
+    last 12 months.
+- **Drivers:** a manager registers members of staff who may drive, with their licence number, class and expiry, and
+  can stand them down. The list shows each driver's trips and kilometres this year.
+- **Fuel log:** litres, amount, odometer, station, receipt or coupon number and driver. A reading lower than the last
+  fill is refused. Only a manager deletes an entry, with a reason.
+- **Maintenance** (`KTIRS/AGSD/JOB/{YEAR}/{SEQ}`): services, repairs, tyres, batteries, accidents and body work, with
+  the workshop and odometer.
+  - A job marked *off the road* puts the vehicle in the workshop until the last such job is closed.
+  - Closing records the work done, the cost, the invoice or payment voucher and the next service; a 5,000 km service
+    interval is suggested.
+- **Reports** (Excel (CSV) or PDF; exports are recorded):
+  - **Fleet and papers:** vehicles by kind and status, papers expired, expiring or not recorded, services due,
+    drivers' licences to renew;
+  - **Trips:** requests by department (asked, approved, completed, not approved, cancelled, km); completed trips by
+    vehicle (km, days out) and by driver (km, back late);
+  - **Fuel** by vehicle (litres, amount, ₦ per litre, km per litre) and by month;
+  - **Maintenance** by kind and by vehicle (cost, days off the road), and jobs still open;
+  - **Running cost** per vehicle: fuel and maintenance against kilometres on completed trips, and ₦ per km.
+  - Heads of department see the trips report for their own people only.
+- **Reminders** (weekdays, 08:25):
+  - the transport unit, of approved requests waiting for a vehicle, trips that should be back, papers expiring (30,
+    14, 7 and 1 day before, on the day, and every Monday once expired), services due, and drivers' licences to renew;
+  - each driver, of their own licence;
+  - approvers, of requests waiting more than a working day.
+  - One notice per person.
+- **Dashboard:** requests to approve (for approvers); for transport staff, requests to allocate, vehicles out now and
+  those that should be back, vehicles on the road, papers to renew and services due.
+- **Roles:** the new *Transport officer* and *Transport manager*. The Director of Administration & General Services and
+  the head of the Transport unit are managers. Auditors now also read Transport.
+- **Settings** (*Admin → Settings → Transport*): days before papers or a licence expire to start reminding; days and
+  kilometres before a service to start reminding; the usual service interval.
+
+**A Transport unit** (`AGSD-TRN`) under Administration & General Services, which had none.
+
+Demo data:
+- **Fleet:** eight vehicles: the Executive Chairman's official car; pick-ups for Field Operations and Funtua; the
+  staff bus; two pool cars (one grounded, roadworthiness expired); a motorcycle on Funtua's enforcement desk
+  (licence expiring, service due); and an old pick-up sold at auction.
+- **Drivers:** three; one licence expires within 30 days.
+- **Requests:** 17 over five months: 11 completed; one out and late back; one allocated for tomorrow; one approved
+  and waiting for a vehicle; one waiting for approval; one not approved; one cancelled.
+- **Fuel and maintenance:** 22 fills and five workshop jobs (one Hilux in the workshop now).
+
+The Director of Administration is DEMO-0016, the Head of Transport DEMO-0054, the transport officer DEMO-0055 and the
+drivers DEMO-0056 to DEMO-0058. Plates, chassis numbers, workshops and amounts are fictitious.
+
+### Upgrading an existing install to Phase 9h
+
+```bash
+php artisan migrate                                      # vehicles and their history, drivers, requests, fuel, maintenance
+php artisan db:seed --class=RolesAndPermissionsSeeder    # the transport officer and manager roles; auditors read Transport
+php artisan db:seed --class=OrganisationSeeder           # adds the Transport unit (AGSD-TRN) under Administration
+```
+
+Then:
+- Make sure the Director of Administration & General Services (`AGSD`) is set as the head of the department, and
+  set the head of the new Transport unit (*Admin → Departments*).
+- Give the transport officer role to the transport staff (*Admin → Users*).
+- Move the transport staff and drivers onto the Transport unit (a posting in HR, or *Admin → Users*).
+- Register the drivers, then load the fleet with its papers.
+- If transport sits elsewhere, set `EOFFICE_TRANSPORT_DEPARTMENT` and `EOFFICE_TRANSPORT_UNIT` in `.env`.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -948,7 +1050,8 @@ records overdue, enforcement follow-ups due) and `roadtax:reminders` (weekdays, 
 `taxadmin:reminders` (weekdays, 08:10: TCCs and objections due, collections not matched, refunds to pay) and
 `taxpayerservice:reminders` (weekdays, 08:15: service desk cases due or overdue, TIN requests overdue) and
 `ict:reminders` (weekdays, 08:20: help desk requests due, overdue or not assigned, licences expiring, fixes not
-confirmed closed).
+confirmed closed) and `transport:reminders` (weekdays, 08:25: requests to approve or allocate, trips late back,
+vehicle papers, services and drivers' licences due).
 
 ## Code map
 
@@ -1070,6 +1173,17 @@ app/Services/Ict/IctPdf.php            the equipment handover form (PDF)
 app/Services/Ict/IctReportService.php  the four ICT reports
 app/Http/Controllers/Ict/              help desk, equipment, licences, reports
 app/Console/Commands/IctReminders.php
+app/Models/{FleetVehicle,FleetVehicleEvent,FleetDriver,TripRequest,FleetFuel,FleetJob}.php   Transport
+app/Enums/{FleetKind,FleetStatus,FuelType,FleetDisposal,MaintenanceKind,TripStatus}.php
+app/Support/TransportAccess.php        who approves a request, transport staff, auditors, heads, drivers, everyone's own
+app/Support/ExpiryState.php            expired, expiring or current (vehicle papers, drivers' licences)
+app/Services/Transport/TripService.php     requests, approval, allocation with the clash and papers checks, closing, cancelling
+app/Services/Transport/FleetService.php    vehicles, attachment, papers, grounding, odometer, disposal, drivers
+app/Services/Transport/WorkshopService.php fuel (with km per litre) and maintenance jobs
+app/Services/Transport/TransportPdf.php    the trip authority (PDF)
+app/Services/Transport/TransportReportService.php   the five transport reports
+app/Http/Controllers/Transport/        requests, fleet, drivers, fuel, maintenance, reports
+app/Console/Commands/TransportReminders.php
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

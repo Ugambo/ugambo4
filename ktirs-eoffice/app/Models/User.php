@@ -11,6 +11,7 @@ use App\Support\Roles;
 use App\Support\TaxAdminAccess;
 use App\Support\TaxAuditAccess;
 use App\Support\TaxpayerServiceAccess;
+use App\Support\TransportAccess;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -262,6 +263,30 @@ class User extends Authenticatable
     }
 
     private ?bool $isIctOfficerCache = null;
+
+    /** Reads the whole fleet, every trip, fuel and maintenance (transport staff, auditors, the ED over Administration). */
+    public function canSeeAllTransport(): bool
+    {
+        return $this->canSeeAllTransportCache ??= TransportAccess::seesAll($this);
+    }
+
+    private ?bool $canSeeAllTransportCache = null;
+
+    /** Reads vehicle requests beyond their own (transport staff, auditors, heads of department or unit), and the trips report. */
+    public function canSeeUnitTrips(): bool
+    {
+        return $this->canSeeUnitTripsCache ??= TransportAccess::seesUnitTrips($this);
+    }
+
+    private ?bool $canSeeUnitTripsCache = null;
+
+    /** Allocates vehicles and drivers and keeps the fleet records. */
+    public function isTransportOfficer(): bool
+    {
+        return $this->isTransportOfficerCache ??= TransportAccess::isOfficer($this);
+    }
+
+    private ?bool $isTransportOfficerCache = null;
 
     public function canManageFinance(): bool
     {

@@ -70,6 +70,12 @@ return [
     'ict_days_low' => 5,
     'ict_autoclose_days' => 5,
     'ict_licence_notice_days' => 30,
+    'transport_department' => env('EOFFICE_TRANSPORT_DEPARTMENT', 'AGSD'),
+    'transport_unit' => env('EOFFICE_TRANSPORT_UNIT', 'AGSD-TRN'),
+    'transport_papers_notice_days' => 30,
+    'transport_service_notice_days' => 14,
+    'transport_service_notice_km' => 500,
+    'transport_service_interval_km' => 5000,
 
     /*
     | Directorate registers: besides the people in a document's trail, these may

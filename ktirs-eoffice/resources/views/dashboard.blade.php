@@ -223,6 +223,25 @@
         </section>
     @endif
 
+    @if($transportPanel)
+        @php $tp = $transportPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Transport</h3>@if($tp['all'])<a href="{{ route('transport.reports') }}" class="text-sm text-brand-700 hover:underline">Reports</a>@endif</div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-6">
+                @if($tp['approve'] || ! $tp['all'])
+                    <div><dt class="text-gray-500">Vehicle requests to approve</dt><dd class="text-2xl font-bold {{ $tp['approve'] ? 'text-gold-800' : '' }}"><a href="{{ route('transport.trips.index', ['status' => 'approve']) }}" class="hover:underline">{{ $tp['approve'] }}</a></dd></div>
+                @endif
+                @if($tp['all'])
+                    <div><dt class="text-gray-500">Approved, to allocate</dt><dd class="text-2xl font-bold {{ $tp['waiting'] ? 'text-gold-800' : '' }}"><a href="{{ route('transport.trips.index', ['status' => 'waiting']) }}" class="hover:underline">{{ $tp['waiting'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Out now</dt><dd class="text-2xl font-bold"><a href="{{ route('transport.trips.index', ['status' => 'out']) }}" class="hover:underline">{{ $tp['out'] }}</a>@if($tp['overdue'])<div class="text-xs font-normal text-red-700">{{ $tp['overdue'] }} should be back</div>@endif</dd></div>
+                    <div><dt class="text-gray-500">Vehicles on the road</dt><dd class="text-2xl font-bold"><a href="{{ route('transport.fleet.index') }}" class="hover:underline">{{ $tp['onRoad'] }}</a><div class="text-xs font-normal text-gray-500">of {{ $tp['fleet'] }} in the fleet</div></dd></div>
+                    <div><dt class="text-gray-500">Papers to renew</dt><dd class="text-2xl font-bold {{ $tp['expired'] ? 'text-red-700' : ($tp['papers'] ? 'text-gold-800' : '') }}"><a href="{{ route('transport.fleet.index', ['status' => 'papers']) }}" class="hover:underline">{{ $tp['papers'] }}</a>@if($tp['expired'])<div class="text-xs font-normal text-red-700">{{ $tp['expired'] }} expired</div>@endif</dd></div>
+                    <div><dt class="text-gray-500">Services due</dt><dd class="text-2xl font-bold {{ $tp['service'] ? 'text-gold-800' : '' }}"><a href="{{ route('transport.fleet.index', ['status' => 'service']) }}" class="hover:underline">{{ $tp['service'] }}</a></dd></div>
+                @endif
+            </dl>
+        </section>
+    @endif
+
     @if($ictPanel)
         @php $ip = $ictPanel; @endphp
         <section class="card mt-6">

@@ -74,6 +74,12 @@ use App\Http\Controllers\TaxpayerServices\CaseController as ServiceCaseControlle
 use App\Http\Controllers\TaxpayerServices\OutreachController;
 use App\Http\Controllers\TaxpayerServices\RegistrationController as TinRegistrationController;
 use App\Http\Controllers\TaxpayerServices\TaxpayerServiceReportController;
+use App\Http\Controllers\Transport\DriverController as TransportDriverController;
+use App\Http\Controllers\Transport\FleetController;
+use App\Http\Controllers\Transport\FuelController;
+use App\Http\Controllers\Transport\JobController as TransportJobController;
+use App\Http\Controllers\Transport\TransportReportController;
+use App\Http\Controllers\Transport\TripController;
 use App\Http\Controllers\VerifyController;
 use App\Services\Finance\FinanceReportService;
 use App\Services\Ict\IctReportService;
@@ -82,6 +88,7 @@ use App\Services\Stores\StoreReportService;
 use App\Services\TaxAdmin\TaxAdminReportService;
 use App\Services\TaxAudit\TaxAuditReportService;
 use App\Services\TaxpayerServices\TaxpayerServiceReportService;
+use App\Services\Transport\TransportReportService;
 use App\Support\Roles;
 use Illuminate\Support\Facades\Route;
 
@@ -519,6 +526,47 @@ Route::middleware('auth')->group(function () {
 
         Route::get('reports/{report?}', [IctReportController::class, 'show'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(IctReportService::REPORTS))->name('reports');
+    });
+
+    Route::prefix('transport')->name('transport.')->group(function () {
+        Route::get('requests', [TripController::class, 'index'])->name('trips.index');
+        Route::get('requests/new', [TripController::class, 'create'])->name('trips.create');
+        Route::post('requests', [TripController::class, 'store'])->middleware('throttle:30,1')->name('trips.store');
+        Route::get('requests/{trip}', [TripController::class, 'show'])->name('trips.show');
+        Route::post('requests/{trip}/approve', [TripController::class, 'approve'])->name('trips.approve');
+        Route::post('requests/{trip}/reject', [TripController::class, 'reject'])->name('trips.reject');
+        Route::post('requests/{trip}/allocate', [TripController::class, 'allocate'])->name('trips.allocate');
+        Route::post('requests/{trip}/complete', [TripController::class, 'complete'])->name('trips.complete');
+        Route::post('requests/{trip}/cancel', [TripController::class, 'cancel'])->name('trips.cancel');
+        Route::get('requests/{trip}/authority', [TripController::class, 'authority'])->middleware('throttle:60,1')->name('trips.authority');
+
+        Route::get('fleet', [FleetController::class, 'index'])->name('fleet.index');
+        Route::get('fleet/new', [FleetController::class, 'create'])->name('fleet.create');
+        Route::post('fleet', [FleetController::class, 'store'])->name('fleet.store');
+        Route::get('fleet/{vehicle}', [FleetController::class, 'show'])->name('fleet.show');
+        Route::get('fleet/{vehicle}/edit', [FleetController::class, 'edit'])->name('fleet.edit');
+        Route::put('fleet/{vehicle}', [FleetController::class, 'update'])->name('fleet.update');
+        Route::post('fleet/{vehicle}/attach', [FleetController::class, 'attach'])->name('fleet.attach');
+        Route::post('fleet/{vehicle}/papers', [FleetController::class, 'papers'])->name('fleet.papers');
+        Route::post('fleet/{vehicle}/odometer', [FleetController::class, 'odometer'])->name('fleet.odometer');
+        Route::post('fleet/{vehicle}/status', [FleetController::class, 'status'])->name('fleet.status');
+        Route::post('fleet/{vehicle}/dispose', [FleetController::class, 'dispose'])->name('fleet.dispose');
+
+        Route::get('drivers', [TransportDriverController::class, 'index'])->name('drivers.index');
+        Route::post('drivers', [TransportDriverController::class, 'store'])->name('drivers.store');
+        Route::put('drivers/{driver}', [TransportDriverController::class, 'update'])->name('drivers.update');
+
+        Route::get('fuel', [FuelController::class, 'index'])->name('fuel.index');
+        Route::post('fuel', [FuelController::class, 'store'])->name('fuel.store');
+        Route::delete('fuel/{fill}', [FuelController::class, 'destroy'])->name('fuel.destroy');
+
+        Route::get('maintenance', [TransportJobController::class, 'index'])->name('jobs.index');
+        Route::post('maintenance', [TransportJobController::class, 'store'])->name('jobs.store');
+        Route::get('maintenance/{job}', [TransportJobController::class, 'show'])->name('jobs.show');
+        Route::post('maintenance/{job}/close', [TransportJobController::class, 'close'])->name('jobs.close');
+
+        Route::get('reports/{report?}', [TransportReportController::class, 'show'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(TransportReportService::REPORTS))->name('reports');
     });
 
     Route::prefix('tax-audit')->name('tax-audit.')->group(function () {

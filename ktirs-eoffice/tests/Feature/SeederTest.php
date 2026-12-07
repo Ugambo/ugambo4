@@ -25,6 +25,10 @@ use App\Models\EnforcementCase;
 use App\Models\ExecutiveDirectorate;
 use App\Models\FileItem;
 use App\Models\FileRequest;
+use App\Models\FleetDriver;
+use App\Models\FleetFuel;
+use App\Models\FleetJob;
+use App\Models\FleetVehicle;
 use App\Models\IctAsset;
 use App\Models\IctLicence;
 use App\Models\IctLicenceRenewal;
@@ -55,6 +59,7 @@ use App\Models\TaxHead;
 use App\Models\Taxpayer;
 use App\Models\TccApplication;
 use App\Models\TinRegistration;
+use App\Models\TripRequest;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\Finance\BudgetService;
@@ -76,13 +81,14 @@ class SeederTest extends TestCase
         $this->travelTo('2026-12-06 09:00'); // the revenue samples run from January to last month
         $this->seed(DatabaseSeeder::class);
 
-        // The KTIRS structure: 4 Directorates, 13 departments + 4 units of the EC's office, 18 Area Revenue Offices with 4 desks each
+        // The KTIRS structure: 4 Directorates, 13 departments + 4 units of the EC's office, a Transport unit, 18 Area Revenue Offices with 5 desks each
         $this->assertSame(4, ExecutiveDirectorate::count());
         $this->assertSame(17, Directorate::count());
         $this->assertSame(4, Directorate::whereNull('executive_directorate_id')->whereNull('supervising_ed_id')->count());
         $this->assertSame(18, Department::where('type', 'area_office')->count());
         $this->assertSame(90, Department::where('type', 'desk')->count());
         $this->assertSame(0, Department::where('type', 'desk')->whereNull('parent_id')->count());
+        $this->assertSame('AGSD', Department::where('abbreviation', 'AGSD-TRN')->sole()->directorate->abbreviation);
         $this->assertSame('FOD', Department::where('abbreviation', 'ARO-FUN')->sole()->directorate->abbreviation);
         foreach (ExecutiveDirectorate::with('departments')->get() as $ed) {
             $this->assertSame(Rank::ExecutiveDirector, $ed->ed->rank);
@@ -99,8 +105,8 @@ class SeederTest extends TestCase
         $this->assertSame(1, User::role(Roles::HR)->count());
         $this->assertSame(1, User::role(Roles::REGISTRY)->count());
         $this->assertSame(1, User::role(Roles::SECRETARY)->count());
-        $this->assertSame(11, User::where('staff_id', 'like', 'DEMO-%')->where('rank', 'staff')->whereDoesntHave('roles')->count());
-        $this->assertSame(1, User::ofRank(Rank::HeadOfDepartment)->count(), 'the Area Revenue Controller, Funtua');
+        $this->assertSame(14, User::where('staff_id', 'like', 'DEMO-%')->where('rank', 'staff')->whereDoesntHave('roles')->count());
+        $this->assertSame(2, User::ofRank(Rank::HeadOfDepartment)->count(), 'the Area Revenue Controller, Funtua, and the Head of Transport');
         // A P.A. for the EC and for each ED
         $this->assertSame(3, User::whereNotNull('pa_to_id')->count());
         $this->assertSame(1, User::where('pa_to_id', User::ofRank(Rank::ExecutiveChairman)->value('id'))->count());
@@ -251,6 +257,17 @@ class SeederTest extends TestCase
         $this->assertSame(6, IctLicence::count());
         $this->assertSame(1, IctLicence::where('is_active', false)->count());
         $this->assertSame(1, IctLicenceRenewal::count());
+
+        // Transport: the fleet at each stage, drivers, requests at each stage, fuel and the workshop
+        $this->assertEquals(['active' => 5, 'disposed' => 1, 'grounded' => 1, 'under_repair' => 1], FleetVehicle::get()->countBy(fn ($v) => $v->status->value)->sortKeys()->all());
+        $this->assertSame(3, FleetDriver::count());
+        $this->assertEquals(['allocated' => 2, 'approved' => 1, 'cancelled' => 1, 'completed' => 11, 'pending_approval' => 1, 'rejected' => 1],
+            TripRequest::get()->countBy(fn ($t) => $t->status->value)->sortKeys()->all());
+        $this->assertSame(22, FleetFuel::count());
+        $this->assertSame([4, 1], [FleetJob::where('status', 'done')->count(), FleetJob::open()->count()]);
+        $this->assertTrue(User::where('staff_id', 'DEMO-0054')->sole()->isTransportOfficer(), 'the head of the Transport unit manages it');
+        $this->assertTrue(User::where('staff_id', 'DEMO-0016')->sole()->canSeeAllTransport(), 'so does the Director of Administration');
+        $this->assertFalse(User::where('staff_id', 'DEMO-0017')->sole()->canSeeAllTransport());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -265,7 +282,7 @@ class SeederTest extends TestCase
         $this->assertSame(3, Dispatch::count());
         $this->assertSame(7, OfficeFile::count());
         $this->assertSame(17, Directorate::count());
-        $this->assertSame(108, Department::count());
+        $this->assertSame(109, Department::count());
         $this->assertSame(21, RevenueCentre::count());
     }
 }

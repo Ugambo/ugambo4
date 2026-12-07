@@ -97,6 +97,24 @@
             @endif
         </div>
 
+        @php
+            $transportOfficer = $user->isTransportOfficer();
+            $tripCount = $transportOfficer
+                ? \App\Models\TripRequest::where('status', 'approved')->count() + \App\Models\TripRequest::where('status', 'allocated')->where('returns_at', '<', now())->count()
+                : \App\Support\TransportAccess::awaitingApproval(\App\Models\TripRequest::query(), $user)->count();
+        @endphp
+        <div class="space-y-1">
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Transport</p>
+            <x-sidebar-link route="transport.trips.index" match="transport.trips.*" icon="truck" :label="$transportOfficer ? 'Vehicle requests' : 'My vehicle requests'" :count="$tripCount ?: null" />
+            @if($user->canSeeAllTransport())
+                @php $papersDue = \App\Models\FleetVehicle::active()->where(fn ($q) => $q->where('insurance_expires_on', '<', today()->toDateString())->orWhere('licence_expires_on', '<', today()->toDateString())->orWhere('roadworthiness_expires_on', '<', today()->toDateString()))->count(); @endphp
+                <x-sidebar-link route="transport.fleet.index" :match="['transport.fleet.*', 'transport.drivers.*', 'transport.fuel.*', 'transport.jobs.*']" icon="squares" label="Fleet" :count="$papersDue ?: null" />
+            @endif
+            @if($user->canSeeUnitTrips())
+                <x-sidebar-link route="transport.reports" match="transport.reports" icon="chart" label="Transport reports" />
+            @endif
+        </div>
+
         @if($user->canSeeRevenue())
             @php $revenueWaiting = app(\App\Services\Revenue\ReturnService::class)->waitingFor($user)->count(); @endphp
             <div class="space-y-1">
