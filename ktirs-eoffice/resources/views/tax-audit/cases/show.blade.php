@@ -13,6 +13,7 @@
         <span class="font-mono text-sm text-gray-600">{{ $case->number }}</span>
         <span class="badge {{ $case->status->badgeClasses() }}">{{ $case->status->label() }}</span>
         @if($case->outcome)<span class="badge bg-gray-100 text-gray-700">{{ $case->outcome->label() }}</span>@endif
+        @if($legalMatter)<a href="{{ route('legal.matters.show', $legalMatter) }}" class="badge bg-red-50 text-red-800 hover:underline">Legal matter {{ $legalMatter->number }}: {{ mb_strtolower($legalMatter->status->label()) }}</a>@endif
         <span class="ml-auto flex flex-wrap gap-2">
             @if($canWork && in_array($case->status, [S::Planned, S::Notified, S::InProgress], true))<a href="{{ route('tax-audit.cases.edit', $case) }}" class="btn-secondary btn-sm">Edit details</a>@endif
             @if($case->notice_issued_on)<a href="{{ route('tax-audit.cases.letter', [$case, 'notice']) }}" class="btn-secondary btn-sm">Audit notice (PDF)</a>@endif

@@ -76,6 +76,10 @@ return [
     'transport_service_notice_days' => 14,
     'transport_service_notice_km' => 500,
     'transport_service_interval_km' => 5000,
+    'legal_advice_days' => 10,
+    'legal_advice_urgent_days' => 2,
+    'legal_referral_days' => 5,
+    'legal_agreement_notice_days' => 60,
 
     /*
     | Directorate registers: besides the people in a document's trail, these may

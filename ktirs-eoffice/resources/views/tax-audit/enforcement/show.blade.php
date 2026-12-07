@@ -6,6 +6,7 @@
     <div class="mb-4 flex flex-wrap items-center gap-2">
         <span class="font-mono text-sm text-gray-600">{{ $case->number }}</span>
         <span class="badge {{ $case->status->badgeClasses() }}">{{ $case->status->label() }}</span>
+        @if($legalMatter)<a href="{{ route('legal.matters.show', $legalMatter) }}" class="badge bg-red-50 text-red-800 hover:underline">Legal matter {{ $legalMatter->number }}: {{ mb_strtolower($legalMatter->status->label()) }}</a>@endif
         @if((float) $case->amount_demanded > 0)<a href="{{ route('tax-audit.enforcement.demand', $case) }}" class="btn-secondary btn-sm ml-auto">Demand notice (PDF)</a>@endif
     </div>
 

@@ -29,7 +29,7 @@ files and approvals moving online between directorates.
 | 9f | Taxpayer Service: service desk for enquiries, complaints and requests (referral, deadlines, ratings), TIN registration that adds taxpayers to the register, taxpayer education and outreach, reports | **Done** |
 | 9g | ICT: help desk for every member of staff (deadlines by priority, technicians, ratings), equipment register with issue, repair and disposal history and a handover form, licences and renewals, reports; a Front desk unit in every Area Revenue Office | **Done** |
 | 9h | Transport: vehicle requests approved by the head of unit and allocated a vehicle and driver (no clashes, no expired papers or licences), a trip authority, the fleet register with papers and services, drivers, fuel log, maintenance jobs, reports; a Transport unit under Administration | **Done** |
-| 9 | Other department modules: Legal (taxpayers from the TMS later; no money is handled here) | Next |
+| 9i | Legal Services: matters in court (from Tax Audit's referrals or opened by Legal) with the court diary, sittings, judgment, appeal and recovery; requests for legal advice from any member of staff with deadlines and a signed advice; the register of the Service's agreements with renewals and notices; reports | **Done** |
 | 10 | Hardening and deployment: security review, 2FA (TOTP) for EC/ED/Directors, backups, `DEPLOY.md`, `USER-GUIDE.md` | |
 
 ## Run it locally
@@ -61,7 +61,7 @@ Sign in with an **email or staff ID**:
 | Revenue Accountant (Revenue Accounting) | `DEMO-0036` |
 | Accounts officer (Finance & Accounts) | `DEMO-0037` |
 | Director, Tax Audit & Compliance · Tax auditor | `DEMO-0038` · `DEMO-0039` |
-| Director, Legal Services (takes tax cases referred to Legal) | `DEMO-0042` |
+| Legal Services: Director (manager; takes tax cases referred to Legal) · legal officers | `DEMO-0042` · `DEMO-0059`, `DEMO-0060` |
 | Director, Road Taxes · road tax officer (headquarters) · road tax officer (Funtua) | `DEMO-0043` · `DEMO-0044` · `DEMO-0045` |
 | Tax administration: Director, Personal Income Tax (manager) · tax officer (headquarters) · tax officer (Funtua) | `DEMO-0013` · `DEMO-0046` · `DEMO-0047` |
 | Taxpayer service: Director (manager) · officer at the desk at headquarters · front desk officer (Funtua) | `DEMO-0048` · `DEMO-0049` · `DEMO-0050` |
@@ -1034,6 +1034,76 @@ Then:
 - Register the drivers, then load the fleet with its papers.
 - If transport sits elsewhere, set `EOFFICE_TRANSPORT_DEPARTMENT` and `EOFFICE_TRANSPORT_UNIT` in `.env`.
 
+## What Phase 9i contains
+
+**Legal Services** (sidebar → *Legal*). Every member of staff can ask Legal for advice; the rest is for Legal
+Services, with a read-only view for the heads concerned. Legal work is privileged: **internal auditors do not see it**.
+
+- **Matters** (*Legal → Matters*): suits KTIRS brings to recover tax, appeals at the Tax Appeal Tribunal,
+  prosecutions, suits against the Service, staff and contract disputes. Each has the parties and their counsel, the
+  court and suit number, the department concerned, counsel (a legal officer, and external counsel with the fee
+  agreed), the amount claimed and a summary. A matter moves *preparing → in court → judgment → appeal → closed*:
+  - **Filing** puts it in court. **The court diary** holds every sitting; counsel records what happened on or after
+    the day, and an adjournment sets the next sitting. A date can be moved, with the reason. The matter's *next date*
+    is kept from the diary, and matters in court with no next date are listed.
+  - **Judgment** (for KTIRS, against it, or partly for it) with any sum awarded; either side may **appeal**, which moves
+    the matter to the higher court. **Recoveries** are recorded on matters KTIRS brought, so *claimed, awarded,
+    recovered and outstanding* are known.
+  - A **manager closes** a matter with its outcome (won, lost, settled, paid, struck out, withdrawn); future sittings
+    are taken off the diary. A closed matter can be reopened. Every step is in its history, with court papers attached.
+- **Referrals from Tax Audit** (*Legal → Referrals*): audit and enforcement cases the Director of Tax Audit sends to
+  Legal wait here until a matter is opened on them (the form is filled from the case). Tax Audit is told of each
+  sitting and of the judgment, sees the matter from its case, and goes on recording the payments on the case itself;
+  Legal does not record them again (the matter shows what was collected on the case since the referral).
+- **Requests for advice** (*Legal → Ask Legal*): any member of staff asks (opinion, contract or document review,
+  dispute) with papers attached, normal or urgent. A manager assigns it (an officer may take one nobody has); it is
+  due in **10 working days, 2 if urgent**. The person asking and Legal exchange messages; Legal may keep **notes and
+  papers for itself** that the person asking does not see. The answer is given in writing with a **signed advice
+  (PDF)**, marked privileged. The person asking can send it back with a follow-up question, or withdraw it. The head
+  of the department or unit sees the requests from it.
+- **Agreements** (*Legal → Agreements*): the register of the Service's contracts, MoUs, bank and collection agreements
+  and leases: the other party, the department responsible, value, dates, the signed copy, and the advice it came from.
+  Renewals and extensions move the end date (with the history); a **manager records a termination**. Agreements
+  ending within **60 days**, and ended ones, are flagged; the head of the department responsible sees its agreements.
+- **Reports** (*Legal → Court diary and reports*, CSV and PDF): the **court diary** (sittings in a period, by default
+  the next 30 days); **matters** by kind and stage, opened and closed with their outcomes, by counsel, with external
+  counsel; **recovery of tax** (claimed, awarded, recovered, and Tax Audit's referrals); **legal advice** (answered,
+  on time, days taken, by department: heads see their own); **agreements** (by kind, ending soon or ended, value).
+- **Reminders:** `legal:reminders` (weekdays) tells counsel of tomorrow's sittings (on Mondays the week's), sittings
+  not yet recorded and matters in court with no date; tells the managers of referrals waiting more than **5 working
+  days** and requests not assigned; tells the officer and managers of advice overdue; and tells Legal and the head
+  of the department responsible of agreements ending (at 60, 30, 14, 7 and 1 day, on the day, and on Mondays once
+  ended).
+- **Dashboard:** Legal's panel (in court this week, open matters, sittings not recorded, advice open and not
+  assigned, referrals waiting, agreements ending).
+- **Roles:** the new *Legal officer* and *Legal manager*, and a *View legal* permission. The Director of Legal Services
+  (head of `LSD`) is a manager without a role; the Executive Director over Legal sees everything, read-only.
+- **Settings** (*Admin → Settings → Legal*): working days to answer advice (normal and urgent), days before a
+  referral is chased, and days of notice before an agreement ends.
+
+**Demo data.** Seven matters: the two cases Tax Audit referred (a recovery suit in court with a sitting this week,
+and a pre-action demand being negotiated), an appeal at the Tax Appeal Tribunal decided for KTIRS and taken further by
+the taxpayer (no date yet), a former officer's suit with external counsel and a sitting not recorded, a contractor's
+claim in court in two days, a prosecution closed with the fine paid, and a settled recovery suit. Six requests for
+advice (answered, in progress, one overdue, one not assigned, one withdrawn); six agreements (in force, ending in
+25 days, ended, open-ended, renewed, terminated). The Director of Legal Services is DEMO-0042 and the legal officers
+are DEMO-0059 and DEMO-0060. Parties, suit numbers and amounts are fictitious.
+
+### Upgrading an existing install to Phase 9i
+
+```bash
+php artisan migrate                                      # matters, sittings, advice, agreements and their histories
+php artisan db:seed --class=RolesAndPermissionsSeeder    # the legal officer and manager roles, and View legal
+```
+
+Then:
+- Make sure the Director of Legal Services is set as the head of `LSD` (*Admin → Departments*).
+- Give the legal officer role to the legal staff (*Admin → Users*), and the legal manager role to anyone besides the
+  Director who assigns work, closes matters or terminates agreements.
+- Open matters for cases already in court (Tax Audit's referrals are waiting under *Legal → Referrals*), and register
+  the agreements in force with their signed copies.
+- If Legal sits elsewhere, set `EOFFICE_LEGAL_DEPARTMENT` in `.env`.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -1051,7 +1121,8 @@ records overdue, enforcement follow-ups due) and `roadtax:reminders` (weekdays, 
 `taxpayerservice:reminders` (weekdays, 08:15: service desk cases due or overdue, TIN requests overdue) and
 `ict:reminders` (weekdays, 08:20: help desk requests due, overdue or not assigned, licences expiring, fixes not
 confirmed closed) and `transport:reminders` (weekdays, 08:25: requests to approve or allocate, trips late back,
-vehicle papers, services and drivers' licences due).
+vehicle papers, services and drivers' licences due) and `legal:reminders` (weekdays, 08:30: sittings coming and not
+recorded, advice due, referrals waiting, agreements ending).
 
 ## Code map
 
@@ -1184,6 +1255,16 @@ app/Services/Transport/TransportPdf.php    the trip authority (PDF)
 app/Services/Transport/TransportReportService.php   the five transport reports
 app/Http/Controllers/Transport/        requests, fleet, drivers, fuel, maintenance, reports
 app/Console/Commands/TransportReminders.php
+app/Models/{LegalMatter,LegalHearing,LegalMatterEvent,LegalAdviceRequest,LegalAdviceComment,LegalAgreement,LegalAgreementEvent}.php   Legal
+app/Enums/{LegalMatterKind,MatterStatus,MatterOutcome,AdviceKind,AdviceStatus,AgreementKind}.php
+app/Support/LegalAccess.php            managers, officers, who sees which matter, request and agreement (privileged)
+app/Services/Legal/MatterService.php   matters: filing, the diary, sittings, judgment, appeal, recovery, closing; tells Tax Audit
+app/Services/Legal/AdviceService.php   requests for advice, deadlines, messages and internal notes, answers
+app/Services/Legal/AgreementService.php    the agreements register, renewals, termination
+app/Services/Legal/LegalPdf.php        the signed advice (PDF)
+app/Services/Legal/LegalReportService.php  the five legal reports
+app/Http/Controllers/Legal/            advice, matters and referrals, agreements, reports
+app/Console/Commands/LegalReminders.php
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
 ```

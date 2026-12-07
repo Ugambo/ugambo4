@@ -8,10 +8,12 @@ use App\Enums\EnforcementStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
 use App\Models\EnforcementCase;
+use App\Models\LegalMatter;
 use App\Models\RevenueCentre;
 use App\Services\TaxAudit\EnforcementService;
 use App\Services\TaxAudit\TaxAuditLetters;
 use App\Support\Attachments;
+use App\Support\LegalAccess;
 use App\Support\TaxAuditAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -77,8 +79,10 @@ class EnforcementController extends Controller
         abort_unless(TaxAuditAccess::canSeeEnforcement($user, $case), 403);
         $case->load('officer', 'office', 'creator', 'steps.user', 'attachments');
 
+        $legalMatter = LegalMatter::where('enforcement_case_id', $case->id)->first();
+
         return view('tax-audit.enforcement.show', [
-            'case' => $case, 'canWork' => TaxAuditAccess::canWorkOnEnforcement($user, $case) && $case->status->isOpen(),
+            'case' => $case, 'legalMatter' => $legalMatter && LegalAccess::canSeeMatter($user, $legalMatter) ? $legalMatter : null, 'canWork' => TaxAuditAccess::canWorkOnEnforcement($user, $case) && $case->status->isOpen(),
             'canResolve' => TaxAuditAccess::isAuditor($user) && $case->status->isOpen(),
             'actions' => collect(EnforcementAction::cases())->reject(fn ($a) => $a === EnforcementAction::Visit)->mapWithKeys(fn ($a) => [$a->value => $a->label()]),
         ]);

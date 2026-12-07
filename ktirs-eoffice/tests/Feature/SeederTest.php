@@ -35,6 +35,10 @@ use App\Models\IctLicenceRenewal;
 use App\Models\IctTicket;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
+use App\Models\LegalAdviceRequest;
+use App\Models\LegalAgreement;
+use App\Models\LegalHearing;
+use App\Models\LegalMatter;
 use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
@@ -64,6 +68,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\Finance\BudgetService;
 use App\Services\RoadTax\CollectionService;
+use App\Support\LegalAccess;
 use App\Support\RoadTaxAccess;
 use App\Support\Roles;
 use App\Support\TaxAdminAccess;
@@ -268,6 +273,17 @@ class SeederTest extends TestCase
         $this->assertTrue(User::where('staff_id', 'DEMO-0054')->sole()->isTransportOfficer(), 'the head of the Transport unit manages it');
         $this->assertTrue(User::where('staff_id', 'DEMO-0016')->sole()->canSeeAllTransport(), 'so does the Director of Administration');
         $this->assertFalse(User::where('staff_id', 'DEMO-0017')->sole()->canSeeAllTransport());
+
+        // Legal: matters at each stage (both Tax Audit referrals taken up), requests for advice, the agreements register
+        $this->assertEquals(['appeal' => 1, 'closed' => 2, 'in_court' => 3, 'preparing' => 1], LegalMatter::get()->countBy(fn ($m) => $m->status->value)->sortKeys()->all());
+        $this->assertSame([0, 0], [LegalAccess::auditReferrals()->count(), LegalAccess::enforcementReferrals()->count()]);
+        $this->assertSame(2, LegalMatter::whereNotNull('audit_case_id')->orWhereNotNull('enforcement_case_id')->count());
+        $this->assertSame([1, 1, 1], [LegalHearing::unrecorded()->count(), LegalMatter::withoutDate()->count(), LegalAdviceRequest::overdue()->count()]);
+        $this->assertEquals(['answered' => 2, 'in_progress' => 2, 'open' => 1, 'withdrawn' => 1], LegalAdviceRequest::get()->countBy(fn ($a) => $a->status->value)->sortKeys()->all());
+        $this->assertEquals(['current' => 2, 'expired' => 1, 'expiring' => 1, 'open' => 1, 'terminated' => 1], LegalAgreement::get()->countBy(fn ($a) => $a->state())->sortKeys()->all());
+        $this->assertTrue(User::where('staff_id', 'DEMO-0042')->sole()->canSeeAllLegal(), 'the Director of Legal Services manages it');
+        $this->assertTrue(LegalAccess::isOfficer(User::where('staff_id', 'DEMO-0059')->sole()));
+        $this->assertFalse(User::where('staff_id', 'DEMO-0038')->sole()->canSeeAllLegal());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void

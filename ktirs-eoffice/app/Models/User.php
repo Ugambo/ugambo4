@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Rank;
 use App\Support\FinanceAccess;
 use App\Support\IctAccess;
+use App\Support\LegalAccess;
 use App\Support\RevenueAccess;
 use App\Support\RoadTaxAccess;
 use App\Support\Roles;
@@ -287,6 +288,30 @@ class User extends Authenticatable
     }
 
     private ?bool $isTransportOfficerCache = null;
+
+    /** Conducts matters, gives legal advice and keeps the agreements register. */
+    public function isLegalOfficer(): bool
+    {
+        return $this->isLegalOfficerCache ??= LegalAccess::isOfficer($this);
+    }
+
+    private ?bool $isLegalOfficerCache = null;
+
+    /** Reads every matter, request for advice and agreement (Legal staff, the ED over Legal Services). */
+    public function canSeeAllLegal(): bool
+    {
+        return $this->canSeeAllLegalCache ??= LegalAccess::seesAll($this);
+    }
+
+    private ?bool $canSeeAllLegalCache = null;
+
+    /** Sees the Matters page: Legal, the heads of the departments matters concern, Tax Audit for its referrals. */
+    public function canSeeLegalMatters(): bool
+    {
+        return $this->canSeeLegalMattersCache ??= LegalAccess::seesMatters($this);
+    }
+
+    private ?bool $canSeeLegalMattersCache = null;
 
     public function canManageFinance(): bool
     {

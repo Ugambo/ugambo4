@@ -56,9 +56,10 @@ final class TaxAuditAccess
             || (($d = self::department()) && $d->supervising_ed_id === $user->id);
     }
 
+    /** Legal Services (its Director, legal officers and managers) read the cases referred to it. */
     public static function isLegalHead(User $user): bool
     {
-        return ($d = self::legalDepartment()) && $d->head_user_id === $user->id;
+        return LegalAccess::isOfficer($user);
     }
 
     public static function scopeCases(Builder $query, User $user): Builder

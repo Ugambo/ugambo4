@@ -115,6 +115,28 @@
             @endif
         </div>
 
+        @php
+            $legalOfficer = $user->isLegalOfficer();
+            $adviceCount = $legalOfficer
+                ? \App\Models\LegalAdviceRequest::open()->where(fn ($q) => $q->whereNull('assigned_to')->orWhere('assigned_to', $user->id))->count()
+                : \App\Models\LegalAdviceRequest::where('requester_id', $user->id)->where('status', 'answered')->where('answered_at', '>=', now()->subDays(7))->count();
+        @endphp
+        <div class="space-y-1">
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Legal</p>
+            <x-sidebar-link route="legal.advice.index" match="legal.advice.*" icon="book" :label="$legalOfficer ? 'Requests for advice' : 'Ask Legal'" :count="$adviceCount ?: null" />
+            @if($user->canSeeLegalMatters())
+                @php $courtSoon = \App\Support\LegalAccess::scopeMatters(\App\Models\LegalMatter::open(), $user)->whereBetween('next_hearing_on', [today()->toDateString(), today()->addDays(7)->toDateString()])->count(); @endphp
+                <x-sidebar-link route="legal.matters.index" :match="['legal.matters.*', 'legal.referrals']" icon="briefcase" label="Matters" :count="$courtSoon ?: null" />
+            @endif
+            @if(\App\Support\LegalAccess::seesAgreements($user))
+                @php $agreementsDue = \App\Support\LegalAccess::scopeAgreements(\App\Models\LegalAgreement::toRenew(), $user)->count(); @endphp
+                <x-sidebar-link route="legal.agreements.index" match="legal.agreements.*" icon="document" label="Agreements" :count="$agreementsDue ?: null" />
+            @endif
+            @if(\App\Support\LegalAccess::seesUnitAdvice($user))
+                <x-sidebar-link route="legal.reports" match="legal.reports" icon="chart" :label="$user->canSeeAllLegal() ? 'Court diary and reports' : 'Legal report'" />
+            @endif
+        </div>
+
         @if($user->canSeeRevenue())
             @php $revenueWaiting = app(\App\Services\Revenue\ReturnService::class)->waitingFor($user)->count(); @endphp
             <div class="space-y-1">

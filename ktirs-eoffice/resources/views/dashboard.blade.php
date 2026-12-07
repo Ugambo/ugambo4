@@ -223,6 +223,26 @@
         </section>
     @endif
 
+    @if($legalPanel)
+        @php $lp = $legalPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Legal Services</h3><a href="{{ route('legal.reports', ['report' => 'diary']) }}" class="text-sm text-brand-700 hover:underline">Court diary</a></div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-6">
+                <div><dt class="text-gray-500">In court in the next 7 days</dt><dd class="text-2xl font-bold {{ $lp['week'] ? 'text-gold-800' : '' }}"><a href="{{ route('legal.matters.index', ['status' => 'week']) }}" class="hover:underline">{{ $lp['week'] }}</a>
+                    @if($lp['unrecorded'])<div class="text-xs font-normal text-red-700">{{ $lp['unrecorded'] }} past sitting(s) not recorded</div>@endif</dd></div>
+                <div><dt class="text-gray-500">Open matters</dt><dd class="text-2xl font-bold"><a href="{{ route('legal.matters.index', ['status' => 'open']) }}" class="hover:underline">{{ $lp['matters'] }}</a>
+                    @if($lp['officer'] && $lp['mine'])<div class="text-xs font-normal text-gray-500">{{ $lp['mine'] }} with you</div>@endif
+                    @if($lp['nodate'])<div class="text-xs font-normal text-red-700">{{ $lp['nodate'] }} in court with no date</div>@endif</dd></div>
+                <div><dt class="text-gray-500">Requests for advice open</dt><dd class="text-2xl font-bold"><a href="{{ route('legal.advice.index', ['status' => 'open']) }}" class="hover:underline">{{ $lp['advice'] }}</a>
+                    @if($lp['officer'] && $lp['adviceMine'])<div class="text-xs font-normal text-gray-500">{{ $lp['adviceMine'] }} with you</div>@endif</dd></div>
+                <div><dt class="text-gray-500">Not yet assigned</dt><dd class="text-2xl font-bold {{ $lp['unassigned'] ? 'text-gold-800' : '' }}"><a href="{{ route('legal.advice.index', ['status' => 'unassigned']) }}" class="hover:underline">{{ $lp['unassigned'] }}</a>
+                    @if($lp['overdue'])<div class="text-xs font-normal text-red-700">{{ $lp['overdue'] }} overdue</div>@endif</dd></div>
+                <div><dt class="text-gray-500">Referrals from Tax Audit</dt><dd class="text-2xl font-bold {{ $lp['referrals'] ? 'text-gold-800' : '' }}">@if($lp['officer'])<a href="{{ route('legal.referrals') }}" class="hover:underline">{{ $lp['referrals'] }}</a>@else{{ $lp['referrals'] }}@endif</dd></div>
+                <div><dt class="text-gray-500">Agreements ending</dt><dd class="text-2xl font-bold {{ $lp['agreements'] ? 'text-gold-800' : '' }}"><a href="{{ route('legal.agreements.index', ['status' => 'renew']) }}" class="hover:underline">{{ $lp['agreements'] }}</a></dd></div>
+            </dl>
+        </section>
+    @endif
+
     @if($transportPanel)
         @php $tp = $transportPanel; @endphp
         <section class="card mt-6">

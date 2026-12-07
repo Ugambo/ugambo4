@@ -28,6 +28,10 @@ use App\Models\FleetVehicle;
 use App\Models\IctAsset;
 use App\Models\IctLicence;
 use App\Models\IctTicket;
+use App\Models\LegalAdviceRequest;
+use App\Models\LegalAgreement;
+use App\Models\LegalHearing;
+use App\Models\LegalMatter;
 use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
@@ -54,6 +58,7 @@ use App\Services\Revenue\ReturnService;
 use App\Services\RoadTax\CollectionService;
 use App\Support\FinanceAccess;
 use App\Support\IctAccess;
+use App\Support\LegalAccess;
 use App\Support\Office;
 use App\Support\RevenueAccess;
 use App\Support\RoadTaxAccess;
@@ -285,7 +290,25 @@ class DashboardController extends Controller
             ];
         }
 
+        // Legal: the court diary, advice to give, referrals, agreements ending (Legal staff and the ED over it)
+        $legalPanel = null;
+        if ($user->canSeeAllLegal()) {
+            $openAdvice = LegalAdviceRequest::open()->get(['id', 'assigned_to', 'due_on', 'status']);
+            $legalPanel = [
+                'officer' => $user->isLegalOfficer(),
+                'week' => LegalHearing::upcoming()->where('sits_on', '<=', today()->addDays(7)->toDateString())->whereHas('matter', fn ($q) => $q->open())->count(),
+                'unrecorded' => LegalMatter::open()->whereHas('hearings', fn ($h) => $h->unrecorded())->count(),
+                'matters' => LegalMatter::open()->count(), 'nodate' => LegalMatter::withoutDate()->count(),
+                'mine' => LegalMatter::open()->where('counsel_id', $user->id)->count(),
+                'advice' => $openAdvice->count(), 'adviceMine' => $openAdvice->where('assigned_to', $user->id)->count(),
+                'unassigned' => $openAdvice->whereNull('assigned_to')->count(), 'overdue' => $openAdvice->filter(fn ($a) => $a->isOverdue())->count(),
+                'referrals' => LegalAccess::auditReferrals()->count() + LegalAccess::enforcementReferrals()->count(),
+                'agreements' => LegalAgreement::toRenew()->count(),
+            ];
+        }
+
         return view('dashboard', [
+            'legalPanel' => $legalPanel,
             'transportPanel' => $transportPanel,
             'servicePanel' => $servicePanel,
             'ictPanel' => $ictPanel,

@@ -14,6 +14,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\OfficeNotice;
 use App\Support\Attachments;
+use App\Support\LegalAccess;
 use App\Support\ReferenceNumber;
 use App\Support\Roles;
 use App\Support\TaxAuditAccess;
@@ -281,10 +282,7 @@ class AuditService
         $case->forceFill(['status' => AuditStatus::Legal, 'referred_on' => today()])->save();
         $this->event($case, 'legal', today(), $note, $by);
         $this->log($by, $case, 'referred_to_legal', 'Referred '.$case->number.' to Legal Services', ['note' => $note]);
-        $legal = TaxAuditAccess::legalDepartment()?->head;
-        if ($legal) {
-            $this->notify(collect([$legal]), 'Tax audit case referred to Legal: '.$case->taxpayer_name, Str::limit($note, 150), 'tax-audit.cases.show', [$case->id], $case->number);
-        }
+        $this->notify(LegalAccess::managers()->reject(fn ($u) => $u->is($by)), 'Tax audit case referred to Legal: '.$case->taxpayer_name, Str::limit($note, 150), 'legal.referrals', [], $case->number);
     }
 
     public function close(AuditCase $case, AuditOutcome $outcome, ?string $note, User $by): void

@@ -13,12 +13,14 @@ use App\Models\AuditCaseDocument;
 use App\Models\AuditCaseEvent;
 use App\Models\AuditFinding;
 use App\Models\AuditPlan;
+use App\Models\LegalMatter;
 use App\Models\RevenueCentre;
 use App\Models\TaxHead;
 use App\Models\User;
 use App\Services\TaxAudit\AuditService;
 use App\Services\TaxAudit\TaxAuditLetters;
 use App\Support\Attachments;
+use App\Support\LegalAccess;
 use App\Support\Roles;
 use App\Support\TaxAuditAccess;
 use Carbon\CarbonImmutable;
@@ -85,8 +87,10 @@ class AuditCaseController extends Controller
         abort_unless(TaxAuditAccess::canSeeCase($user, $case), 403);
         $case->load('plan', 'office', 'lead', 'members', 'creator', 'closer', 'events.user', 'documentsRequested', 'findings.taxHead', 'collections.recorder', 'attachments');
 
+        $legalMatter = LegalMatter::where('audit_case_id', $case->id)->first();
+
         return view('tax-audit.cases.show', [
-            'case' => $case, 'canWork' => TaxAuditAccess::canWorkOn($user, $case), 'isManager' => TaxAuditAccess::isManager($user),
+            'case' => $case, 'legalMatter' => $legalMatter && LegalAccess::canSeeMatter($user, $legalMatter) ? $legalMatter : null, 'canWork' => TaxAuditAccess::canWorkOn($user, $case), 'isManager' => TaxAuditAccess::isManager($user),
             'taxHeads' => TaxHead::active()->ordered()->get(), 'auditors' => $this->auditors(), 'outcomes' => AuditOutcome::options(),
             'manualKinds' => collect(AuditCaseEvent::MANUAL)->mapWithKeys(fn ($k) => [$k => AuditCaseEvent::KINDS[$k]]),
         ]);

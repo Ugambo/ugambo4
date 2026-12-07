@@ -48,6 +48,10 @@ final class Roles
 
     public const TRANSPORT_MANAGER = 'transport_manager';
 
+    public const LEGAL_OFFICER = 'legal_officer';
+
+    public const LEGAL_MANAGER = 'legal_manager';
+
     // Permissions
     public const MANAGE_USERS = 'manage users';
 
@@ -145,6 +149,15 @@ final class Roles
     /** Read the whole fleet, every trip, fuel and maintenance record and the transport reports. */
     public const VIEW_TRANSPORT = 'view transport';
 
+    /** Open and conduct matters, give advice, keep the agreements register. */
+    public const DO_LEGAL = 'do legal';
+
+    /** Assign matters and requests for advice, close and reopen matters, terminate agreements. */
+    public const MANAGE_LEGAL = 'manage legal';
+
+    /** Read every matter, request for advice and agreement, and the legal reports. */
+    public const VIEW_LEGAL = 'view legal';
+
     /** Read the full nominal roll (without editing). */
     public const VIEW_STAFF = 'view staff records';
 
@@ -171,6 +184,8 @@ final class Roles
             self::ICT_MANAGER => 'ICT manager (assigns requests, disposes of equipment)',
             self::TRANSPORT_OFFICER => 'Transport officer (allocates vehicles and drivers, fuel, maintenance)',
             self::TRANSPORT_MANAGER => 'Transport manager (drivers, grounds and disposes of vehicles)',
+            self::LEGAL_OFFICER => 'Legal officer (court matters, legal advice, agreements)',
+            self::LEGAL_MANAGER => 'Legal manager (assigns matters and advice, closes matters)',
         ];
     }
 
@@ -211,6 +226,9 @@ final class Roles
             self::ICT_MANAGER => [self::MANAGE_ICT, self::DO_ICT, self::VIEW_ICT],
             self::TRANSPORT_OFFICER => [self::DO_TRANSPORT, self::VIEW_TRANSPORT],
             self::TRANSPORT_MANAGER => [self::MANAGE_TRANSPORT, self::DO_TRANSPORT, self::VIEW_TRANSPORT],
+            // Legal matters and advice are privileged: auditors are not given VIEW_LEGAL.
+            self::LEGAL_OFFICER => [self::DO_LEGAL, self::VIEW_LEGAL],
+            self::LEGAL_MANAGER => [self::MANAGE_LEGAL, self::DO_LEGAL, self::VIEW_LEGAL],
         ];
     }
 

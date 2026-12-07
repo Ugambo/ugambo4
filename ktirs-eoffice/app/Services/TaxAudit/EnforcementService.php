@@ -8,6 +8,7 @@ use App\Models\EnforcementCase;
 use App\Models\User;
 use App\Notifications\OfficeNotice;
 use App\Support\Attachments;
+use App\Support\LegalAccess;
 use App\Support\ReferenceNumber;
 use App\Support\TaxAuditAccess;
 use Carbon\CarbonImmutable;
@@ -92,8 +93,8 @@ class EnforcementService
         $case->forceFill(['status' => $status, 'closed_on' => $status === EnforcementStatus::Legal ? null : today(), 'follow_up_on' => $status === EnforcementStatus::Legal ? $case->follow_up_on : null,
             'note' => trim(($case->note ? $case->note."\n" : '').today()->format('j M Y').': '.$status->label().'. '.$note)])->save();
         $this->log($by, $case, 'enforcement_'.$status->value, $status->label().': '.$case->number, ['note' => $note]);
-        if ($status === EnforcementStatus::Legal && ($legal = TaxAuditAccess::legalDepartment()?->head) && $legal->is_active) {
-            Notification::send($legal, new OfficeNotice('Enforcement case referred to Legal: '.$case->business_name, Str::limit($note, 150), 'tax-audit.enforcement.show', [$case->id], $case->number));
+        if ($status === EnforcementStatus::Legal && ($legal = LegalAccess::managers()->reject(fn ($u) => $u->is($by)))->isNotEmpty()) {
+            Notification::send($legal, new OfficeNotice('Enforcement case referred to Legal: '.$case->business_name, Str::limit($note, 150), 'legal.referrals', [], $case->number));
         }
     }
 

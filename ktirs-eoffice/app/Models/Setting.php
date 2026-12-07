@@ -104,6 +104,14 @@ class Setting extends Model
             'transport_service_interval_km' => ['Usual kilometres between services', 'int', ['required', 'integer', 'min:1000', 'max:30000'], 'Transport',
                 'Suggested as the next service when a service is closed; the transport officer can change it.'],
 
+            'legal_advice_days' => ['Working days to give legal advice', 'int', ['required', 'integer', 'min:1', 'max:60'], 'Legal',
+                'A request for an opinion or a review not answered in this time is overdue; the legal officer and the Director of Legal Services are reminded.'],
+            'legal_advice_urgent_days' => ['Working days to give urgent legal advice', 'int', ['required', 'integer', 'min:1', 'max:10'], 'Legal'],
+            'legal_referral_days' => ['Working days to open a matter on a case referred by Tax Audit', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Legal',
+                'The Director of Legal Services is reminded of referrals still without a matter after this time.'],
+            'legal_agreement_notice_days' => ['Days before an agreement ends to start reminding', 'int', ['required', 'integer', 'min:7', 'max:365'], 'Legal',
+                'Legal and the head of the department responsible are reminded at this many days, then 30, 14, 7 and 1 day before, and on the day.'],
+
             'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
             'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',
                 'public: anyone with the code sees reference, date, signatories and status. login: staff must sign in.',

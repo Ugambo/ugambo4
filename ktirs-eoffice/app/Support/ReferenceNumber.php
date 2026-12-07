@@ -17,6 +17,9 @@ use App\Models\FleetJob;
 use App\Models\FleetVehicle;
 use App\Models\IctAsset;
 use App\Models\IctTicket;
+use App\Models\LegalAdviceRequest;
+use App\Models\LegalAgreement;
+use App\Models\LegalMatter;
 use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
@@ -138,6 +141,18 @@ final class ReferenceNumber
         };
 
         return self::make((string) config('eoffice.transport_department', 'AGSD'), $type, $taken);
+    }
+
+    /** Legal matter (MAT), request for advice (ADV) or agreement (AGR), e.g. KTIRS/LSD/MAT/2027/0001. */
+    public static function legal(string $type): string
+    {
+        $taken = match ($type) {
+            'MAT' => fn (string $ref) => LegalMatter::where('number', $ref)->exists(),
+            'ADV' => fn (string $ref) => LegalAdviceRequest::where('number', $ref)->exists(),
+            'AGR' => fn (string $ref) => LegalAgreement::where('number', $ref)->exists(),
+        };
+
+        return self::make((string) config('eoffice.legal_department', 'LSD'), $type, $taken);
     }
 
     /** Dispatch register number, e.g. KTIRS/REG/DSP/2027/0001. */

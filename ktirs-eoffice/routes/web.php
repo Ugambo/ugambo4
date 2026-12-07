@@ -32,6 +32,10 @@ use App\Http\Controllers\Ict\AssetController as IctAssetController;
 use App\Http\Controllers\Ict\IctReportController;
 use App\Http\Controllers\Ict\LicenceController;
 use App\Http\Controllers\Ict\TicketController as IctTicketController;
+use App\Http\Controllers\Legal\AdviceController as LegalAdviceController;
+use App\Http\Controllers\Legal\AgreementController as LegalAgreementController;
+use App\Http\Controllers\Legal\LegalReportController;
+use App\Http\Controllers\Legal\MatterController as LegalMatterController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganisationController;
 use App\Http\Controllers\ProfileController;
@@ -83,6 +87,7 @@ use App\Http\Controllers\Transport\TripController;
 use App\Http\Controllers\VerifyController;
 use App\Services\Finance\FinanceReportService;
 use App\Services\Ict\IctReportService;
+use App\Services\Legal\LegalReportService;
 use App\Services\Revenue\RevenueReportService;
 use App\Services\Stores\StoreReportService;
 use App\Services\TaxAdmin\TaxAdminReportService;
@@ -567,6 +572,54 @@ Route::middleware('auth')->group(function () {
 
         Route::get('reports/{report?}', [TransportReportController::class, 'show'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(TransportReportService::REPORTS))->name('reports');
+    });
+
+    Route::prefix('legal')->name('legal.')->group(function () {
+        Route::get('advice', [LegalAdviceController::class, 'index'])->name('advice.index');
+        Route::get('advice/new', [LegalAdviceController::class, 'create'])->name('advice.create');
+        Route::post('advice', [LegalAdviceController::class, 'store'])->middleware('throttle:30,1')->name('advice.store');
+        Route::get('advice/{advice}', [LegalAdviceController::class, 'show'])->name('advice.show');
+        Route::post('advice/{advice}/assign', [LegalAdviceController::class, 'assign'])->name('advice.assign');
+        Route::post('advice/{advice}/comment', [LegalAdviceController::class, 'comment'])->name('advice.comment');
+        Route::post('advice/{advice}/answer', [LegalAdviceController::class, 'answer'])->name('advice.answer');
+        Route::post('advice/{advice}/reopen', [LegalAdviceController::class, 'reopen'])->name('advice.reopen');
+        Route::post('advice/{advice}/withdraw', [LegalAdviceController::class, 'withdraw'])->name('advice.withdraw');
+        Route::get('advice/{advice}/pdf', [LegalAdviceController::class, 'pdf'])->middleware('throttle:60,1')->name('advice.pdf');
+        Route::get('advice/{advice}/attachments/{attachment}', [LegalAdviceController::class, 'attachment'])->name('advice.attachment');
+
+        Route::get('matters', [LegalMatterController::class, 'index'])->name('matters.index');
+        Route::get('referrals', [LegalMatterController::class, 'referrals'])->name('referrals');
+        Route::get('matters/new', [LegalMatterController::class, 'create'])->name('matters.create');
+        Route::post('matters', [LegalMatterController::class, 'store'])->name('matters.store');
+        Route::get('matters/{matter}', [LegalMatterController::class, 'show'])->name('matters.show');
+        Route::get('matters/{matter}/edit', [LegalMatterController::class, 'edit'])->name('matters.edit');
+        Route::put('matters/{matter}', [LegalMatterController::class, 'update'])->name('matters.update');
+        Route::post('matters/{matter}/assign', [LegalMatterController::class, 'assign'])->name('matters.assign');
+        Route::post('matters/{matter}/file', [LegalMatterController::class, 'file'])->name('matters.file');
+        Route::post('matters/{matter}/hearings', [LegalMatterController::class, 'schedule'])->name('matters.schedule');
+        Route::post('matters/{matter}/hearings/{hearing}/record', [LegalMatterController::class, 'record'])->name('matters.record');
+        Route::post('matters/{matter}/hearings/{hearing}/move', [LegalMatterController::class, 'move'])->name('matters.move');
+        Route::post('matters/{matter}/judgment', [LegalMatterController::class, 'judgment'])->name('matters.judgment');
+        Route::post('matters/{matter}/appeal', [LegalMatterController::class, 'appeal'])->name('matters.appeal');
+        Route::post('matters/{matter}/recovery', [LegalMatterController::class, 'recovery'])->name('matters.recovery');
+        Route::post('matters/{matter}/note', [LegalMatterController::class, 'note'])->name('matters.note');
+        Route::post('matters/{matter}/close', [LegalMatterController::class, 'close'])->name('matters.close');
+        Route::post('matters/{matter}/reopen', [LegalMatterController::class, 'reopen'])->name('matters.reopen');
+        Route::get('matters/{matter}/attachments/{attachment}', [LegalMatterController::class, 'attachment'])->name('matters.attachment');
+
+        Route::get('agreements', [LegalAgreementController::class, 'index'])->name('agreements.index');
+        Route::get('agreements/new', [LegalAgreementController::class, 'create'])->name('agreements.create');
+        Route::post('agreements', [LegalAgreementController::class, 'store'])->name('agreements.store');
+        Route::get('agreements/{agreement}', [LegalAgreementController::class, 'show'])->name('agreements.show');
+        Route::get('agreements/{agreement}/edit', [LegalAgreementController::class, 'edit'])->name('agreements.edit');
+        Route::put('agreements/{agreement}', [LegalAgreementController::class, 'update'])->name('agreements.update');
+        Route::post('agreements/{agreement}/renew', [LegalAgreementController::class, 'renew'])->name('agreements.renew');
+        Route::post('agreements/{agreement}/terminate', [LegalAgreementController::class, 'terminate'])->name('agreements.terminate');
+        Route::post('agreements/{agreement}/note', [LegalAgreementController::class, 'note'])->name('agreements.note');
+        Route::get('agreements/{agreement}/attachments/{attachment}', [LegalAgreementController::class, 'attachment'])->name('agreements.attachment');
+
+        Route::get('reports/{report?}', [LegalReportController::class, 'show'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(LegalReportService::REPORTS))->name('reports');
     });
 
     Route::prefix('tax-audit')->name('tax-audit.')->group(function () {
