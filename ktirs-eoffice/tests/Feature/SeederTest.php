@@ -236,9 +236,9 @@ class SeederTest extends TestCase
         $this->assertFalse(User::where('staff_id', 'DEMO-0039')->sole()->canSeeTaxAdmin(), 'tax auditors do not see taxpayers\' affairs here');
         $this->assertSame(11, Taxpayer::count(), 'eight taxpayers, and three whose registration on TMS was recorded');
         $this->assertEquals(['draft' => 1, 'issued' => 6, 'objected' => 1, 'revised' => 1], Assessment::get()->countBy(fn ($a) => $a->status->value)->all());
-        $this->assertSame(17, TaxCollection::count());
+        $this->assertSame(18, TaxCollection::count());
         $this->assertSame(1, TaxCollection::whereNull('bank_line_id')->count());
-        $this->assertEquals(['matched' => 16, 'unmatched' => 1, 'excluded' => 1], BankLine::get()->countBy(fn ($l) => $l->status->value)->all());
+        $this->assertEquals(['matched' => 17, 'unmatched' => 1, 'excluded' => 1], BankLine::get()->countBy(fn ($l) => $l->status->value)->all());
         $this->assertEquals(['approved', 'issued', 'received', 'recommended', 'refused', 'under_review'], TccApplication::pluck('status')->map->value->sort()->values()->all());
         $this->assertEquals(['partly_upheld', 'received', 'refused'], Objection::pluck('status')->map->value->sort()->values()->all());
         $this->assertEquals(['approved', 'paid', 'received', 'recommended'], Refund::pluck('status')->map->value->sort()->values()->all());

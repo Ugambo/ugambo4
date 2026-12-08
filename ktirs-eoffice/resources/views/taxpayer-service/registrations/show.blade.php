@@ -32,6 +32,9 @@
                 </dl>
             </section>
 
+            @if($reg->status === RS::Issued && empty(array_filter($reg->checks ?? [])))
+            <section class="card card-body text-sm text-gray-600">Recorded after the taxpayer was registered on TMS: the papers were checked there. Keep copies under Papers.</section>
+            @else
             <form method="POST" action="{{ route('taxpayer-service.registrations.checks', $reg) }}" class="card">@csrf
                 <div class="card-header"><h2 class="font-semibold">Papers checked</h2></div>
                 <ul class="card-body space-y-2 text-sm">
@@ -42,6 +45,7 @@
                 @error('checks')<p class="form-error px-4">{{ $message }}</p>@enderror
                 @if($editable)<div class="border-t border-gray-100 px-4 py-3"><button class="btn-secondary btn-sm">Save the checks</button></div>@endif
             </form>
+            @endif
 
             @if($duplicates->isNotEmpty())
                 <section class="card border-gold-300">

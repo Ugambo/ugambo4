@@ -768,7 +768,7 @@ they report is imported. Taxpayers are typed in for now (the TMS is not connecte
   a TCC, the refund amount the EC approves above, and the days allowed to match a bank credit.
 
 Demo data: eight fictitious taxpayers at headquarters and Funtua; assessments issued, objected, revised and one in
-draft; an objection partly upheld, one refused, one open; seventeen receipts from the platform and two bank
+draft; an objection partly upheld, one refused, one open; eighteen receipts from the platform and two bank
 statements, matched automatically with one credit unknown, one transfer marked not revenue and one receipt not
 yet on a statement; TCC application files issued (number recorded from the platform), approved and waiting for
 the number, with the Director (with adjustments for rent found on a bank statement), under review and overdue,
@@ -1171,6 +1171,29 @@ Then, in `.env` (and `php artisan optimize` again):
   `EOFFICE_BACKUP_COPY_TO`.
 - `EOFFICE_TWO_FACTOR_RANKS` if two-step sign-in should cover fewer ranks (by default everyone). Tell all staff before
   switching to production: they will be asked to set it up at their next sign-in.
+
+### Upgrading an existing install with the changes after Phase 10
+
+These changes came from the review of the gaps:
+- the road tax lists can be edited;
+- TCC applications are file work, and the certificate itself comes from the TCC platform;
+- taxpayer registration is kept as records of the registration on TMS;
+- tax auditors can read the taxpayer register;
+- two-step sign-in covers every rank;
+- the remaining deadlines are settings.
+
+```bash
+php artisan migrate                                      # road tax lists; TCC minutes, adjustments and who holds each file
+php artisan db:seed --class=RolesAndPermissionsSeeder   # tax auditors may read the taxpayer register
+php artisan optimize
+```
+
+- **Road tax lists:** the kinds of paper, offences and kinds of vehicle already in use become the built-in entries.
+- **TCC files:** open applications are put with the officer who received them; those recommended go to the Director of
+  the tax administration department, who approves.
+- **Old certificates:** the e-Office no longer prints or verifies certificates. Their QR codes no longer check, but
+  the codes stay on record.
+- **Registration records:** existing records keep their status, now worded as TMS registration.
 
 ## Scheduler (cron)
 

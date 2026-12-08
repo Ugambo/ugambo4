@@ -126,6 +126,7 @@ class DemoTaxAdminSeeder extends Seeder
         $add($tp[2], '', 'PAYE', $hq, null, 'Sample Bank', 1250000, 58);
         $add($tp[2], '', 'PAYE', $hq, null, 'Sample Bank', 1265000, 28);
         $add($tp[3], '', 'DA', $hq, null, 'Second Sample Bank', 156000, 40, $asm[2]);
+        $add($tp[2], '', 'PAYE', $hq, null, 'Sample Bank', 850000, 15, $asm[6]);   // the additional PAYE, paid before the TCC
         $add($tp[4], '', 'DA', $funtua, null, 'Second Sample Bank', 300000, 55, $asm[3]);
         $add($tp[5], '', 'DA', $funtua, null, 'Second Sample Bank', 450000, 30, $asm[4]);
         $add($tp[1], '', 'DA', $hq, null, 'Sample Bank', 750000, 35, $revised);

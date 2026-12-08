@@ -31,7 +31,7 @@
                         @endif
                         @if($list === 'vehicle_type')<td>{{ $e->plateCategory()->label() }}</td>@endif
                         <td class="text-right tabular-nums">{{ number_format($n) }}</td>
-                        <td><span @class(['badge', 'bg-brand-100 text-brand-800' => $e->is_active, 'bg-gray-100 text-gray-700' => ! $e->is_active])>{{ $e->is_active ? 'In use' : 'Switched off' }}</span></td>
+                        <td><span @class(['badge whitespace-nowrap', 'bg-brand-100 text-brand-800' => $e->is_active, 'bg-gray-100 text-gray-700' => ! $e->is_active])>{{ $e->is_active ? 'In use' : 'Switched off' }}</span></td>
                         @if($isManager)
                             <td class="text-right">
                                 <details class="text-left">
