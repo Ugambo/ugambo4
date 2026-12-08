@@ -15,12 +15,14 @@ use App\Enums\RoadPaperKind;
 use App\Enums\ServiceCategory;
 use App\Enums\TripStatus;
 use App\Models\AgendaItem;
+use App\Models\AppointmentRequest;
 use App\Models\Assessment;
 use App\Models\AuditCase;
 use App\Models\BankLine;
 use App\Models\BudgetLine;
 use App\Models\Circular;
 use App\Models\Delegation;
+use App\Models\DiaryEntry;
 use App\Models\Directorate;
 use App\Models\Dispatch;
 use App\Models\Document;
@@ -57,11 +59,14 @@ use App\Models\TinRegistration;
 use App\Models\TripRequest;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\Visitor;
+use App\Services\Diary\DiaryService;
 use App\Services\Finance\BudgetService;
 use App\Services\Finance\PaymentService;
 use App\Services\Revenue\ReturnService;
 use App\Services\RoadTax\CollectionService;
 use App\Support\CorrespondenceAccess;
+use App\Support\DiaryAccess;
 use App\Support\FinanceAccess;
 use App\Support\IctAccess;
 use App\Support\LegalAccess;
@@ -311,6 +316,23 @@ class DashboardController extends Controller
             $meetingsPanel = null;
         }
 
+        // Diary: today in the office the person keeps; or the engagements they are expected at this week
+        $diaryOffice = DiaryAccess::offices($user)[0] ?? null;
+        if ($diaryOffice) {
+            $diaryPanel = [
+                'office' => User::find($diaryOffice), 'runs' => true,
+                'today' => DiaryService::agenda($diaryOffice, today(), today()->addDay(), false),
+                'requests' => AppointmentRequest::where('office_id', $diaryOffice)->pending()->count(),
+                'waiting' => Visitor::where('office_id', $diaryOffice)->waiting()->whereDate('arrived_at', today())->count(),
+            ];
+        } else {
+            $expected = DiaryEntry::active()->whereHas('attendees', fn ($a) => $a->whereKey($user->id))
+                ->where('ends_at', '>=', now())->where('starts_at', '<', today()->addDays(7))->with('office')->orderBy('starts_at')->limit(5)->get();
+            $diaryPanel = $expected->isEmpty() && ! AppointmentRequest::where('requested_by', $user->id)->pending()->exists() ? null : [
+                'runs' => false, 'expected' => $expected, 'pending' => AppointmentRequest::where('requested_by', $user->id)->pending()->count(),
+            ];
+        }
+
         // Correspondence: replies the person owes, and their office's replies owed and awaited
         $runsOffice = CorrespondenceAccess::runsAny($user);
         $mineOwed = ReplyTracker::owed()->open()->where('officer_id', $user->id);
@@ -350,6 +372,7 @@ class DashboardController extends Controller
         return view('dashboard', [
             'meetingsPanel' => $meetingsPanel,
             'correspondencePanel' => $correspondencePanel,
+            'diaryPanel' => $diaryPanel,
             'legalPanel' => $legalPanel,
             'transportPanel' => $transportPanel,
             'servicePanel' => $servicePanel,

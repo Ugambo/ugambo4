@@ -33,6 +33,7 @@ files and approvals moving online between directorates.
 | 10 | Hardening and deployment: security review, two-step sign-in (TOTP) for every account, backups with restore, system health checks, [`DEPLOY.md`](DEPLOY.md), [`USER-GUIDE.md`](USER-GUIDE.md) | **Done** |
 | 11 | Management meetings: committees (chair, secretary, members, a file for the minutes); meetings called with a notice and agenda (members propose items), papers, attendance, minutes item by item approved by whoever chaired and filed; action points with an owner and a due date, followed up until done; reports | **Done** |
 | 12 | Correspondence tracking for the EC's and the EDs' offices: replies we owe to letters received (due date, officer, chasers; done when the reply is dispatched) and replies we await to letters sent (a reminder; done when Registry logs their letter quoting our reference); reminders and reports | **Done** |
+| 13 | Office diary for the EC's and the EDs' offices, kept by their P.A.s: appointments, meetings, events and time away, with staff invited and clashes caught; committee meetings shown by themselves; appointment requests from staff, booked or declined; the visitors register; the day's programme (PDF) and a morning notice; reports | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -72,6 +73,7 @@ Sign in with an **email or staff ID**:
 | ICT: Director (manager) · ICT officers (technicians) | `DEMO-0051` · `DEMO-0052`, `DEMO-0053` |
 | Meetings: chair and secretary of the Executive Management Committee · chair and secretary of the AGSD management meeting | `DEMO-0001`, `DEMO-0032` · `DEMO-0016`, `DEMO-0017` |
 | Correspondence: P.A. to the EC (replies of the EC's office) · Director, Field Operations (has a reply overdue) · P.A. to the ED, Revenue Operations (waiting for a reply) | `DEMO-0032` · `DEMO-0010` · `DEMO-0033` |
+| Diary: P.A. to the EC (the EC's diary, requests, visitors) · P.A. to the ED, Revenue Operations · Director, Personal Income Tax (an appointment request waiting) | `DEMO-0032` · `DEMO-0033` · `DEMO-0013` |
 | Transport: Director of Administration (manager) · Head of Transport (manager) · transport officer · drivers | `DEMO-0016` · `DEMO-0054` · `DEMO-0055` · `DEMO-0056` to `DEMO-0058` |
 
 All `DEMO-` users share the demo password printed by the seeder. Demo users are only seeded outside
@@ -1293,6 +1295,50 @@ php artisan optimize
 
 No roles to add: the EC, the EDs and their P.A.s run their office's follow-up; officers see the replies given to them.
 
+## What Phase 13 contains: the office diary
+
+**Diary** (sidebar → *Diary*, for the EC, the EDs and their P.A.s) keeps the engagements of each EC's and ED's office.
+
+- **Engagements:** an **appointment** (a visitor, a courtesy call), a **meeting**, an **event** or function, or time
+  **away** (travel, leave: whole days). Each has a date and times, a venue, who it is with and their contact, notes for
+  the office (printed on the programme, not shown to others), and the letter or memo it relates to. On an incoming
+  letter's page, *Add to the diary* starts one from the letter (an invitation, say).
+- **Staff invited** are told, and told again if it **moves**, if they are no longer needed, or if it is **cancelled**
+  (with the reason). They see it under *My appointments* and on their dashboard.
+- **Clashes:** a booking that overlaps another engagement, or a committee meeting the principal is called to, is
+  refused with what it clashes with, unless the office ticks *Book it anyway*.
+- **Committee meetings** (Phase 11) the principal chairs or is called to appear in the diary by themselves once their
+  notice is sent.
+- **The week** of the office, with today marked, and the **day's programme** as a PDF on the letterhead for the
+  principal's desk. The EC can look at the EDs' diaries but not change them.
+- **Appointment requests:** any member of staff asks the EC or an ED for an appointment (subject, purpose, a day and a
+  time of day they prefer, how long). The P.A. **books** it (the person is told the time, with a message) or
+  **declines** it with a reason; the person can withdraw it until it is answered.
+- **Visitors register:** the P.A. signs a visitor in (name, organisation, phone, purpose, visitor tag, the appointment
+  they came for); the principal is told someone is waiting. Then **seen**, **sent to another officer** (who is told), or
+  **left without being seen**, and signed out. Search by name, organisation or purpose, or look at any day.
+- **Morning notice** (weekdays): each EC and ED, and their P.A.s, get the day's programme; staff invited to something
+  today are told; the P.A.s are reminded of requests waiting two working days or more.
+- **Reports** (the offices; the EC: all): the visitors register, engagements by office (appointments, meetings,
+  events, working days away, held, cancelled, visitors), and appointment requests (booked, declined, working days to
+  answer); CSV and PDF.
+
+The demo has, for the EC's office: a briefing with the EDs (held), today a courtesy visit by the Traders Association
+(with its visitors signed in) and a review of the IGR returns, a stakeholders' forum and a booked appointment with the
+Director of Administration the next working day, a meeting cancelled, two days away in Abuja the week after, and the
+Executive Management Committee meeting; requests from the Director of Personal Income Tax (waiting), and from an officer
+(declined); visitors seen, sent to a Director, left, and one waiting. For the ED, Revenue Operations' office: the Area
+Revenue Controllers' review, a request from the Funtua controller, and a visitor.
+
+### Upgrading an existing install to Phase 13
+
+```bash
+php artisan migrate      # diary entries, appointment requests, visitors
+php artisan optimize
+```
+
+No roles to add: the EC, the EDs and their P.A.s keep their office's diary; everyone else can ask for an appointment.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -1313,7 +1359,8 @@ confirmed closed) and `transport:reminders` (weekdays, 08:25: requests to approv
 vehicle papers, services and drivers' licences due) and `legal:reminders` (weekdays, 08:30: sittings coming and not
 recorded, advice due, referrals waiting, agreements ending) and `meetings:reminders` (weekdays, 07:45: meetings tomorrow,
 action points due and overdue, proposals waiting, minutes late or waiting for the chair) and `correspondence:reminders` (weekdays, 07:35:
-replies due and overdue, replies awaited past their date). `eoffice:backup` runs nightly at 01:30 (and within a minute of
+replies due and overdue, replies awaited past their date) and `diary:programme` (weekdays, 07:10: the day's programme
+for each office, engagements for those invited, appointment requests waiting). `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -1472,6 +1519,12 @@ app/Services/Correspondence/ReplyReportService.php   the three correspondence re
 app/Http/Controllers/Correspondence/   the lists, the actions on a letter's page, reports
 resources/views/correspondence/partials/panel.blade.php   the reply panel on a letter's page
 app/Console/Commands/CorrespondenceReminders.php
+app/Models/{DiaryEntry,AppointmentRequest,Visitor}.php   Diary: engagements, requests for appointments, the visitors register
+app/Support/DiaryAccess.php            who keeps and sees each office's diary
+app/Services/Diary/DiaryService.php    book, move, cancel (clashes, those invited told), requests, visitors; the week with committee meetings
+app/Services/Diary/{DiaryPdf,DiaryReportService}.php   the day's programme (PDF), the three diary reports
+app/Http/Controllers/Diary/            the week, engagements, requests, visitors, reports
+app/Console/Commands/DiaryProgramme.php
 app/Support/TwoFactor.php              two-step sign-in: secrets, QR code, codes without replay, recovery codes
 app/Http/Controllers/TwoFactorController.php, Auth/TwoFactorChallengeController.php   set-up and the code at sign-in
 app/Http/Middleware/RequireTwoFactor.php   sends those who must use it to the set-up page

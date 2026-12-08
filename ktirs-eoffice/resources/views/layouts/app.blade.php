@@ -71,6 +71,11 @@
                 <x-sidebar-link route="correspondence.index" match="correspondence.*" icon="clock" label="Correspondence"
                                 :count="((clone $repliesMine)->count() + ($runsOffice ? \App\Support\CorrespondenceAccess::scopeRun(\App\Models\ReplyTracker::overdue(), $user)->where('officer_id', '!=', $user->id)->count() : 0)) ?: null" />
             @endif
+            @if(\App\Support\DiaryAccess::runsAny($user))
+                @php $diaryOffice = \App\Support\DiaryAccess::offices($user)[0]; @endphp
+                <x-sidebar-link route="diary.index" match="diary.*" icon="calendar" label="Diary"
+                                :count="(\App\Models\AppointmentRequest::where('office_id', $diaryOffice)->pending()->count() + \App\Models\Visitor::where('office_id', $diaryOffice)->waiting()->whereDate('arrived_at', today())->count()) ?: null" />
+            @endif
             <x-sidebar-link route="files.index" match="files.*" icon="folder" label="Files"
                             :count="\App\Models\FileRequest::where('status', 'pending')->whereHas('file', fn ($f) => $user->isFileManager() ? $f : $f->where('custodian_id', $user->id))->count() ?: null" />
         </div>
@@ -78,6 +83,10 @@
         <div class="space-y-1">
             <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Staff</p>
             <x-sidebar-link route="hr.my-record" icon="id-card" label="My HR record" />
+            @unless(\App\Support\DiaryAccess::runsAny($user))
+                <x-sidebar-link route="diary.mine" match="diary.*" icon="clock" label="Appointments"
+                                :count="\App\Models\DiaryEntry::active()->onDay(today())->whereHas('attendees', fn ($a) => $a->whereKey($user->id))->count() ?: null" />
+            @endunless
             <x-sidebar-link route="circulars.index" match="circulars.*" icon="megaphone" label="Circulars"
                             :count="\App\Models\Circular::waitingFor($user)->count() ?: null" />
             @php

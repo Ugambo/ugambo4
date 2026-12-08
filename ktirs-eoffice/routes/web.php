@@ -16,6 +16,10 @@ use App\Http\Controllers\Circulars\CircularController;
 use App\Http\Controllers\Correspondence\ReplyController;
 use App\Http\Controllers\Correspondence\ReplyReportController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Diary\AppointmentRequestController;
+use App\Http\Controllers\Diary\DiaryController;
+use App\Http\Controllers\Diary\DiaryReportController;
+use App\Http\Controllers\Diary\VisitorController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentPdfController;
 use App\Http\Controllers\Files\FileActionController;
@@ -94,6 +98,7 @@ use App\Http\Controllers\Transport\TransportReportController;
 use App\Http\Controllers\Transport\TripController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\VerifyController;
+use App\Services\Diary\DiaryReportService;
 use App\Services\Finance\FinanceReportService;
 use App\Services\Ict\IctReportService;
 use App\Services\Legal\LegalReportService;
@@ -660,6 +665,30 @@ Route::middleware('auth')->group(function () {
         Route::post('{tracker}/attach', [ReplyController::class, 'attach'])->name('attach');
         Route::post('{tracker}/close', [ReplyController::class, 'close'])->name('close');
         Route::post('{tracker}/reopen', [ReplyController::class, 'reopen'])->name('reopen');
+    });
+
+    Route::prefix('diary')->name('diary.')->group(function () {
+        Route::get('/', [DiaryController::class, 'index'])->name('index');
+        Route::get('mine', [DiaryController::class, 'mine'])->name('mine');
+        Route::get('new', [DiaryController::class, 'create'])->name('create');
+        Route::post('/', [DiaryController::class, 'store'])->name('store');
+        Route::get('programme', [DiaryController::class, 'programme'])->middleware('throttle:60,1')->name('programme');
+        Route::get('reports/{report?}', [DiaryReportController::class, 'show'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(DiaryReportService::REPORTS))->name('reports');
+        Route::get('entries/{entry}', [DiaryController::class, 'show'])->name('entries.show');
+        Route::get('entries/{entry}/edit', [DiaryController::class, 'edit'])->name('entries.edit');
+        Route::put('entries/{entry}', [DiaryController::class, 'update'])->name('entries.update');
+        Route::post('entries/{entry}/held', [DiaryController::class, 'held'])->name('entries.held');
+        Route::post('entries/{entry}/cancel', [DiaryController::class, 'cancel'])->name('entries.cancel');
+        Route::get('requests', [AppointmentRequestController::class, 'index'])->name('requests.index');
+        Route::post('requests', [AppointmentRequestController::class, 'store'])->middleware('throttle:20,1')->name('requests.store');
+        Route::post('requests/{appointmentRequest}/book', [AppointmentRequestController::class, 'book'])->name('requests.book');
+        Route::post('requests/{appointmentRequest}/decline', [AppointmentRequestController::class, 'decline'])->name('requests.decline');
+        Route::post('requests/{appointmentRequest}/withdraw', [AppointmentRequestController::class, 'withdraw'])->name('requests.withdraw');
+        Route::get('visitors', [VisitorController::class, 'index'])->name('visitors.index');
+        Route::post('visitors', [VisitorController::class, 'store'])->name('visitors.store');
+        Route::post('visitors/{visitor}/outcome', [VisitorController::class, 'outcome'])->name('visitors.outcome');
+        Route::post('visitors/{visitor}/out', [VisitorController::class, 'signOut'])->name('visitors.out');
     });
 
     Route::prefix('meetings')->name('meetings.')->group(function () {

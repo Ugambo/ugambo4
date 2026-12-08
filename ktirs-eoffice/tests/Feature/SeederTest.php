@@ -7,6 +7,7 @@ use App\Enums\Rank;
 use App\Enums\ReturnStatus;
 use App\Models\AgendaItem;
 use App\Models\AgentCommission;
+use App\Models\AppointmentRequest;
 use App\Models\Assessment;
 use App\Models\AuditCase;
 use App\Models\AuditCaseEvent;
@@ -19,6 +20,7 @@ use App\Models\Circular;
 use App\Models\Committee;
 use App\Models\Delegation;
 use App\Models\Department;
+use App\Models\DiaryEntry;
 use App\Models\Directorate;
 use App\Models\Dispatch;
 use App\Models\Document;
@@ -71,6 +73,7 @@ use App\Models\TinRegistration;
 use App\Models\TripRequest;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\Visitor;
 use App\Services\Finance\BudgetService;
 use App\Services\RoadTax\CollectionService;
 use App\Support\LegalAccess;
@@ -310,6 +313,15 @@ class SeederTest extends TestCase
         $this->assertEquals(['answered' => 1, 'open' => 1], ReplyTracker::awaited()->get()->countBy('status')->sortKeys()->all());
         $this->assertSame([1, 1], [ReplyTracker::owed()->overdue()->count(), ReplyTracker::awaited()->overdue()->count()]);
         $this->assertTrue(ReplyTracker::where('status', 'answered')->get()->every(fn ($t) => $t->answeredOnTime() && $t->answer->related_document_id === $t->document_id));
+
+        // The office diaries: the EC's and the ED Revenue Operations'
+        $ecId = User::where('staff_id', 'DEMO-0001')->value('id');
+        $this->assertSame(7, DiaryEntry::where('office_id', $ecId)->count());
+        $this->assertSame(1, DiaryEntry::where('office_id', User::where('staff_id', 'DEMO-0002')->value('id'))->count());
+        $this->assertEquals(['cancelled' => 1, 'held' => 1, 'scheduled' => 6], DiaryEntry::get()->countBy('status')->sortKeys()->all());
+        $this->assertEquals(['booked' => 1, 'declined' => 1, 'pending' => 2], AppointmentRequest::get()->countBy('status')->sortKeys()->all());
+        $this->assertSame(AppointmentRequest::BOOKED, AppointmentRequest::whereNotNull('diary_entry_id')->sole()->status);
+        $this->assertEquals(['left' => 1, 'referred' => 1, 'seen' => 3, 'waiting' => 1], Visitor::get()->countBy('outcome')->sortKeys()->all());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -322,6 +334,8 @@ class SeederTest extends TestCase
         $this->assertSame($users, User::count());
         $this->assertSame(1, LeaveRecord::count());
         $this->assertSame(5, Dispatch::count());
+        $this->assertSame(8, DiaryEntry::count());
+        $this->assertSame(6, Visitor::count());
         $this->assertSame(9, OfficeFile::count());
         $this->assertSame(17, Directorate::count());
         $this->assertSame(109, Department::count());

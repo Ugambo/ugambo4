@@ -3,7 +3,7 @@
 The e-Office replaces paper memos, letters, files and registers at the Katsina State Internal Revenue
 Service. Everything you send, approve or file moves online, and every step is recorded.
 
-Part 1 is for **everyone**. Part 2 covers what each **post** does (Directors, EDs, the EC, P.A.s, chairs and secretaries of committees, the offices following up replies).
+Part 1 is for **everyone**. Part 2 covers what each **post** does (Directors, EDs, the EC, P.A.s, chairs and secretaries of committees, the offices following up replies and keeping the diary).
 Part 3 covers the **units with their own registers** (Registry, HR, Stores, Revenue, Finance, Tax Audit,
 Road Taxes, Tax Administration, Taxpayer Service, ICT, Transport, Legal). Part 4 is for **ICT administrators**.
 
@@ -136,6 +136,8 @@ A document not yet signed prints as a watermarked working copy.
 | Propose an item for a meeting of your committee | Open the meeting under *Meetings* and use *Propose an item* (until the meeting starts). The secretary accepts or declines it. |
 | See and close your action points from meetings | *Meetings → Action points*. Record progress, then *Mark as done*. |
 | Prepare a reply you have been asked for | *Correspondence* lists them with their due dates. Open the letter, *Write the reply*, and record progress on the letter's page. When Registry dispatches your reply it is marked done. |
+| Ask to see the EC or an ED | *Staff → Appointments → Ask for an appointment*: the subject, what it is about, the day and time you prefer. Their P.A. books it and you are told the time, or why not. You can withdraw it until then. |
+| See where you are expected | *Staff → Appointments* lists the engagements of the EC's and EDs' offices you are invited to; you are told when one moves or is cancelled. |
 
 ---
 
@@ -186,6 +188,23 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
   reminder letter*, or record a phone call). When Registry logs their letter with our reference it closes by itself.
 - *Correspondence → Replies we owe / Replies we await* shows what is open and overdue; *Reports* shows replies on time
   and late by office and by officer.
+
+## The EC's and EDs' offices: the diary and visitors
+
+- *Diary* shows the week of your office. *Add to the diary* books an appointment, a meeting, an event or time away
+  (whole days), with the staff also attending: they are told, and told again if you change, move or cancel it. A
+  booking that clashes with another one, or with a committee meeting your principal is called to, is refused unless
+  you tick *Book it anyway*. Committee meetings show by themselves once their notice is sent.
+- On an incoming letter (an invitation, say), *Add to the diary* starts the engagement from the letter.
+- *Programme (PDF)* on each day prints the day's programme for your principal. Each working morning you and your
+  principal also get it as a notice.
+- *Appointment requests*: staff asking to see your principal. *Book and tell them* (date, time, a message) or
+  *Decline and tell them* (why, or who to see instead).
+- *Visitors*: *Sign in* each visitor (your principal is told someone is waiting), then record whether they were
+  seen, sent to another officer (who is told), or left without being seen, and *Sign out*. Search any day or any
+  name.
+- *Reports*: the visitors register, engagements by office and appointment requests, in Excel (CSV) or PDF. The EC
+  sees every office's diary and reports; changes are made only by the office itself.
 
 ## Registry: replies to our letters
 

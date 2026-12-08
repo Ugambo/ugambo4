@@ -223,6 +223,51 @@
         </section>
     @endif
 
+    @if($diaryPanel)
+        @php $dp = $diaryPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">{{ $dp['runs'] ? 'Today in the '.\App\Support\Office::label($dp['office']) : 'Your appointments' }}</h3>
+                <a href="{{ route($dp['runs'] ? 'diary.index' : 'diary.mine') }}" class="text-sm text-brand-700 hover:underline">{{ $dp['runs'] ? 'The diary' : 'My appointments' }}</a></div>
+            <div class="grid grid-cols-1 gap-4 p-4 text-sm lg:grid-cols-3">
+                <div class="lg:col-span-2">
+                    @if($dp['runs'])
+                        <ul class="space-y-2">
+                            @forelse($dp['today'] as $row)
+                                @php $e = $row['entry']; $m = $row['meeting']; @endphp
+                                <li class="flex gap-3">
+                                    <span class="w-24 shrink-0 font-mono text-xs text-gray-600">{{ $e ? ($e->isAway() || $e->spansDays() ? 'All day' : $e->timeRange()) : $m->starts_at->format('H:i') }}</span>
+                                    <span class="min-w-0">@if($e)<a href="{{ route('diary.entries.show', $e) }}" class="font-medium text-brand-700 hover:underline">{{ $e->title }}</a>
+                                        <span class="block text-xs text-gray-500">{{ collect([$e->kindLabel(), $e->with_whom, $e->location])->filter()->implode(' · ') }}</span>
+                                        @else<a href="{{ route('meetings.show', $m) }}" class="font-medium text-brand-700 hover:underline">{{ $m->title }}</a>
+                                        <span class="block text-xs text-gray-500">Committee meeting · {{ $m->venue }}</span>@endif</span>
+                                </li>
+                            @empty
+                                <li class="text-gray-500">Nothing booked today.</li>
+                            @endforelse
+                        </ul>
+                    @else
+                        <ul class="space-y-2">
+                            @forelse($dp['expected'] as $e)
+                                <li><a href="{{ route('diary.entries.show', $e) }}" class="font-medium text-brand-700 hover:underline">{{ $e->title }}</a>
+                                    <span class="block text-xs text-gray-500">{{ $e->when() }}@if($e->location) · {{ $e->location }}@endif · {{ \App\Support\Office::label($e->office) }}</span></li>
+                            @empty
+                                <li class="text-gray-500">Nothing in the next seven days.</li>
+                            @endforelse
+                        </ul>
+                    @endif
+                </div>
+                <dl class="grid grid-cols-2 gap-4">
+                    @if($dp['runs'])
+                        <div><dt class="text-gray-500">Requests to answer</dt><dd class="text-2xl font-bold"><a href="{{ route('diary.requests.index') }}" class="hover:underline">{{ $dp['requests'] }}</a></dd></div>
+                        <div><dt class="text-gray-500">Visitors waiting</dt><dd class="text-2xl font-bold"><a href="{{ route('diary.visitors.index') }}" class="hover:underline">{{ $dp['waiting'] }}</a></dd></div>
+                    @else
+                        <div><dt class="text-gray-500">Requests waiting</dt><dd class="text-2xl font-bold"><a href="{{ route('diary.mine') }}" class="hover:underline">{{ $dp['pending'] }}</a></dd></div>
+                    @endif
+                </dl>
+            </div>
+        </section>
+    @endif
+
     @if($correspondencePanel)
         @php $cp = $correspondencePanel; @endphp
         <section class="card mt-6">

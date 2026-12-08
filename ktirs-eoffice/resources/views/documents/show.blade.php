@@ -22,6 +22,9 @@
                 @if($document->type === \App\Enums\DocumentType::Incoming)
                     <a href="{{ route('incoming.slip', $document) }}" target="_blank" rel="noopener" class="btn-secondary btn-sm">Acknowledgment slip</a>
                     <a href="{{ route('documents.create', ['related' => $document->reference, 'type' => 'outgoing']) }}" class="btn-secondary btn-sm">Reply by letter</a>
+                    @if(\App\Support\DiaryAccess::runsAny(auth()->user()))
+                        <a href="{{ route('diary.create', ['reference' => $document->reference]) }}" class="btn-secondary btn-sm">Add to the diary</a>
+                    @endif
                 @endif
                 <a href="{{ route('documents.create', ['related' => $document->reference, 'type' => 'memo']) }}" class="btn-secondary btn-sm">New memo referring to this</a>
             </span>
