@@ -54,6 +54,7 @@ use App\Http\Controllers\RoadTax\PlateController;
 use App\Http\Controllers\RoadTax\RoadAgentController;
 use App\Http\Controllers\RoadTax\RoadCollectionController;
 use App\Http\Controllers\RoadTax\RoadFeeController;
+use App\Http\Controllers\RoadTax\RoadListController;
 use App\Http\Controllers\RoadTax\RoadPaperController;
 use App\Http\Controllers\RoadTax\RoadTaxReportController;
 use App\Http\Controllers\RoadTax\VehicleController;
@@ -408,6 +409,10 @@ Route::middleware('auth')->group(function () {
         Route::post('fees', [RoadFeeController::class, 'store'])->name('fees.store');
         Route::put('fees/{fee}', [RoadFeeController::class, 'update'])->name('fees.update');
         Route::delete('fees/{fee}', [RoadFeeController::class, 'destroy'])->name('fees.destroy');
+        Route::get('lists', [RoadListController::class, 'index'])->name('lists.index');
+        Route::post('lists', [RoadListController::class, 'store'])->name('lists.store');
+        Route::put('lists/{entry}', [RoadListController::class, 'update'])->name('lists.update');
+        Route::delete('lists/{entry}', [RoadListController::class, 'destroy'])->name('lists.destroy');
 
         Route::get('reports/{report?}', [RoadTaxReportController::class, 'show'])->name('reports');
     });

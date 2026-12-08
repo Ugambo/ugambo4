@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\OffenceTicket;
 use App\Models\RevenueCentre;
 use App\Models\RoadFee;
+use App\Models\RoadListItem;
 use App\Models\Vehicle;
 use App\Services\RoadTax\RoadTaxService;
 use App\Support\RoadTaxAccess;
@@ -27,7 +28,7 @@ class OffenceController extends Controller
         $user = $request->user();
         abort_unless($user->canSeeRoadTaxes(), 403);
         $filters = $request->validate([
-            'q' => ['nullable', 'string', 'max:100'], 'status' => ['nullable', Rule::enum(OffenceStatus::class)], 'offence' => ['nullable', Rule::enum(RoadOffence::class)],
+            'q' => ['nullable', 'string', 'max:100'], 'status' => ['nullable', Rule::enum(OffenceStatus::class)], 'offence' => ['nullable', Rule::in(RoadListItem::codes(RoadListItem::OFFENCE))],
             'office' => ['nullable', 'integer'], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'held' => ['nullable', 'boolean'],
         ]);
         $query = RoadTaxAccess::scope(OffenceTicket::query(), $user)
@@ -43,7 +44,7 @@ class OffenceController extends Controller
 
         return view('road-taxes.offences.index', [
             'tickets' => (clone $query)->with('office')->orderByDesc('offence_on')->latest('id')->paginate(50)->withQueryString(),
-            'totals' => $totals, 'filters' => $filters, 'statuses' => OffenceStatus::options(), 'offences' => RoadOffence::options(),
+            'totals' => $totals, 'filters' => $filters, 'statuses' => OffenceStatus::options(), 'offences' => RoadListItem::entries(RoadListItem::OFFENCE)->map->label()->all(),
             'offices' => RoadTaxAccess::scope(RevenueCentre::query(), $user, 'id')->ordered()->get(['id', 'name']),
             'canBook' => RoadTaxAccess::workOffices($user)->isNotEmpty(),
         ]);
@@ -58,7 +59,7 @@ class OffenceController extends Controller
         return view('road-taxes.offences.create', [
             'offices' => $offices, 'offences' => RoadOffence::options(), 'plate' => $plate,
             'vehicle' => $plate ? Vehicle::where('plate_number', $plate)->first() : null,
-            'fines' => collect(RoadOffence::cases())->mapWithKeys(fn ($o) => [$o->value => RoadFee::lookup($o->feeItem())?->amount]),
+            'fines' => RoadListItem::entries(RoadListItem::OFFENCE)->map(fn (RoadListItem $o) => RoadFee::lookup($o->feeItem())?->amount)->all(),
         ]);
     }
 
@@ -66,7 +67,7 @@ class OffenceController extends Controller
     {
         $data = $request->validate([
             'revenue_centre_id' => ['required', 'integer', 'exists:revenue_centres,id'], 'offence_on' => ['required', 'date'], 'location' => ['required', 'string', 'max:200'],
-            'offence' => ['required', Rule::enum(RoadOffence::class)], 'plate_number' => ['nullable', 'string', 'max:20'],
+            'offence' => ['required', Rule::in(array_keys(RoadOffence::options()))], 'plate_number' => ['nullable', 'string', 'max:20'],
             'offender_name' => ['required', 'string', 'max:200'], 'offender_phone' => ['nullable', 'string', 'max:30'],
             'fine' => ['nullable', 'numeric', 'min:0.01', 'max:99999999'], 'impounded' => ['nullable', 'boolean'], 'number' => ['nullable', 'string', 'max:60'],
             'note' => ['nullable', 'string', 'max:500'],

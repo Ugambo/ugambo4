@@ -2,7 +2,12 @@
 
 namespace App\Enums;
 
-/** Papers and permits issued by Road Taxes. */
+use App\Models\RoadListItem;
+
+/**
+ * The papers and permits Road Taxes started with. The list in use is editable (RoadListItem, Road taxes → Lists);
+ * these cases remain as the built-in codes the e-Office relies on (registration, change of ownership, vehicle licence).
+ */
 enum RoadPaperKind: string
 {
     case Registration = 'registration';
@@ -30,10 +35,10 @@ enum RoadPaperKind: string
         };
     }
 
-    /** @return array<string, string> */
+    /** The papers in use, from the editable list (Road taxes → Lists). @return array<string, string> */
     public static function options(): array
     {
-        return collect(self::cases())->mapWithKeys(fn ($c) => [$c->value => $c->label()])->all();
+        return RoadListItem::options(RoadListItem::PAPER);
     }
 
     /** Short code used in paper numbers, e.g. KTIRS/RTD/VL/2027/0001. */
@@ -67,12 +72,12 @@ enum RoadPaperKind: string
     /** What can be issued for a vehicle already on the register (registration happens once, when it is added). @return array<string, string> */
     public static function forVehicleOptions(): array
     {
-        return collect(self::cases())->reject(fn ($k) => $k === self::Registration || $k->forPerson())->mapWithKeys(fn ($k) => [$k->value => $k->label()])->all();
+        return RoadListItem::entries(RoadListItem::PAPER)->filter(fn ($e) => $e->is_active && ! $e->is(self::Registration) && ! $e->forPerson())->map(fn ($e) => $e->label)->all();
     }
 
     /** @return array<string, string> */
     public static function forPersonOptions(): array
     {
-        return collect(self::cases())->filter(fn ($k) => $k->forPerson())->mapWithKeys(fn ($k) => [$k->value => $k->label()])->all();
+        return RoadListItem::entries(RoadListItem::PAPER)->filter(fn ($e) => $e->is_active && $e->forPerson())->map(fn ($e) => $e->label)->all();
     }
 }

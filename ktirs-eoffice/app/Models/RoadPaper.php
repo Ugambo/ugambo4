@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\RoadPaperKind;
+use App\Casts\RoadListCast;
 use App\Models\Concerns\StoresPlainDates;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -22,7 +22,7 @@ class RoadPaper extends Model
 
     protected function casts(): array
     {
-        return ['kind' => RoadPaperKind::class, 'issued_on' => 'date', 'expires_on' => 'date', 'amount' => 'decimal:2', 'meta' => 'array', 'cancelled_at' => 'datetime'];
+        return ['kind' => RoadListCast::class.':paper', 'issued_on' => 'date', 'expires_on' => 'date', 'amount' => 'decimal:2', 'meta' => 'array', 'cancelled_at' => 'datetime'];
     }
 
     public function vehicle(): BelongsTo

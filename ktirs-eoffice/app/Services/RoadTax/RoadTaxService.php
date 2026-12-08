@@ -4,13 +4,13 @@ namespace App\Services\RoadTax;
 
 use App\Enums\OffenceStatus;
 use App\Enums\PlateStatus;
-use App\Enums\RoadOffence;
 use App\Enums\RoadPaperKind;
 use App\Enums\VehicleStatus;
 use App\Enums\VehicleType;
 use App\Models\OffenceTicket;
 use App\Models\Plate;
 use App\Models\RoadFee;
+use App\Models\RoadListItem;
 use App\Models\RoadPaper;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -106,11 +106,12 @@ class RoadTaxService
     }
 
     /** A paper for a vehicle on the register (renewal, permit, change of ownership…) or for a person (driver's licence, learner's permit). */
-    public function issuePaper(?Vehicle $vehicle, RoadPaperKind $kind, array $data, User $by): RoadPaper
+    public function issuePaper(?Vehicle $vehicle, RoadListItem|RoadPaperKind|string $kind, array $data, User $by): RoadPaper
     {
+        $kind = RoadListItem::paper($kind);
         $office = (int) $data['revenue_centre_id'];
         $this->mustWorkAt($by, $office);
-        if ($kind === RoadPaperKind::Registration) {
+        if ($kind->is(RoadPaperKind::Registration)) {
             throw ValidationException::withMessages(['kind' => 'A registration is recorded when the vehicle is registered.']);
         }
         if ($kind->forPerson() ? $vehicle !== null : $vehicle === null) {
@@ -122,7 +123,7 @@ class RoadTaxService
         $data['issued_on'] = $this->date($data['issued_on'] ?? null, 'issued_on');
 
         return DB::transaction(function () use ($vehicle, $kind, $data, $by) {
-            if ($kind === RoadPaperKind::ChangeOfOwnership) {
+            if ($kind->is(RoadPaperKind::ChangeOfOwnership)) {
                 if (blank($data['new_owner_name'] ?? null)) {
                     throw ValidationException::withMessages(['new_owner_name' => 'Enter the new owner.']);
                 }
@@ -141,16 +142,17 @@ class RoadTaxService
      * its fee. A change of ownership brings the register's owner up to date; a registration marks the
      * plate issued if it is in the Service's stock.
      */
-    public function recordImported(Vehicle $vehicle, RoadPaperKind $kind, array $data, User $by): RoadPaper
+    public function recordImported(Vehicle $vehicle, RoadListItem|RoadPaperKind|string $kind, array $data, User $by): RoadPaper
     {
+        $kind = RoadListItem::paper($kind);
         $this->mustWorkAt($by, (int) $data['revenue_centre_id']);
         $data['issued_on'] = $this->date($data['issued_on'] ?? null, 'issued_on');
         $data['meta'] = ['imported' => true];
-        if ($kind === RoadPaperKind::ChangeOfOwnership && filled($data['holder_name'] ?? null) && $vehicle->owner_name !== $data['holder_name']) {
+        if ($kind->is(RoadPaperKind::ChangeOfOwnership) && filled($data['holder_name'] ?? null) && $vehicle->owner_name !== $data['holder_name']) {
             $data['meta']['previous_owner'] = ['name' => $vehicle->owner_name, 'phone' => $vehicle->owner_phone, 'address' => $vehicle->owner_address];
             $vehicle->forceFill(['owner_name' => $data['holder_name'], 'owner_phone' => $data['holder_phone'] ?? null, 'owner_address' => null, 'owner_tin' => null])->save();
         }
-        if ($kind === RoadPaperKind::Registration) {
+        if ($kind->is(RoadPaperKind::Registration)) {
             $data['meta']['plate'] = $vehicle->plate_number;
             Plate::where('number', $vehicle->plate_number)->where('status', PlateStatus::InStock->value)
                 ->update(['status' => PlateStatus::Issued->value, 'vehicle_id' => $vehicle->id, 'issued_on' => $data['issued_on']->toDateString()]);
@@ -182,7 +184,7 @@ class RoadTaxService
         $office = (int) $data['revenue_centre_id'];
         $this->mustWorkAt($by, $office);
         $on = $this->date($data['offence_on'] ?? null, 'offence_on');
-        $offence = RoadOffence::from($data['offence']);
+        $offence = RoadListItem::offence((string) $data['offence']);
         $plate = filled($data['plate_number'] ?? null) ? self::formatPlate($data['plate_number']) : null;
         $vehicle = $plate ? Vehicle::where('plate_number', $plate)->first() : null;
         $fine = filled($data['fine'] ?? null) ? round((float) $data['fine'], 2) : (float) (RoadFee::lookup($offence->feeItem(), $vehicle?->vehicle_type)?->amount ?? 0);
@@ -252,8 +254,9 @@ class RoadTaxService
     }
 
     /** The fee and expiry for a paper, from the fee schedule. @return array{amount: ?float, expires_on: ?string} */
-    public static function feeFor(RoadPaperKind $kind, ?VehicleType $type, CarbonImmutable $issued): array
+    public static function feeFor(RoadListItem|RoadPaperKind|string $kind, RoadListItem|VehicleType|string|null $type, CarbonImmutable $issued): array
     {
+        $kind = RoadListItem::paper($kind);
         $fee = RoadFee::lookup($kind->value, $type);
         $months = $fee?->validity_months ?: ($kind->expires() ? 12 : null);
 
@@ -273,8 +276,9 @@ class RoadTaxService
         return $vehicle;
     }
 
-    private function makePaper(?Vehicle $vehicle, RoadPaperKind $kind, array $data, User $by): RoadPaper
+    private function makePaper(?Vehicle $vehicle, RoadListItem|RoadPaperKind $kind, array $data, User $by): RoadPaper
     {
+        $kind = RoadListItem::paper($kind);
         $issued = CarbonImmutable::parse($data['issued_on']);
         $defaults = self::feeFor($kind, $vehicle?->vehicle_type, $issued);
         $amount = filled($data['amount'] ?? null) ? round((float) $data['amount'], 2) : $defaults['amount'];

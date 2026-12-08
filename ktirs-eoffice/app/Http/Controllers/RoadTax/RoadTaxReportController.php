@@ -5,6 +5,7 @@ namespace App\Http\Controllers\RoadTax;
 use App\Http\Controllers\Concerns\ExportsReports;
 use App\Http\Controllers\Controller;
 use App\Models\RevenueCentre;
+use App\Models\Setting;
 use App\Services\RoadTax\RoadTaxReportService;
 use App\Support\RoadTaxAccess;
 use Carbon\CarbonImmutable;
@@ -26,7 +27,7 @@ class RoadTaxReportController extends Controller
             'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'office' => ['nullable', 'integer', 'exists:revenue_centres,id'], 'export' => ['nullable', 'in:csv,pdf'],
         ]);
         $defaultFrom = $report === 'expiring' ? today() : today()->startOfMonth();
-        $defaultTo = $report === 'expiring' ? today()->addDays(30) : today();
+        $defaultTo = $report === 'expiring' ? today()->addDays((int) Setting::get('roadtax_expiry_notice_days', 30)) : today();
         $from = CarbonImmutable::parse($filters['from'] ?? $defaultFrom)->startOfDay();
         $to = CarbonImmutable::parse($filters['to'] ?? $defaultTo)->startOfDay();
         if ($to->lt($from)) {

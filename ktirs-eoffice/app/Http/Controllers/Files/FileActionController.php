@@ -8,6 +8,7 @@ use App\Models\Document;
 use App\Models\FileItem;
 use App\Models\FileRequest;
 use App\Models\OfficeFile;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\Files\FileService;
 use App\Support\Attachments;
@@ -83,7 +84,7 @@ class FileActionController extends Controller
         $this->authorize('request', $file);
         $data = $request->validate([
             'reason' => ['required', 'string', 'max:1000'],
-            'needed_until' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.today()->addDays(90)->toDateString()],
+            'needed_until' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.today()->addDays((int) Setting::get('file_loan_max_days', 90))->toDateString()],
         ], [
             'reason.required' => 'Say what you need the file for.',
             'needed_until.before_or_equal' => 'A file can be borrowed for up to 90 days.',
@@ -126,7 +127,7 @@ class FileActionController extends Controller
         $this->authorize('update', $file);
         $data = $request->validate([
             'to_user_id' => ['required', 'integer', 'exists:users,id'],
-            'due_back_on' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.today()->addDays(90)->toDateString()],
+            'due_back_on' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.today()->addDays((int) Setting::get('file_loan_max_days', 90))->toDateString()],
             'note' => ['nullable', 'string', 'max:1000'],
         ], ['to_user_id.required' => 'Choose who receives the file.'], ['due_back_on' => 'return date']);
 

@@ -125,7 +125,7 @@ MAIL_FROM_NAME="KTIRS e-Office"
 EOFFICE_ADMIN_EMAIL=ict@irs.kt.gov.ng   # the first Super Admin's email
 EOFFICE_SEED_DEMO=false                  # never true on the live server
 
-EOFFICE_TWO_FACTOR_RANKS=ec,ed,director  # who must use two-step sign-in (section 8)
+EOFFICE_TWO_FACTOR_RANKS=ec,ed,director,hod,staff  # who must use two-step sign-in: everyone (section 8)
 
 EOFFICE_BACKUP_PASSWORD=a-long-backup-password   # section 9
 EOFFICE_BACKUP_KEEP_DAYS=14
@@ -233,9 +233,12 @@ Two-step sign-in asks for a 6-digit code from an authenticator app (Google Authe
 Authenticator, Authy) after the password. A stolen password alone is then not enough to sign in.
 
 - **Who must use it.** On the live server (`APP_ENV=production`) it is **required** for the ranks in
-  `EOFFICE_TWO_FACTOR_RANKS` (default: the EC, EDs and Directors) and for every **Super Admin**. They are taken
+  `EOFFICE_TWO_FACTOR_RANKS` (by default **every rank**, as the Service decided) and for every **Super Admin**. They are taken
   to the set-up page at their next sign-in and cannot use the e-Office until it is done. Everyone else can turn
-  it on under *Profile → Two-step sign-in*. To require it for HODs too: `EOFFICE_TWO_FACTOR_RANKS=ec,ed,director,hod`.
+  it on under *Profile → Two-step sign-in*. To require it of fewer ranks, list them, e.g. `EOFFICE_TWO_FACTOR_RANKS=ec,ed,director`.
+  Staff without a smartphone (some drivers, for example) can use an authenticator app on a basic Android phone
+  or a shared office phone kept by their head of unit; otherwise leave them without an account and let their
+  head of unit act for them.
   To switch the requirement off (not recommended): `EOFFICE_TWO_FACTOR_ENFORCE=false`.
 - **Recovery codes.** At set-up each person gets 8 one-time recovery codes to print and keep away from the
   phone. Each signs in once if the phone is lost.
@@ -321,7 +324,7 @@ Test a restore once a year on a spare cPanel account or a local copy, so you kno
       their HR records (*Admin → Users*, search `DEMO-`) — or, better, start the live database fresh.
 - [ ] The structure matches the organogram, every department has its head, and the letterhead, logo and stamp are
       the real ones (the bundled logo is a placeholder).
-- [ ] Staff accounts created with the right ranks and roles; the EC, EDs and Directors have set up two-step
+- [ ] Staff accounts created with the right ranks and roles; everyone has been shown how to set up two-step
       sign-in.
 - [ ] Staff have the user guide (`USER-GUIDE.md`) and a short training session.
 

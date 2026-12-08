@@ -38,7 +38,7 @@
                     @forelse($vehicle->papers as $p)
                         <tr @class(['text-gray-400' => $p->cancelled_at])>
                             <td>{{ $p->kind->label() }}<div class="font-mono text-xs text-gray-500">{{ $p->number }}</div>
-                                @if($p->kind === K::ChangeOfOwnership && ($p->meta['previous_owner']['name'] ?? null))<div class="text-xs text-gray-500">From {{ $p->meta['previous_owner']['name'] }}</div>@endif
+                                @if($p->kind->is(K::ChangeOfOwnership) && ($p->meta['previous_owner']['name'] ?? null))<div class="text-xs text-gray-500">From {{ $p->meta['previous_owner']['name'] }}</div>@endif
                                 @if($p->cancelled_at)<div class="text-xs text-red-700">Cancelled: {{ $p->cancel_reason }}</div>@endif</td>
                             <td class="whitespace-nowrap">{{ $p->issued_on->format('j M Y') }}</td>
                             <td class="whitespace-nowrap">{{ $p->expires_on?->format('j M Y') ?? '—' }}</td>
@@ -108,9 +108,10 @@
             <section class="card card-body text-sm">
                 <p class="mb-2 font-semibold">Papers in force</p>
                 <dl class="space-y-2">
-                    @foreach([K::VehicleLicence, K::Roadworthiness, K::HackneyPermit] as $k)
+                    @foreach(\App\Services\RoadTax\RoadTaxReportService::expiringKinds() as $k)
                         @php $state = $vehicle->paperState($k); $latest = $vehicle->latestPaper($k); @endphp
-                        @continue($k === K::HackneyPermit && ! $latest && ! in_array($vehicle->vehicle_type->value, ['commercial', 'bus', 'tricycle', 'motorcycle'], true))
+                        {{-- The licence and roadworthiness always show; a hackney permit for vehicles that carry fares; any other paper once the vehicle has one. --}}
+                        @continue(! $latest && ! $k->is(K::VehicleLicence) && ! $k->is(K::Roadworthiness) && ! ($k->is(K::HackneyPermit) && in_array($vehicle->vehicle_type->value, ['commercial', 'bus', 'tricycle', 'motorcycle'], true)))
                         <div class="flex items-start justify-between gap-3"><dt class="text-gray-500">{{ $k->label() }}</dt>
                             <dd class="text-right"><span class="badge {{ Vehicle::stateClasses($state) }}">{{ Vehicle::stateLabel($state) }}</span>@if($latest?->expires_on)<div class="text-xs text-gray-500">{{ $latest->expires_on->format('j M Y') }}</div>@endif</dd></div>
                     @endforeach

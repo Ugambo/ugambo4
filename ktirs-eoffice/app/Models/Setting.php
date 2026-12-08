@@ -43,6 +43,7 @@ class Setting extends Model
                 'Required: a memo, letter, report, voucher or requisition cannot be sent without choosing its file, and nothing is closed until it is filed. Switch to optional only while files are being set up.',
                 ['1' => 'Required', '0' => 'Optional']],
             'reference_seq_padding' => ['Running number digits', 'int', ['required', 'integer', 'min:2', 'max:8'], 'Workflow'],
+            'file_loan_max_days' => ['Longest a file may be lent out (days)', 'int', ['required', 'integer', 'min:7', 'max:365'], 'Workflow'],
             'public_holidays' => ['Public holidays (not counted as working days)', 'textarea', ['nullable', 'string', 'max:2000', 'regex:/^[\d\-\s,]*$/'], 'Workflow',
                 'Dates as YYYY-MM-DD, separated by commas or new lines, e.g. 2027-01-01, 2027-05-27.'],
 
@@ -67,6 +68,8 @@ class Setting extends Model
 
             'roadtax_low_plate_stock' => ['Warn when an office has fewer plates than', 'int', ['required', 'integer', 'min:0', 'max:10000'], 'Road taxes',
                 'Road taxes managers are reminded to send number plates to an office whose stock falls below this.'],
+            'roadtax_expiry_notice_days' => ['Days before a vehicle licence or paper expires to show it as expiring', 'int', ['required', 'integer', 'min:7', 'max:180'], 'Road taxes',
+                'Used on the vehicle register, the dashboard and the expiring licences report.'],
             'roadtax_banking_days' => ['Days allowed to bank a day\'s road tax collections', 'int', ['required', 'integer', 'min:0', 'max:14'], 'Road taxes',
                 'After this many days, an office whose banking does not match its collections, with no explanation, is reminded.'],
 
@@ -103,6 +106,8 @@ class Setting extends Model
             'transport_service_notice_km' => ['Kilometres before a service falls due to start reminding', 'int', ['required', 'integer', 'min:50', 'max:5000'], 'Transport'],
             'transport_service_interval_km' => ['Usual kilometres between services', 'int', ['required', 'integer', 'min:1000', 'max:30000'], 'Transport',
                 'Suggested as the next service when a service is closed; the transport officer can change it.'],
+            'transport_service_interval_months' => ['Usual months between services', 'int', ['required', 'integer', 'min:1', 'max:24'], 'Transport',
+                'Suggested as the next service date when a service is closed.'],
 
             'legal_advice_days' => ['Working days to give legal advice', 'int', ['required', 'integer', 'min:1', 'max:60'], 'Legal',
                 'A request for an opinion or a review not answered in this time is overdue; the legal officer and the Director of Legal Services are reminded.'],

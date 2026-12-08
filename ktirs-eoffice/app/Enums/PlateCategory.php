@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Models\RoadListItem;
+
 /** Kinds of number plate held in stock. */
 enum PlateCategory: string
 {
@@ -29,8 +31,12 @@ enum PlateCategory: string
     }
 
     /** The plate category a vehicle of this type normally takes. */
-    public static function forVehicle(VehicleType $type): self
+    public static function forVehicle(VehicleType|RoadListItem $type): self
     {
+        if ($type instanceof RoadListItem) {
+            return $type->plateCategory();
+        }
+
         return match ($type) {
             VehicleType::Commercial, VehicleType::Bus, VehicleType::Truck, VehicleType::Trailer, VehicleType::Tractor => self::Commercial,
             VehicleType::Motorcycle, VehicleType::Tricycle => self::Motorcycle,

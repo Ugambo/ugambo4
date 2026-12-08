@@ -217,7 +217,7 @@ class DashboardController extends Controller
             $ids = RoadTaxAccess::officeIds($user);
             $scope = fn ($q, string $col = 'revenue_centre_id') => $q->when($ids !== null, fn ($w) => $w->whereIn($col, $ids ?: [0]));
             $month = [today()->startOfMonth()->toDateString(), today()->toDateString()];
-            $soon = today()->addDays(30)->toDateString();
+            $soon = today()->addDays((int) Setting::get('roadtax_expiry_notice_days', 30))->toDateString();
             $roadTaxPanel = [
                 'collected' => (float) $scope(RoadPaper::standing())->whereBetween('issued_on', $month)->sum('amount')
                     + (float) $scope(OffenceTicket::query())->where('status', 'paid')->whereBetween('paid_on', $month)->sum('fine'),

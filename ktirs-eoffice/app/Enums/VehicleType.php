@@ -2,7 +2,9 @@
 
 namespace App\Enums;
 
-/** Kinds of vehicle on the register; fees can differ by kind. */
+use App\Models\RoadListItem;
+
+/** The kinds of vehicle Road Taxes started with; the list in use is editable (RoadListItem, Road taxes → Lists). */
 enum VehicleType: string
 {
     case PrivateCar = 'private_car';
@@ -30,9 +32,10 @@ enum VehicleType: string
         };
     }
 
-    /** @return array<string, string> */
-    public static function options(): array
+    /** The kinds in use, from the editable list (Road taxes → Lists). @return array<string, string> */
+    /** Active kinds of vehicle, plus $keep (a record's current kind) if it was switched off. */
+    public static function options(RoadListItem|self|string|null $keep = null): array
     {
-        return collect(self::cases())->mapWithKeys(fn ($c) => [$c->value => $c->label()])->all();
+        return RoadListItem::options(RoadListItem::VEHICLE_TYPE, $keep);
     }
 }

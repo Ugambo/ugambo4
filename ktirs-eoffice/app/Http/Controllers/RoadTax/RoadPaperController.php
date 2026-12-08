@@ -7,6 +7,7 @@ use App\Enums\VehicleType;
 use App\Http\Controllers\Controller;
 use App\Models\RevenueCentre;
 use App\Models\RoadAgent;
+use App\Models\RoadListItem;
 use App\Models\RoadPaper;
 use App\Models\Vehicle;
 use App\Services\RoadTax\RoadTaxService;
@@ -36,7 +37,7 @@ class RoadPaperController extends Controller
         $user = $request->user();
         abort_unless($user->canSeeRoadTaxes(), 403);
         $filters = $request->validate([
-            'q' => ['nullable', 'string', 'max:100'], 'kind' => ['nullable', Rule::enum(RoadPaperKind::class)], 'office' => ['nullable', 'integer'],
+            'q' => ['nullable', 'string', 'max:100'], 'kind' => ['nullable', Rule::in(RoadListItem::codes(RoadListItem::PAPER))], 'office' => ['nullable', 'integer'],
             'agent' => ['nullable', 'integer'], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'cancelled' => ['nullable', 'boolean'],
         ]);
         $from = $filters['from'] ?? today()->startOfMonth()->toDateString();
@@ -53,7 +54,7 @@ class RoadPaperController extends Controller
 
         return view('road-taxes.papers.index', [
             'papers' => (clone $query)->with('vehicle', 'office', 'agent')->orderByDesc('issued_on')->latest('id')->paginate(50)->withQueryString(),
-            'total' => $total, 'filters' => ['from' => $from, 'to' => $to] + $filters, 'kinds' => RoadPaperKind::options(),
+            'total' => $total, 'filters' => ['from' => $from, 'to' => $to] + $filters, 'kinds' => RoadListItem::entries(RoadListItem::PAPER)->map->label()->all(),
             'offices' => RoadTaxAccess::scope(RevenueCentre::query(), $user, 'id')->ordered()->get(['id', 'name']),
             'agents' => RoadAgent::orderBy('code')->get(), 'canRecord' => RoadTaxAccess::workOffices($user)->isNotEmpty(), 'isManager' => RoadTaxAccess::isManager($user),
         ]);
@@ -63,7 +64,7 @@ class RoadPaperController extends Controller
     {
         $offices = RoadTaxAccess::workOffices($request->user());
         abort_if($offices->isEmpty(), 403);
-        $fees = collect(RoadPaperKind::cases())->filter->forPerson()->mapWithKeys(fn ($k) => [$k->value => RoadTaxService::feeFor($k, null, CarbonImmutable::today())]);
+        $fees = collect(RoadPaperKind::forPersonOptions())->map(fn ($label, $code) => RoadTaxService::feeFor((string) $code, null, CarbonImmutable::today()));
 
         return view('road-taxes.papers.person', ['offices' => $offices, 'kinds' => RoadPaperKind::forPersonOptions(), 'agents' => RoadAgent::active()->orderBy('code')->get(), 'fees' => $fees]);
     }
@@ -77,7 +78,7 @@ class RoadPaperController extends Controller
             'receipt_reference' => ['required', 'string', 'max:100'], 'road_agent_id' => ['nullable', 'integer', 'exists:road_agents,id'], 'number' => ['nullable', 'string', 'max:60'],
             'note' => ['nullable', 'string', 'max:250'],
         ], ['receipt_reference.required' => 'Give the receipt or payment reference of the fee.']);
-        $paper = $this->roadTax->issuePaper(null, RoadPaperKind::from($data['kind']), $data, $request->user());
+        $paper = $this->roadTax->issuePaper(null, RoadListItem::paper($data['kind']), $data, $request->user());
 
         return redirect()->route('road-taxes.papers.index', ['q' => $paper->number])->with('status', $paper->kind->label().' '.$paper->number.' recorded for '.$paper->holder_name.'.');
     }
@@ -132,13 +133,15 @@ class RoadPaperController extends Controller
         $agents = RoadAgent::pluck('id', 'code')->mapWithKeys(fn ($id, $code) => [strtoupper($code) => $id]);
         $vehicles = Vehicle::pluck('vehicle_type', 'plate_number');
         $numbers = RoadPaper::pluck('id', 'number');
+        $kinds = RoadListItem::entries(RoadListItem::PAPER)->filter->is_active;
+        $types = RoadListItem::entries(RoadListItem::VEHICLE_TYPE)->filter->is_active;
         $errors = [];
         $prepared = [];
         $seenNumbers = [];
         foreach ($rows as $i => $row) {
             $line = $i + 2;
             $p = [];
-            $kind = RoadPaperKind::tryFrom(trim($row['kind'] ?? ''));
+            $kind = $kinds->get(trim($row['kind'] ?? ''));
             $office = $offices[strtoupper(trim($row['office_code'] ?? ''))] ?? null;
             $plate = RoadTaxService::formatPlate((string) ($row['plate_number'] ?? ''));
             $issued = CsvReader::date(trim($row['issued_on'] ?? ''));
@@ -146,7 +149,7 @@ class RoadPaperController extends Controller
             $amount = str_replace([',', '₦', ' '], '', (string) ($row['amount'] ?? ''));
             $number = trim($row['number'] ?? '');
             $agentCode = strtoupper(trim($row['agent_code'] ?? ''));
-            $type = trim($row['vehicle_type'] ?? '') === '' ? null : VehicleType::tryFrom(trim($row['vehicle_type']));
+            $type = trim($row['vehicle_type'] ?? '') === '' ? null : $types->get(trim($row['vehicle_type']));
             if (! $kind) {
                 $p[] = 'kind must be one of: '.implode(', ', array_keys(RoadPaperKind::options()));
             }
@@ -207,7 +210,7 @@ class RoadPaperController extends Controller
                             $vehicle = $this->roadTax->addExistingVehicle([
                                 'plate_number' => $p['plate'], 'vehicle_type' => $p['type']->value, 'owner_name' => trim($p['row']['holder_name']), 'owner_phone' => trim($p['row']['holder_phone'] ?? '') ?: null,
                                 'make' => trim($p['row']['make'] ?? '') ?: null, 'model' => trim($p['row']['model'] ?? '') ?: null, 'revenue_centre_id' => $p['office'],
-                                'registered_on' => $p['kind'] === RoadPaperKind::Registration ? $p['issued']->toDateString() : null, 'note' => 'Added from the licensing platform import.',
+                                'registered_on' => $p['kind']->is(RoadPaperKind::Registration) ? $p['issued']->toDateString() : null, 'note' => 'Added from the licensing platform import.',
                             ], $user);
                             $added++;
                         }
@@ -217,7 +220,7 @@ class RoadPaperController extends Controller
                         'receipt_reference' => trim($p['row']['receipt_reference'] ?? '') ?: null, 'road_agent_id' => $p['agent'], 'number' => $p['number'] ?: null,
                         'holder_name' => trim($p['row']['holder_name']), 'holder_phone' => trim($p['row']['holder_phone'] ?? '') ?: null, 'source' => 'import',
                     ];
-                    if ($p['kind'] === RoadPaperKind::Registration || $p['kind'] === RoadPaperKind::ChangeOfOwnership) {
+                    if ($p['kind']->is(RoadPaperKind::Registration) || $p['kind']->is(RoadPaperKind::ChangeOfOwnership)) {
                         $this->roadTax->recordImported($vehicle, $p['kind'], $data, $user);
                     } else {
                         $this->roadTax->issuePaper($vehicle, $p['kind'], $data, $user);

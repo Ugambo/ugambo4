@@ -184,6 +184,7 @@
                 <x-sidebar-link route="tax-audit.cases.index" match="tax-audit.cases.*" icon="search" label="Audit cases" :count="$auditDue ?: null" />
                 @if($taxAuditAll)<x-sidebar-link route="tax-audit.plans.index" match="tax-audit.plans.*" icon="calendar" label="Audit plans" />@endif
                 <x-sidebar-link route="tax-audit.enforcement.index" match="tax-audit.enforcement.*" icon="shield" label="Enforcement" />
+                @if(! $user->canSeeTaxAdmin() && $user->readsAllTaxpayers())<x-sidebar-link route="tax-admin.taxpayers.index" match="tax-admin.taxpayers.*" icon="users" label="Taxpayers" />@endif
                 @if($taxAuditAll)
                     <x-sidebar-link route="tax-audit.employers.index" match="tax-audit.employers.*" icon="document" label="Employers' returns" />
                     <x-sidebar-link route="tax-audit.reports" match="tax-audit.reports" icon="chart" label="Tax audit reports" />

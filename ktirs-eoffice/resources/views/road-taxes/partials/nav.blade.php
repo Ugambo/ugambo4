@@ -7,6 +7,7 @@
         ['road-taxes.offences.index', 'Offences', 'road-taxes.offences.*'],
         ['road-taxes.agents.index', 'Agents', 'road-taxes.agents.*'],
         ['road-taxes.fees.index', 'Fees', 'road-taxes.fees.*'],
+        ['road-taxes.lists.index', 'Lists', 'road-taxes.lists.*'],
         ['road-taxes.reports', 'Reports', 'road-taxes.reports'],
     ] as [$route, $label, $also])
         @php $on = request()->routeIs($route) || request()->routeIs($also); @endphp

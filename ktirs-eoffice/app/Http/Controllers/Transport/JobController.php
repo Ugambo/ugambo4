@@ -61,7 +61,7 @@ class JobController extends Controller
         return view('transport.jobs.show', [
             'job' => $job, 'officer' => TransportAccess::isOfficer($user),
             'suggestKm' => $job->kind === MaintenanceKind::Service ? max($job->odometer ?? 0, $job->vehicle->odometer) + $interval : $job->vehicle->next_service_km,
-            'suggestOn' => $job->kind === MaintenanceKind::Service ? today()->addMonths(6)->toDateString() : $job->vehicle->next_service_on?->toDateString(),
+            'suggestOn' => $job->kind === MaintenanceKind::Service ? today()->addMonths((int) Setting::get('transport_service_interval_months', 6))->toDateString() : $job->vehicle->next_service_on?->toDateString(),
         ]);
     }
 

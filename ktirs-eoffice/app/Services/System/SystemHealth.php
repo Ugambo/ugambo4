@@ -2,6 +2,7 @@
 
 namespace App\Services\System;
 
+use App\Enums\Rank;
 use App\Models\User;
 use App\Support\Roles;
 use App\Support\TwoFactor;
@@ -83,9 +84,9 @@ class SystemHealth
         $admins = User::active()->role(Roles::SUPER_ADMIN)->count();
         $add('Accounts', 'Super Admins', $admins >= 2 ? 'ok' : 'warn', $admins.' active'.($admins < 2 ? ': have a second one, so ICT is not locked out if one is away.' : ''));
         $add('Accounts', 'Two-step sign-in', config('eoffice.two_factor_enforce') ? 'ok' : ($live ? 'fail' : 'warn'), config('eoffice.two_factor_enforce')
-            ? 'required for the EC, EDs, Directors and Super Admins' : 'Not enforced. Set EOFFICE_TWO_FACTOR_ENFORCE=true (the default in production).');
+            ? 'required for '.(count(config('eoffice.two_factor_ranks', [])) >= count(Rank::cases()) ? 'everyone' : 'the ranks '.implode(', ', config('eoffice.two_factor_ranks', [])).' and Super Admins') : 'Not enforced. Set EOFFICE_TWO_FACTOR_ENFORCE=true (the default in production).');
         $without = User::active()->get()->filter(fn ($u) => TwoFactor::isExpectedOf($u) && ! TwoFactor::isOn($u))->count();
-        $add('Accounts', 'Senior accounts without it', $without ? 'warn' : 'ok', $without ? $without.' senior or admin account(s) have not set up two-step sign-in yet.' : 'all set up');
+        $add('Accounts', 'Accounts without it', $without ? 'warn' : 'ok', $without ? $without.' account(s) that must use it have not set it up yet.' : 'all set up');
 
         return $c;
     }

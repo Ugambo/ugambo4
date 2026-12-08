@@ -15,6 +15,7 @@ use App\Models\Plate;
 use App\Models\RevenueCentre;
 use App\Models\RoadAgent;
 use App\Models\RoadFee;
+use App\Models\RoadListItem;
 use App\Models\RoadLodgement;
 use App\Models\RoadPaper;
 use App\Models\RoadTaxDay;
@@ -315,5 +316,71 @@ class RoadTaxTest extends DocumentTestCase
         $this->get(route('road-taxes.vehicles.index', ['licence' => 'expiring']))->assertSee('KTN 900 ZZ');
         $this->get(route('road-taxes.vehicles.index', ['licence' => 'expired']))->assertDontSee('KTN 900 ZZ');
         $this->get(route('road-taxes.fees.index'))->assertOk()->assertSee('Fine: Expired vehicle licence');
+    }
+
+    public function test_managers_keep_the_lists_of_papers_offences_and_kinds_of_vehicle(): void
+    {
+        // Officers read the lists but do not change them
+        $this->actingAs($this->officer)->get(route('road-taxes.lists.index'))->assertOk()->assertSee('Vehicle licence');
+        $this->post(route('road-taxes.lists.store'), ['list' => 'paper', 'label' => 'Tinted glass permit'])->assertForbidden();
+
+        // The manager adds a paper with its fee; it is offered on the vehicle page and numbered with its short code
+        $this->actingAs($this->dirA)->post(route('road-taxes.lists.store'), ['list' => 'paper', 'label' => 'Tinted glass permit', 'has_expiry' => 1, 'amount' => 20000, 'validity_months' => 12])
+            ->assertRedirect(route('road-taxes.lists.index', ['list' => 'paper']));
+        $permit = RoadListItem::where('code', 'tinted_glass_permit')->sole();
+        $this->assertSame('TGP', $permit->short_code);
+        $this->assertFalse($permit->is_builtin);
+        $this->assertEquals(20000, RoadFee::where('item', 'tinted_glass_permit')->sole()->amount);
+        $this->post(route('road-taxes.lists.store'), ['list' => 'paper', 'label' => 'tinted glass permit'])->assertSessionHasErrors('label');
+
+        $car = $this->register();
+        $this->actingAs($this->officer)->get(route('road-taxes.vehicles.show', $car))->assertSee('Tinted glass permit');
+        $this->post(route('road-taxes.vehicles.papers', $car), ['kind' => 'tinted_glass_permit', 'revenue_centre_id' => $this->hq->id, 'issued_on' => '2026-12-06', 'receipt_reference' => 'RRR-9'])
+            ->assertSessionHasNoErrors();
+        $paper = RoadPaper::where('kind', 'tinted_glass_permit')->sole();
+        $this->assertMatchesRegularExpression('#^KTIRS/DIRA/TGP/2026/\d+$#', $paper->number);
+        $this->assertEquals(20000, $paper->amount);
+        $this->assertSame('2027-12-05', $paper->expires_on->toDateString());
+        $this->assertSame('Tinted glass permit', $paper->kind->label());
+        $this->assertSame('valid', $car->fresh()->paperState('tinted_glass_permit'));
+
+        // Renamed, the paper already issued shows the new name; switched off, it is no longer offered but still reads
+        $this->actingAs($this->dirA)->put(route('road-taxes.lists.update', $permit), ['label' => 'Tinted glass licence', 'short_code' => '', 'sort_order' => 5])->assertSessionHasNoErrors();
+        $this->assertSame('Tinted glass licence', $paper->fresh()->kind->label());
+        $this->assertSame('TGP', $permit->fresh()->short_code);
+        $this->assertFalse($permit->fresh()->is_active);
+        $this->actingAs($this->officer)->post(route('road-taxes.vehicles.papers', $car), ['kind' => 'tinted_glass_permit', 'revenue_centre_id' => $this->hq->id, 'issued_on' => '2026-12-06', 'receipt_reference' => 'RRR-10'])
+            ->assertSessionHasErrors('kind');
+        $this->get(route('road-taxes.vehicles.show', $car))->assertSee('Tinted glass licence');
+
+        // Built-in entries and entries in use cannot be removed; registration cannot be switched off
+        $registration = RoadListItem::where('list', 'paper')->where('code', 'registration')->sole();
+        $this->actingAs($this->dirA)->delete(route('road-taxes.lists.destroy', $registration))->assertSessionHasErrors('entry');
+        $this->delete(route('road-taxes.lists.destroy', $permit))->assertSessionHasErrors('entry');
+        $this->put(route('road-taxes.lists.update', $registration), ['label' => 'Vehicle registration'])->assertSessionHasErrors('is_active');
+        $this->assertTrue($registration->fresh()->is_active);
+
+        // A new offence is booked with its fine; a new kind of vehicle takes its plate category
+        $this->post(route('road-taxes.lists.store'), ['list' => 'offence', 'label' => 'Overloading', 'amount' => 25000])->assertSessionHasNoErrors();
+        $this->actingAs($this->officer)->post(route('road-taxes.offences.store'), ['revenue_centre_id' => $this->hq->id, 'offence_on' => '2026-12-06', 'location' => 'IBB Way',
+            'offence' => 'overloading', 'offender_name' => 'Driver'])->assertSessionHasNoErrors();
+        $ticket = OffenceTicket::sole();
+        $this->assertEquals(25000, $ticket->fine);
+        $this->assertSame('Overloading', $ticket->offence->label());
+
+        $this->actingAs($this->dirA)->post(route('road-taxes.lists.store'), ['list' => 'vehicle_type', 'label' => 'Tanker', 'plate_category' => 'commercial'])->assertSessionHasNoErrors();
+        $this->assertSame(PlateCategory::Commercial, RoadListItem::vehicleType('tanker')->plateCategory());
+        $this->get(route('road-taxes.vehicles.create'))->assertSee('Tanker');
+
+        // An unused entry added here can be removed, with its fee
+        $this->post(route('road-taxes.lists.store'), ['list' => 'paper', 'label' => 'Trial permit', 'amount' => 100])->assertSessionHasNoErrors();
+        $trial = RoadListItem::where('code', 'trial_permit')->sole();
+        $this->delete(route('road-taxes.lists.destroy', $trial))->assertSessionHasNoErrors();
+        $this->assertModelMissing($trial);
+        $this->assertFalse(RoadFee::where('item', 'trial_permit')->exists());
+
+        // The reports count the new entries by their names
+        $this->get(route('road-taxes.reports', ['report' => 'collections', 'from' => '2026-12-01', 'to' => '2026-12-31']))->assertOk()->assertSee('Tinted glass licence');
+        $this->get(route('road-taxes.reports', ['report' => 'offences', 'from' => '2026-12-01', 'to' => '2026-12-31']))->assertOk()->assertSee('Overloading');
     }
 }

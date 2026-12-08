@@ -12,7 +12,7 @@
                     <tbody>
                     @forelse($assessments as $a)
                         <tr>
-                            <td class="whitespace-nowrap"><a href="{{ route('tax-admin.assessments.show', $a) }}" class="font-mono text-xs text-brand-700 hover:underline">{{ $a->number }}</a>@if($a->due_on)<div class="text-xs text-gray-500">Due {{ $a->due_on->format('j M Y') }}</div>@endif</td>
+                            <td class="whitespace-nowrap">@if($canOpen)<a href="{{ route('tax-admin.assessments.show', $a) }}" class="font-mono text-xs text-brand-700 hover:underline">{{ $a->number }}</a>@else<span class="font-mono text-xs">{{ $a->number }}</span>@endif @if($a->due_on)<div class="text-xs text-gray-500">Due {{ $a->due_on->format('j M Y') }}</div>@endif</td>
                             <td>{{ $a->taxHead->name }}<div class="text-xs text-gray-500">{{ $a->year }}</div></td>
                             <td class="text-right tabular-nums">{{ $n($a->amount) }}</td>
                             <td class="text-right tabular-nums">{{ $n($a->paid()) }}</td>
@@ -33,7 +33,7 @@
                     <tbody>
                     @forelse($receipts as $r)
                         <tr><td class="font-mono text-xs">{{ $r->receipt_number }}</td><td class="whitespace-nowrap">{{ $r->paid_on->format('j M Y') }}</td><td>{{ $r->taxHead->name }}</td><td class="text-right tabular-nums">{{ $n($r->amount) }}</td>
-                            <td class="text-xs">@if($r->assessment_id)<a href="{{ route('tax-admin.assessments.show', $r->assessment_id) }}" class="text-brand-700 hover:underline">Assessment</a>@else — @endif</td></tr>
+                            <td class="text-xs">@if($r->assessment_id && $canOpen)<a href="{{ route('tax-admin.assessments.show', $r->assessment_id) }}" class="text-brand-700 hover:underline">Assessment</a>@elseif($r->assessment_id) Assessment @else — @endif</td></tr>
                     @empty
                         <tr><td colspan="5" class="py-4 text-center text-gray-500">No receipts linked to this taxpayer.</td></tr>
                     @endforelse
@@ -45,10 +45,10 @@
                 <div class="card-header"><h2 class="font-semibold">Clearance certificates and refunds</h2></div>
                 <ul class="divide-y divide-gray-100 text-sm">
                     @foreach($taxpayer->tccApplications as $t)
-                        <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"><a href="{{ route('tax-admin.tcc.show', $t) }}" class="text-brand-700 hover:underline">TCC {{ $t->tcc_number ?? $t->number }}</a><span class="text-gray-500">{{ $t->received_on->format('j M Y') }}</span><span class="badge {{ $t->status->badgeClasses() }}">{{ $t->status->label() }}</span></li>
+                        <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">@if($canOpen)<a href="{{ route('tax-admin.tcc.show', $t) }}" class="text-brand-700 hover:underline">TCC {{ $t->tcc_number ?? $t->number }}</a>@else<span>TCC {{ $t->tcc_number ?? $t->number }}</span>@endif<span class="text-gray-500">{{ $t->received_on->format('j M Y') }}</span><span class="badge {{ $t->status->badgeClasses() }}">{{ $t->status->label() }}</span></li>
                     @endforeach
                     @foreach($taxpayer->refunds as $r)
-                        <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"><a href="{{ route('tax-admin.refunds.show', $r) }}" class="text-brand-700 hover:underline">Refund {{ $r->number }}</a><span class="tabular-nums text-gray-500">{{ $n($r->amount_claimed) }}</span><span class="badge {{ $r->status->badgeClasses() }}">{{ $r->status->label() }}</span></li>
+                        <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">@if($canOpen)<a href="{{ route('tax-admin.refunds.show', $r) }}" class="text-brand-700 hover:underline">Refund {{ $r->number }}</a>@else<span>Refund {{ $r->number }}</span>@endif<span class="tabular-nums text-gray-500">{{ $n($r->amount_claimed) }}</span><span class="badge {{ $r->status->badgeClasses() }}">{{ $r->status->label() }}</span></li>
                     @endforeach
                     @if($taxpayer->tccApplications->isEmpty() && $taxpayer->refunds->isEmpty())<li class="px-4 py-4 text-center text-gray-500">None.</li>@endif
                 </ul>

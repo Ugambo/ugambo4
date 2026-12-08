@@ -122,6 +122,9 @@ final class Roles
     /** Read every office's taxpayers, assessments, TCCs, objections and refunds. */
     public const VIEW_TAX_ADMIN = 'view tax administration';
 
+    /** Read the taxpayer register and each taxpayer's assessments and receipts (tax auditors). */
+    public const VIEW_TAXPAYERS = 'view taxpayers';
+
     /** Take enquiries, complaints and TIN requests, and record outreach, at one's office. */
     public const DO_TAXPAYER_SERVICE = 'do taxpayer service';
 
@@ -214,8 +217,8 @@ final class Roles
             self::STOREKEEPER => [self::MANAGE_STORES, self::VIEW_STORES],
             self::REVENUE_ACCOUNTING => [self::MANAGE_REVENUE, self::VIEW_REVENUE, self::VIEW_ROAD_TAX, self::VIEW_TAX_ADMIN],
             self::ACCOUNTS => [self::MANAGE_FINANCE, self::VIEW_FINANCE],
-            self::TAX_AUDITOR => [self::DO_TAX_AUDIT, self::VIEW_TAX_AUDIT],
-            self::TAX_AUDIT_MANAGER => [self::MANAGE_TAX_AUDIT, self::DO_TAX_AUDIT, self::VIEW_TAX_AUDIT],
+            self::TAX_AUDITOR => [self::DO_TAX_AUDIT, self::VIEW_TAX_AUDIT, self::VIEW_TAXPAYERS],
+            self::TAX_AUDIT_MANAGER => [self::MANAGE_TAX_AUDIT, self::DO_TAX_AUDIT, self::VIEW_TAX_AUDIT, self::VIEW_TAXPAYERS],
             self::ROAD_TAX_OFFICER => [self::DO_ROAD_TAX],
             self::ROAD_TAX_MANAGER => [self::MANAGE_ROAD_TAX, self::DO_ROAD_TAX, self::VIEW_ROAD_TAX],
             self::TAX_OFFICER => [self::DO_TAX_ADMIN],

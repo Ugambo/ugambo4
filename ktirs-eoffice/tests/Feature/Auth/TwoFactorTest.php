@@ -123,7 +123,7 @@ class TwoFactorTest extends TestCase
         unset($user);
     }
 
-    public function test_senior_posts_and_super_admins_must_set_it_up_when_enforced(): void
+    public function test_the_ranks_set_and_super_admins_must_set_it_up_when_enforced(): void
     {
         $this->seed(RolesAndPermissionsSeeder::class);
         $director = User::factory()->rank(Rank::Director)->create();
@@ -138,6 +138,8 @@ class TwoFactorTest extends TestCase
         $this->get(route('dashboard'))->assertRedirect(route('profile.two-factor'));
         $this->get(route('profile.two-factor'))->assertOk()->assertSee('Your post requires two-step sign-in');
         $this->actingAs($admin)->get(route('admin.users.index'))->assertRedirect(route('profile.two-factor'));
+        $this->actingAs($staff)->get(route('dashboard'))->assertRedirect(route('profile.two-factor'), 'everyone by default');
+        config(['eoffice.two_factor_ranks' => ['ec', 'ed', 'director']]);
         $this->actingAs($staff)->get(route('dashboard'))->assertOk();
 
         // Once set up, the director gets in; turning it off means setting it up again

@@ -31,7 +31,7 @@ Good to know:
 
 ## Two-step sign-in
 
-The EC, EDs, Directors and ICT administrators must use **two-step sign-in**; anyone else may turn it on.
+**Everyone** must use **two-step sign-in**: it is required for every account.
 After your password, the e-Office asks for a 6-digit code from an app on your phone, so a stolen
 password alone cannot open your account.
 
@@ -142,7 +142,7 @@ A document not yet signed prints as a watermarked working copy.
 
 - Your **Inbox** holds what needs your decision; the **Department register** lists every (non-confidential)
   document of your units, so you can follow up work you are not holding.
-- **Sign and approve** needs your signature and PIN (Profile). Directors must also use **two-step sign-in**.
+- **Sign and approve** needs your signature and PIN (Profile).
 - Leave applications of your staff come to you to approve before HR grants them.
 - Your dashboard shows your units' pending and overdue items. Chase overdue items: reminders go out every weekday.
 - Directors who run a unit with its own register (Part 3) also see that unit's menus and reports.

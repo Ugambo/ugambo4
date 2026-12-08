@@ -49,7 +49,8 @@ return [
     'backup_password' => env('EOFFICE_BACKUP_PASSWORD'),
     'backup_copy_to' => env('EOFFICE_BACKUP_COPY_TO'),
 
-    'two_factor_ranks' => array_filter(explode(',', (string) env('EOFFICE_TWO_FACTOR_RANKS', 'ec,ed,director'))),
+    // Everyone, for security (the Service's decision); narrow it with e.g. EOFFICE_TWO_FACTOR_RANKS=ec,ed,director
+    'two_factor_ranks' => array_filter(array_map('trim', explode(',', (string) env('EOFFICE_TWO_FACTOR_RANKS', 'ec,ed,director,hod,staff')))),
 
     // Verification page: 'public' (limited details, no login) or 'login'
     'verify_mode' => 'public',
@@ -69,6 +70,7 @@ return [
     'road_taxes_department' => env('EOFFICE_ROAD_TAXES_DEPARTMENT', 'RTD'),
     'roadtax_low_plate_stock' => 20,
     'roadtax_banking_days' => 2,
+    'roadtax_expiry_notice_days' => 30,
     'legal_department' => env('EOFFICE_LEGAL_DEPARTMENT', 'LSD'),
     'tax_admin_department' => env('EOFFICE_TAX_ADMIN_DEPARTMENT', 'PITD'),
     'assessment_due_days' => 30,
@@ -92,6 +94,8 @@ return [
     'transport_service_notice_days' => 14,
     'transport_service_notice_km' => 500,
     'transport_service_interval_km' => 5000,
+    'transport_service_interval_months' => 6,
+    'file_loan_max_days' => 90,
     'legal_advice_days' => 10,
     'legal_advice_urgent_days' => 2,
     'legal_referral_days' => 5,

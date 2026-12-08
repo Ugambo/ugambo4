@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\RoadListCast;
 use App\Enums\OffenceStatus;
-use App\Enums\RoadOffence;
 use App\Models\Concerns\StoresPlainDates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,7 +25,7 @@ class OffenceTicket extends Model
     protected function casts(): array
     {
         return [
-            'offence' => RoadOffence::class, 'status' => OffenceStatus::class, 'fine' => 'decimal:2', 'impounded' => 'boolean',
+            'offence' => RoadListCast::class.':offence', 'status' => OffenceStatus::class, 'fine' => 'decimal:2', 'impounded' => 'boolean',
             'offence_on' => 'date', 'paid_on' => 'date', 'released_on' => 'date',
         ];
     }

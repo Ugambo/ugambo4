@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\RoadTax;
 
-use App\Enums\VehicleType;
 use App\Http\Controllers\Controller;
 use App\Models\RoadFee;
+use App\Models\RoadListItem;
 use App\Support\RoadTaxAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +21,7 @@ class RoadFeeController extends Controller
 
         return view('road-taxes.fees.index', [
             'fees' => RoadFee::all()->sortBy(fn ($f) => sprintf('%03d|%s', $order[$f->item] ?? 999, $f->vehicle_type?->value ?? ''))->values(),
-            'items' => RoadFee::itemOptions(), 'types' => VehicleType::options(), 'isManager' => RoadTaxAccess::isManager($request->user()),
+            'items' => RoadFee::itemOptions(), 'types' => RoadListItem::entries(RoadListItem::VEHICLE_TYPE)->map->label()->all(), 'isManager' => RoadTaxAccess::isManager($request->user()),
         ]);
     }
 
@@ -30,7 +30,7 @@ class RoadFeeController extends Controller
         abort_unless(RoadTaxAccess::isManager($request->user()), 403);
         $data = $request->validate([
             'item' => ['required', Rule::in(array_keys(RoadFee::itemOptions()))],
-            'vehicle_type' => ['nullable', Rule::enum(VehicleType::class), Rule::unique('road_fees')->where(fn ($q) => $q->where('item', $request->input('item'))->where('vehicle_type', $request->input('vehicle_type')))],
+            'vehicle_type' => ['nullable', Rule::in(RoadListItem::codes(RoadListItem::VEHICLE_TYPE)), Rule::unique('road_fees')->where(fn ($q) => $q->where('item', $request->input('item'))->where('vehicle_type', $request->input('vehicle_type')))],
             'amount' => ['required', 'numeric', 'min:0', 'max:99999999'], 'validity_months' => ['nullable', 'integer', 'min:1', 'max:120'],
         ], ['vehicle_type.unique' => 'That fee is already in the schedule: change it below.']);
         if (blank($data['vehicle_type'] ?? null) && RoadFee::where('item', $data['item'])->whereNull('vehicle_type')->exists()) {

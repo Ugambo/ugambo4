@@ -7,7 +7,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Where two-step sign-in is required (EC, EDs, Directors, Super Admins), nothing else opens until it is set up. */
+/** Where two-step sign-in is required (the ranks in EOFFICE_TWO_FACTOR_RANKS, by default everyone, and Super Admins), nothing else opens until it is set up. */
 class RequireTwoFactor
 {
     private const ALLOWED = ['profile.two-factor', 'profile.two-factor.*', 'password.force', 'password.force.update', 'password.confirm', 'logout'];

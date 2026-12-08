@@ -22,9 +22,9 @@ class TaxpayerController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        abort_unless($user->canSeeTaxAdmin(), 403);
+        abort_unless($user->canSeeTaxpayers(), 403);
         $filters = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'type' => ['nullable', Rule::enum(TaxpayerType::class)], 'office' => ['nullable', 'integer']]);
-        $taxpayers = TaxAdminAccess::scope(Taxpayer::query(), $user)->with('office')
+        $taxpayers = ($user->readsAllTaxpayers() ? Taxpayer::query() : TaxAdminAccess::scope(Taxpayer::query(), $user))->with('office')
             ->withSum(['assessments as owed' => fn ($q) => $q->standing()], 'amount')
             ->when($filters['q'] ?? null, fn ($q, $t) => $q->where(fn ($w) => $w->where('name', 'like', "%{$t}%")->orWhere('tin', 'like', "%{$t}%")->orWhere('phone', 'like', "%{$t}%")))
             ->when($filters['type'] ?? null, fn ($q, $t) => $q->where('type', $t))
@@ -33,7 +33,7 @@ class TaxpayerController extends Controller
 
         return view('tax-admin.taxpayers.index', [
             'taxpayers' => $taxpayers, 'filters' => $filters, 'types' => TaxpayerType::options(),
-            'offices' => TaxAdminAccess::scope(RevenueCentre::query(), $user, 'id')->ordered()->get(['id', 'name']),
+            'offices' => ($user->readsAllTaxpayers() ? RevenueCentre::query() : TaxAdminAccess::scope(RevenueCentre::query(), $user, 'id'))->ordered()->get(['id', 'name']),
             'canAdd' => TaxAdminAccess::workOffices($user)->isNotEmpty(),
         ]);
     }
@@ -56,13 +56,17 @@ class TaxpayerController extends Controller
     public function show(Request $request, Taxpayer $taxpayer): View
     {
         $user = $request->user();
-        abort_unless(TaxAdminAccess::canSeeOffice($user, $taxpayer->revenue_centre_id), 403);
+        $inTaxAdmin = $user->canSeeTaxAdmin() && TaxAdminAccess::canSeeOffice($user, $taxpayer->revenue_centre_id);
+        abort_unless($inTaxAdmin || $user->readsAllTaxpayers(), 403);
+        if (! $inTaxAdmin) {
+            activity('tax_admin')->causedBy($user)->performedOn($taxpayer)->event('taxpayer_viewed')->log('Tax Audit viewed taxpayer '.$taxpayer->name);
+        }
         $taxpayer->load(['office', 'creator', 'tccApplications' => fn ($q) => $q->latest('id'), 'refunds' => fn ($q) => $q->latest('id')]);
         $assessments = $taxpayer->assessments()->with('taxHead')->withSum('collections as paid_total', 'amount')->latest('id')->get();
         $receipts = $taxpayer->collections()->with('taxHead')->latest('paid_on')->limit(50)->get();
 
         return view('tax-admin.taxpayers.show', [
-            'taxpayer' => $taxpayer, 'assessments' => $assessments, 'receipts' => $receipts,
+            'taxpayer' => $taxpayer, 'assessments' => $assessments, 'receipts' => $receipts, 'canOpen' => $inTaxAdmin,
             'canWork' => TaxAdminAccess::canWorkAt($user, $taxpayer->revenue_centre_id),
             'owed' => $assessments->sum(fn ($a) => $a->balance()),
             'serviceCases' => $user->canSeeTaxpayerService() ? TaxpayerServiceAccess::scopeCases($taxpayer->serviceCases()->getQuery(), $user)->latest('id')->limit(20)->get() : collect(),

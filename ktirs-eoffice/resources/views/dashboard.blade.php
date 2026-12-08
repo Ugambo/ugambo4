@@ -304,7 +304,7 @@
                 <div><dt class="text-gray-500">Collected this month</dt><dd class="text-2xl font-bold">₦{{ number_format($rp['collected']) }}</dd></div>
                 <div><dt class="text-gray-500">Banking differences not explained</dt><dd class="text-2xl font-bold {{ $rp['unexplained'] ? 'text-red-700' : '' }}"><a href="{{ route('road-taxes.collections.index', ['unexplained' => 1, 'from' => today()->subDays(90)->toDateString()]) }}" class="hover:underline">{{ $rp['unexplained'] }}</a></dd></div>
                 <div><dt class="text-gray-500">Plates in stock</dt><dd class="text-2xl font-bold"><a href="{{ route('road-taxes.plates.index') }}" class="hover:underline">{{ number_format($rp['plates']) }}</a></dd></div>
-                <div><dt class="text-gray-500">Vehicle licences expiring in 30 days</dt><dd class="text-2xl font-bold {{ $rp['expiring'] ? 'text-gold-800' : '' }}"><a href="{{ route('road-taxes.reports', 'expiring') }}" class="hover:underline">{{ $rp['expiring'] }}</a></dd></div>
+                <div><dt class="text-gray-500">Vehicle licences expiring in {{ (int) \App\Models\Setting::get('roadtax_expiry_notice_days', 30) }} days</dt><dd class="text-2xl font-bold {{ $rp['expiring'] ? 'text-gold-800' : '' }}"><a href="{{ route('road-taxes.reports', 'expiring') }}" class="hover:underline">{{ $rp['expiring'] }}</a></dd></div>
                 <div><dt class="text-gray-500">Fines unpaid</dt><dd class="text-2xl font-bold"><a href="{{ route('road-taxes.offences.index', ['status' => 'unpaid']) }}" class="hover:underline">{{ $rp['unpaid'] }}</a></dd></div>
             </dl>
         </section>

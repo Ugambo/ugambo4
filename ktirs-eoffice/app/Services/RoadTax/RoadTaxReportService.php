@@ -6,13 +6,12 @@ use App\Enums\CommissionStatus;
 use App\Enums\OffenceStatus;
 use App\Enums\PlateCategory;
 use App\Enums\PlateStatus;
-use App\Enums\RoadOffence;
-use App\Enums\RoadPaperKind;
 use App\Models\AgentCommission;
 use App\Models\OffenceTicket;
 use App\Models\Plate;
 use App\Models\RevenueCentre;
 use App\Models\RoadAgent;
+use App\Models\RoadListItem;
 use App\Models\RoadPaper;
 use App\Models\Setting;
 use App\Models\Vehicle;
@@ -29,12 +28,16 @@ class RoadTaxReportService
         'collections' => ['Collections', 'Fees for papers issued and fines paid in the period, by office, by kind of paper and by day.'],
         'banking' => ['Banking reconciliation', 'What each office collected against what it banked for the same days, and the days that do not match.'],
         'plates' => ['Number plates', 'Plates in stock, issued and written off at headquarters and each office, and plates issued in the period.'],
-        'expiring' => ['Expiring papers', 'Vehicle licences, roadworthiness certificates and hackney permits that expire in the period, and those already expired, with the owner\'s phone.'],
+        'expiring' => ['Expiring papers', 'Vehicle papers that run out (vehicle licences, roadworthiness certificates, hackney permits…) and expire in the period, and those already expired, with the owner\'s phone.'],
         'offences' => ['Offences and fines', 'Offences booked in the period by kind and by office, the fines and how they stand, and vehicles still held.'],
         'agents' => ['Agents and commission', 'What each agent collected in the period, and the commission statements of the months in it.'],
     ];
 
-    public const EXPIRING_KINDS = [RoadPaperKind::VehicleLicence, RoadPaperKind::Roadworthiness, RoadPaperKind::HackneyPermit];
+    /** Vehicle papers that run out (vehicle licence, roadworthiness, hackney permit and any added to the list). @return Collection<string, RoadListItem> */
+    public static function expiringKinds(): Collection
+    {
+        return RoadListItem::entries(RoadListItem::PAPER)->filter(fn (RoadListItem $k) => $k->is_active && $k->expires() && ! $k->forPerson());
+    }
 
     public function __construct(private CollectionService $collections) {}
 
@@ -76,8 +79,8 @@ class RoadTaxReportService
 
             return [$names[$id] ?? '—', $p->sum('n'), self::money($p->sum('total')), (int) ($fines[$id]->n ?? 0), self::money($fines[$id]->total ?? 0), self::money($p->sum('total') + ($fines[$id]->total ?? 0))];
         })->values()->all();
-        $byKind = collect(RoadPaperKind::cases())->map(function (RoadPaperKind $k) use ($papers) {
-            $p = $papers->filter(fn ($r) => ($r->kind instanceof RoadPaperKind ? $r->kind : RoadPaperKind::from($r->kind)) === $k);
+        $byKind = RoadListItem::entries(RoadListItem::PAPER)->map(function (RoadListItem $k) use ($papers) {
+            $p = $papers->filter(fn ($r) => RoadListItem::paper($r->kind)->is($k));
 
             return $p->isEmpty() ? null : [$k->label(), $p->sum('n'), self::money($p->sum('total'))];
         })->filter()->values()->all();
@@ -156,10 +159,10 @@ class RoadTaxReportService
     /** The newest standing paper of each kind for each vehicle, with its expiry. */
     private function latestExpiries(array $f): Collection
     {
-        return RoadPaper::standing()->whereNotNull('vehicle_id')->whereIn('kind', array_map(fn ($k) => $k->value, self::EXPIRING_KINDS))
+        return RoadPaper::standing()->whereNotNull('vehicle_id')->whereIn('kind', self::expiringKinds()->keys()->all() ?: [''])
             ->whereHas('vehicle', fn ($v) => $this->scoped($v, $f)->where('status', 'active'))
             ->selectRaw('vehicle_id, kind, max(expires_on) as expires')->groupBy('vehicle_id', 'kind')->get()
-            ->map(fn ($r) => ['vehicle_id' => (int) $r->vehicle_id, 'kind' => $r->kind instanceof RoadPaperKind ? $r->kind : RoadPaperKind::from($r->kind), 'expires' => substr((string) $r->expires, 0, 10)]);
+            ->map(fn ($r) => ['vehicle_id' => (int) $r->vehicle_id, 'kind' => RoadListItem::paper($r->kind), 'expires' => substr((string) $r->expires, 0, 10)]);
     }
 
     private function expiring(array $f): array
@@ -173,9 +176,9 @@ class RoadTaxReportService
         $byOffice = $vehicles->groupBy('revenue_centre_id')->sortBy(fn ($v, $id) => $names[$id] ?? '')->map(function (Collection $v, $id) use ($due, $expired) {
             $ids = $v->pluck('id')->all();
             $row = [$names[$id] ?? '—'];
-            foreach (self::EXPIRING_KINDS as $k) {
-                $row[] = $due->where('kind', $k)->whereIn('vehicle_id', $ids)->count();
-                $row[] = $expired->where('kind', $k)->whereIn('vehicle_id', $ids)->count();
+            foreach (self::expiringKinds() as $k) {
+                $row[] = $due->filter(fn ($x) => $x['kind']->is($k))->whereIn('vehicle_id', $ids)->count();
+                $row[] = $expired->filter(fn ($x) => $x['kind']->is($k))->whereIn('vehicle_id', $ids)->count();
             }
 
             return $row;
@@ -185,7 +188,7 @@ class RoadTaxReportService
             CarbonImmutable::parse($x['expires'])->format('j M Y'), $vehicles[$x['vehicle_id']]->owner_name, $vehicles[$x['vehicle_id']]->owner_phone ?? '—', $names[$vehicles[$x['vehicle_id']]->revenue_centre_id] ?? '—',
         ])->values()->all();
         $columns = [['Office', 'left']];
-        foreach (self::EXPIRING_KINDS as $k) {
+        foreach (self::expiringKinds() as $k) {
             $columns[] = [$k->label().': expiring', 'right'];
             $columns[] = [$k->label().': expired', 'right'];
         }
@@ -203,7 +206,7 @@ class RoadTaxReportService
         $tickets = $this->scoped(OffenceTicket::query(), $f)->whereBetween('offence_on', [$f['from'], $f['to']])->get();
         $sum = fn (Collection $t) => [$t->count(), self::money($t->sum('fine')), self::money($t->where('status', OffenceStatus::Paid)->sum('fine')),
             self::money($t->where('status', OffenceStatus::Unpaid)->sum('fine')), $t->where('status', OffenceStatus::Waived)->count(), $t->where('status', OffenceStatus::Court)->count()];
-        $byOffence = collect(RoadOffence::cases())->map(fn (RoadOffence $o) => ($t = $tickets->where('offence', $o))->isEmpty() ? null : [$o->label(), ...$sum($t)])->filter()->values()->all();
+        $byOffence = RoadListItem::entries(RoadListItem::OFFENCE)->map(fn (RoadListItem $o) => ($t = $tickets->filter(fn (OffenceTicket $x) => $x->offence?->is($o)))->isEmpty() ? null : [$o->label(), ...$sum($t)])->filter()->values()->all();
         $byOffice = $tickets->groupBy('revenue_centre_id')->sortBy(fn ($t, $id) => $names[$id] ?? '')->map(fn (Collection $t, $id) => [$names[$id] ?? '—', ...$sum($t)])->values()->all();
         $held = $this->scoped(OffenceTicket::query(), $f)->where('impounded', true)->whereNull('released_on')->orderBy('offence_on')->get()->map(fn (OffenceTicket $t) => [
             ['text' => $t->number, 'url' => route('road-taxes.offences.show', $t)], $t->offence_on->format('j M Y'), $t->plate_number ?? '—', $t->offender_name, $names[$t->revenue_centre_id] ?? '—', $t->status->label(),

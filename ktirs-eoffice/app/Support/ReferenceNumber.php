@@ -25,6 +25,7 @@ use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
 use App\Models\Payment;
 use App\Models\Refund;
+use App\Models\RoadListItem;
 use App\Models\RoadPaper;
 use App\Models\ServiceCase;
 use App\Models\Setting;
@@ -84,9 +85,9 @@ final class ReferenceNumber
     }
 
     /** Road taxes paper number when the platform gives none, e.g. KTIRS/RTD/VL/2027/0001. */
-    public static function roadPaper(RoadPaperKind $kind): string
+    public static function roadPaper(RoadListItem|RoadPaperKind $kind): string
     {
-        return self::make((string) config('eoffice.road_taxes_department', 'RTD'), $kind->code(), fn (string $ref) => RoadPaper::where('number', $ref)->exists());
+        return self::make((string) config('eoffice.road_taxes_department', 'RTD'), RoadListItem::paper($kind)->shortCode(), fn (string $ref) => RoadPaper::where('number', $ref)->exists());
     }
 
     /** Offence ticket number when the booklet gives none, e.g. KTIRS/RTD/OFF/2027/0001. */

@@ -249,6 +249,18 @@ class User extends Authenticatable
 
     private ?bool $canSeeTaxAdminCache = null;
 
+    /** The taxpayer register: tax administration, and Tax Audit (read only, every office). */
+    public function canSeeTaxpayers(): bool
+    {
+        return $this->canSeeTaxAdmin() || $this->readsAllTaxpayers();
+    }
+
+    /** Tax Audit's read of every taxpayer (the view taxpayers permission, or Tax Audit's managers). */
+    public function readsAllTaxpayers(): bool
+    {
+        return $this->can(Roles::VIEW_TAXPAYERS) || TaxAuditAccess::isManager($this);
+    }
+
     /** Sees the Taxpayer Service module (an office, or every office). Cases referred to anyone else show under "Cases referred to me". */
     public function canSeeTaxpayerService(): bool
     {

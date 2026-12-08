@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Casts\RoadListCast;
 use App\Enums\RoadPaperKind;
 use App\Enums\VehicleStatus;
-use App\Enums\VehicleType;
 use App\Models\Concerns\StoresPlainDates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,7 +25,7 @@ class Vehicle extends Model
 
     protected function casts(): array
     {
-        return ['vehicle_type' => VehicleType::class, 'status' => VehicleStatus::class, 'registered_on' => 'date', 'year' => 'integer'];
+        return ['vehicle_type' => RoadListCast::class.':vehicle_type', 'status' => VehicleStatus::class, 'registered_on' => 'date', 'year' => 'integer'];
     }
 
     public function office(): BelongsTo
@@ -59,20 +59,20 @@ class Vehicle extends Model
     }
 
     /** The newest standing paper of a kind. */
-    public function latestPaper(RoadPaperKind $kind): ?RoadPaper
+    public function latestPaper(RoadListItem|RoadPaperKind|string $kind): ?RoadPaper
     {
-        return $this->papers->first(fn (RoadPaper $p) => $p->kind === $kind && ! $p->cancelled_at);
+        return $this->papers->first(fn (RoadPaper $p) => $p->kind?->is($kind) && ! $p->cancelled_at);
     }
 
-    /** valid, expiring (within 30 days), expired or none. */
-    public function paperState(RoadPaperKind $kind): string
+    /** valid, expiring (within the notice days set), expired or none. */
+    public function paperState(RoadListItem|RoadPaperKind|string $kind): string
     {
         $paper = $this->latestPaper($kind);
         if (! $paper || ! $paper->expires_on) {
             return 'none';
         }
 
-        return $paper->expires_on->lt(today()) ? 'expired' : ($paper->expires_on->lte(today()->addDays(30)) ? 'expiring' : 'valid');
+        return $paper->expires_on->lt(today()) ? 'expired' : ($paper->expires_on->lte(today()->addDays((int) Setting::get('roadtax_expiry_notice_days', 30))) ? 'expiring' : 'valid');
     }
 
     public static function stateLabel(string $state): string

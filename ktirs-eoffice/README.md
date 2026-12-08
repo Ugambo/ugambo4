@@ -30,7 +30,7 @@ files and approvals moving online between directorates.
 | 9g | ICT: help desk for every member of staff (deadlines by priority, technicians, ratings), equipment register with issue, repair and disposal history and a handover form, licences and renewals, reports; a Front desk unit in every Area Revenue Office | **Done** |
 | 9h | Transport: vehicle requests approved by the head of unit and allocated a vehicle and driver (no clashes, no expired papers or licences), a trip authority, the fleet register with papers and services, drivers, fuel log, maintenance jobs, reports; a Transport unit under Administration | **Done** |
 | 9i | Legal Services: matters in court (from Tax Audit's referrals or opened by Legal) with the court diary, sittings, judgment, appeal and recovery; requests for legal advice from any member of staff with deadlines and a signed advice; the register of the Service's agreements with renewals and notices; reports | **Done** |
-| 10 | Hardening and deployment: security review, two-step sign-in (TOTP) for the EC, EDs, Directors and Super Admins, backups with restore, system health checks, [`DEPLOY.md`](DEPLOY.md), [`USER-GUIDE.md`](USER-GUIDE.md) | **Done** |
+| 10 | Hardening and deployment: security review, two-step sign-in (TOTP) for every account, backups with restore, system health checks, [`DEPLOY.md`](DEPLOY.md), [`USER-GUIDE.md`](USER-GUIDE.md) | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -640,6 +640,13 @@ export (CSV).
   The fee and the expiry come from the **fee schedule** unless entered (*Road taxes → Fees*: an amount for each
   paper and each offence's fine, for a kind of vehicle or any, and how many months a paper runs). A paper recorded in
   error is cancelled with the reason (by the officer on the same day, by a manager after), never deleted.
+- **Lists** (*Road taxes → Lists*): the kinds of paper and permit, the offences and the kinds of vehicle are kept by
+  the Road Taxes managers. They add an entry (a paper: its short code in the paper number, whether it is issued to a
+  person and whether it runs out, and its fee; an offence: its fine; a kind of vehicle: the plate it normally takes),
+  rename it and switch it off. A switched-off entry is no longer offered on forms, while the records using it keep
+  it. The entries the e-Office started with can be renamed and switched off but not removed, and registration stays
+  on; an entry added there can be removed until it is used. Papers that run out appear on the vehicle's page, the
+  expiring papers report and the import.
 - **Number plate stock** (*Road taxes → Plates*): the manager records each delivery from the Store as a run of
   numbers (e.g. KTN 001 AA to KTN 300 AA, by category), sends plates to offices (the lowest numbers first), and finds
   any plate to see where it is and which vehicle has it. Plates damaged or lost are recorded with a note. An office
@@ -1113,7 +1120,7 @@ Then:
   one-time recovery codes are shown once (stored only as hashes); the secret is stored encrypted. A code cannot be used
   twice; 5 wrong codes lock the step for 15 minutes; recovery-code sign-ins are logged and warn the user.
   **Required** on the live server (`APP_ENV=production`, or `EOFFICE_TWO_FACTOR_ENFORCE=true`) for the ranks in
-  `EOFFICE_TWO_FACTOR_RANKS` (default `ec,ed,director`) and every Super Admin: they are taken to the set-up page until
+  `EOFFICE_TWO_FACTOR_RANKS` (default: every rank) and every Super Admin: they are taken to the set-up page until
   it is done. Users move to a new phone themselves; a Super Admin can reset it for someone who lost both phone and
   codes (*Admin → Users*), never their own. Every change is in the audit log.
 - **Security review**: a content security policy on every page (no outside hosts, no framing, no plugins); CSV exports
@@ -1148,7 +1155,7 @@ Then, in `.env` (and `php artisan optimize` again):
 - `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=warning`, and `SESSION_SECURE_COOKIE=true` once on HTTPS.
 - `EOFFICE_BACKUP_PASSWORD` (write it down with `APP_KEY` and keep both off the server), and optionally
   `EOFFICE_BACKUP_COPY_TO`.
-- `EOFFICE_TWO_FACTOR_RANKS` if two-step sign-in should cover other ranks. Tell the EC, EDs and Directors before
+- `EOFFICE_TWO_FACTOR_RANKS` if two-step sign-in should cover fewer ranks (by default everyone). Tell all staff before
   switching to production: they will be asked to set it up at their next sign-in.
 
 ## Scheduler (cron)

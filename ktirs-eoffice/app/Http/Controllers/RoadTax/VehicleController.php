@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\RoadTax;
 
-use App\Enums\PlateCategory;
 use App\Enums\RoadPaperKind;
 use App\Enums\VehicleStatus;
 use App\Enums\VehicleType;
@@ -10,7 +9,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Plate;
 use App\Models\RevenueCentre;
 use App\Models\RoadAgent;
+use App\Models\RoadListItem;
 use App\Models\RoadPaper;
+use App\Models\Setting;
 use App\Models\Vehicle;
 use App\Services\RoadTax\RoadTaxService;
 use App\Support\RoadTaxAccess;
@@ -30,11 +31,11 @@ class VehicleController extends Controller
         $user = $request->user();
         abort_unless($user->canSeeRoadTaxes(), 403);
         $filters = $request->validate([
-            'q' => ['nullable', 'string', 'max:100'], 'type' => ['nullable', Rule::enum(VehicleType::class)], 'office' => ['nullable', 'integer'],
+            'q' => ['nullable', 'string', 'max:100'], 'type' => ['nullable', Rule::in(RoadListItem::codes(RoadListItem::VEHICLE_TYPE))], 'office' => ['nullable', 'integer'],
             'licence' => ['nullable', 'in:valid,expiring,expired,none'],
         ]);
         $today = today()->toDateString();
-        $soon = today()->addDays(30)->toDateString();
+        $soon = today()->addDays((int) Setting::get('roadtax_expiry_notice_days', 30))->toDateString();
         $latestLicence = RoadPaper::selectRaw('max(expires_on)')->whereColumn('vehicle_id', 'vehicles.id')->where('kind', RoadPaperKind::VehicleLicence->value)->whereNull('cancelled_at');
         $vehicles = RoadTaxAccess::scope(Vehicle::query(), $user)->with('office')->addSelect(['vehicles.*', 'licence_expires' => $latestLicence])
             ->when($filters['q'] ?? null, function ($q, $t) {
@@ -50,7 +51,7 @@ class VehicleController extends Controller
             ->latest('id')->paginate(25)->withQueryString();
 
         return view('road-taxes.vehicles.index', [
-            'vehicles' => $vehicles, 'filters' => $filters, 'types' => VehicleType::options(),
+            'vehicles' => $vehicles, 'filters' => $filters, 'types' => RoadListItem::entries(RoadListItem::VEHICLE_TYPE)->map->label()->all(),
             'offices' => RoadTaxAccess::scope(RevenueCentre::query(), $user, 'id')->ordered()->get(['id', 'name']),
             'canRecord' => RoadTaxAccess::workOffices($user)->isNotEmpty(),
         ]);
@@ -69,7 +70,7 @@ class VehicleController extends Controller
             'mode' => $request->query('mode') === 'existing' ? 'existing' : 'new',
             'offices' => $offices, 'plates' => $plates, 'types' => VehicleType::options(),
             'agents' => RoadAgent::active()->orderBy('code')->get(), 'fees' => $this->feeHints(),
-            'plateCategories' => collect(VehicleType::cases())->mapWithKeys(fn ($t) => [$t->value => PlateCategory::forVehicle($t)->value]),
+            'plateCategories' => RoadListItem::entries(RoadListItem::VEHICLE_TYPE)->map(fn (RoadListItem $t) => $t->plateCategory()->value)->all(),
         ]);
     }
 
@@ -109,7 +110,7 @@ class VehicleController extends Controller
     {
         abort_unless(RoadTaxAccess::canWorkAt($request->user(), $vehicle->revenue_centre_id), 403);
 
-        return view('road-taxes.vehicles.edit', ['vehicle' => $vehicle, 'types' => VehicleType::options()]);
+        return view('road-taxes.vehicles.edit', ['vehicle' => $vehicle, 'types' => VehicleType::options($vehicle->vehicle_type)]);
     }
 
     public function update(Request $request, Vehicle $vehicle): RedirectResponse
@@ -132,7 +133,7 @@ class VehicleController extends Controller
             'new_owner_name' => ['nullable', 'string', 'max:200'], 'new_owner_phone' => ['nullable', 'string', 'max:30'], 'new_owner_address' => ['nullable', 'string', 'max:255'], 'new_owner_tin' => ['nullable', 'string', 'max:30'],
             'note' => ['nullable', 'string', 'max:250'],
         ], ['receipt_reference.required' => 'Give the receipt or payment reference of the fee.']);
-        $paper = $this->roadTax->issuePaper($vehicle, RoadPaperKind::from($data['kind']), $data, $request->user());
+        $paper = $this->roadTax->issuePaper($vehicle, RoadListItem::paper($data['kind']), $data, $request->user());
 
         return back()->with('status', $paper->kind->label().' '.$paper->number.' recorded.');
     }
@@ -148,18 +149,18 @@ class VehicleController extends Controller
     private function vehicleRules(?Vehicle $vehicle = null): array
     {
         return [
-            'vehicle_type' => ['required', Rule::enum(VehicleType::class)], 'make' => ['nullable', 'string', 'max:60'], 'model' => ['nullable', 'string', 'max:60'],
+            'vehicle_type' => ['required', Rule::in(array_keys(VehicleType::options($vehicle?->vehicle_type)))], 'make' => ['nullable', 'string', 'max:60'], 'model' => ['nullable', 'string', 'max:60'],
             'colour' => ['nullable', 'string', 'max:30'], 'year' => ['nullable', 'integer', 'min:1950', 'max:'.(now()->year + 1)],
             'chassis_number' => ['nullable', 'string', 'max:40', Rule::unique('vehicles', 'chassis_number')->ignore($vehicle?->id)], 'engine_number' => ['nullable', 'string', 'max:40'],
         ];
     }
 
     /** Fees and validity by paper kind (and vehicle type), for the forms' hints. @return array<string, array<string, array{amount: ?float, expires_on: ?string}>> */
-    private function feeHints(?VehicleType $only = null): array
+    private function feeHints(?RoadListItem $only = null): array
     {
         $out = [];
-        foreach ($only ? [$only] : VehicleType::cases() as $type) {
-            foreach (RoadPaperKind::cases() as $kind) {
+        foreach ($only ? [$only] : RoadListItem::entries(RoadListItem::VEHICLE_TYPE)->filter->is_active as $type) {
+            foreach (RoadListItem::entries(RoadListItem::PAPER)->filter->is_active as $kind) {
                 $out[$type->value][$kind->value] = RoadTaxService::feeFor($kind, $type, CarbonImmutable::today());
             }
         }

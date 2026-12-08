@@ -11,7 +11,7 @@
             <select id="office" name="office" class="form-input"><option value="">All</option>@foreach($offices as $o)<option value="{{ $o->id }}" @selected((int) ($filters['office'] ?? 0) === $o->id)>{{ $o->name }}</option>@endforeach</select></div>
         <div><label for="licence" class="form-label">Vehicle licence</label>
             <select id="licence" name="licence" class="form-input"><option value="">Any</option>
-                @foreach(['valid' => 'Valid', 'expiring' => 'Expiring in 30 days', 'expired' => 'Expired', 'none' => 'None on record'] as $v => $l)<option value="{{ $v }}" @selected(($filters['licence'] ?? '') === $v)>{{ $l }}</option>@endforeach</select></div>
+                @foreach(['valid' => 'Valid', 'expiring' => 'Expiring in '.(int) \App\Models\Setting::get('roadtax_expiry_notice_days', 30).' days', 'expired' => 'Expired', 'none' => 'None on record'] as $v => $l)<option value="{{ $v }}" @selected(($filters['licence'] ?? '') === $v)>{{ $l }}</option>@endforeach</select></div>
         <div class="col-span-2 flex flex-wrap items-end gap-2">
             <button class="btn-secondary">Show</button>
             @if($canRecord)

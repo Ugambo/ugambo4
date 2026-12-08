@@ -11,6 +11,7 @@ use App\Enums\TccStatus;
 use App\Models\Assessment;
 use App\Models\BankLine;
 use App\Models\Department;
+use App\Models\Directorate;
 use App\Models\RevenueCentre;
 use App\Models\TaxCollection;
 use App\Models\TaxHead;
@@ -102,6 +103,23 @@ class TaxAdminTest extends DocumentTestCase
         }
 
         return UploadedFile::fake()->createWithContent('receipts.csv', implode("\n", $lines)."\n");
+    }
+
+    public function test_tax_auditors_read_the_taxpayer_register_but_not_the_rest_of_tax_administration(): void
+    {
+        $taxpayer = $this->taxpayer($this->area, ['name' => 'Kankia Mills Ltd']);
+        $a = $this->issued($taxpayer);
+        $auditor = $this->userOfRank(Rank::Staff, ['directorate_id' => Directorate::factory()->create()->id])->assignRole(Roles::TAX_AUDITOR);
+
+        $this->actingAs($auditor)->get(route('tax-admin.taxpayers.index'))->assertOk()->assertSee('Kankia Mills Ltd');
+        $this->get(route('tax-admin.taxpayers.show', $taxpayer))->assertOk()->assertSee($a->number)
+            ->assertDontSee(route('tax-admin.assessments.show', $a), false)->assertDontSee('Edit details');
+        $this->get(route('tax-admin.assessments.show', $a))->assertForbidden();
+        $this->get(route('tax-admin.taxpayers.edit', $taxpayer))->assertForbidden();
+        $this->get(route('dashboard'))->assertSee(route('tax-admin.taxpayers.index'), false);
+        $this->assertDatabaseHas('activity_log', ['event' => 'taxpayer_viewed', 'causer_id' => $auditor->id]);
+
+        $this->actingAs($this->staffA2)->get(route('tax-admin.taxpayers.index'))->assertForbidden();
     }
 
     public function test_assessments_are_drafted_by_officers_issued_by_managers_and_scoped_by_office(): void

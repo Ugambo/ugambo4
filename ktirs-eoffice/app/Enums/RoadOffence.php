@@ -2,7 +2,9 @@
 
 namespace App\Enums;
 
-/** Road traffic offences booked by Road Taxes enforcement. */
+use App\Models\RoadListItem;
+
+/** The offences Road Taxes started with; the list in use is editable (RoadListItem, Road taxes → Lists). */
 enum RoadOffence: string
 {
     case NoLicence = 'no_licence';
@@ -28,10 +30,10 @@ enum RoadOffence: string
         };
     }
 
-    /** @return array<string, string> */
-    public static function options(): array
+    /** The offences in use, from the editable list (Road taxes → Lists). @return array<string, string> */
+    public static function options(RoadListItem|self|string|null $keep = null): array
     {
-        return collect(self::cases())->mapWithKeys(fn ($c) => [$c->value => $c->label()])->all();
+        return RoadListItem::options(RoadListItem::OFFENCE, $keep);
     }
 
     /** Its line in the fee schedule. */
