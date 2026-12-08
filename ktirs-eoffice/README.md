@@ -25,7 +25,7 @@ files and approvals moving online between directorates.
 | 9b | Finance & Accounts: the budget by economic code (appropriation, supplementary budgets, reductions, virements, import), payment vouchers charged to budget lines, payments register with deductions at source, finance reports | **Done** |
 | 9c | Tax Audit & Compliance: yearly audit plans approved by the Director, audit cases from notice to findings, objection, payment, instalments or Legal; compliance visits and enforcement; employers' annual returns; letters and reports | **Done** |
 | 9d | Road Taxes: vehicle register, registration and renewals, papers and permits, drivers' licences, number plate stock, daily collections against banking, offences and fines, agents' commission, platform imports and reports | **Done** |
-| 9e | Revenue Administration: taxpayers, assessments with notices, receipts from the payment platform matched to bank statements, tax clearance certificates with public verification, objections, refunds, reports | **Done** |
+| 9e | Revenue Administration: taxpayers, assessments with notices, receipts from the payment platform matched to bank statements, tax clearance certificate files (the certificate itself is issued on the TCC platform), objections, refunds, reports | **Done** |
 | 9f | Taxpayer Service: service desk for enquiries, complaints and requests (referral, deadlines, ratings), TIN registration that adds taxpayers to the register, taxpayer education and outreach, reports | **Done** |
 | 9g | ICT: help desk for every member of staff (deadlines by priority, technicians, ratings), equipment register with issue, repair and disposal history and a handover form, licences and renewals, reports; a Front desk unit in every Area Revenue Office | **Done** |
 | 9h | Transport: vehicle requests approved by the head of unit and allocated a vehicle and driver (no clashes, no expired papers or licences), a trip authority, the fleet register with papers and services, drivers, fuel log, maintenance jobs, reports; a Transport unit under Administration | **Done** |
@@ -731,27 +731,34 @@ they report is imported. Taxpayers are typed in for now (the TMS is not connecte
   matched by hand (one credit to one or more receipts that add up to it), or marked not revenue (e.g. a transfer
   between KTIRS accounts) with a reason. Credits and receipts not matched after the days allowed (default 5) are
   flagged.
-- **Tax clearance certificates** (`…/TCA/…` for the application, `…/TCC/…` for the certificate): the application is
-  received at an office; the last three years' income, tax assessed and tax paid are filled in from the records
-  (the officer completes years from before the e-Office from the returns file), the officer ticks the checks
-  (identity, three years, returns, tax paid, no arrears, no open audit) or queries the taxpayer, and recommends.
-  The application page warns of any assessment not fully paid. The manager issues the **certificate** (PDF, valid
-  to 31 December, with a QR code and code that anyone can check on the public verification page) or refuses it
-  with the reason. An application should be decided within the days allowed (default 14).
+- **Tax clearance certificates** (`…/TCA/…`): the certificate is issued on the separate TCC platform; here the
+  application is **file work**. It is received at an office with its papers and opens with the officer, who holds
+  the file. The last three years' income, tax due and tax paid are filled in from the records (years from before
+  the e-Office are typed from the returns file); any change for a reason (income found on a bank statement, a
+  receipt not in the records) is recorded as an **adjustment** with its reason, so the figures from the records
+  stay and the page shows each year after adjustments and the tax still to pay. The officer ticks the checks
+  (identity, three years, returns, tax paid, no arrears, no open audit), queries the taxpayer if needed, and may
+  **send the file** with a minute to a colleague, the Area Revenue Controller or a manager; only the person holding
+  it works on it, and every move is in the **minutes**. The officer then recommends it to the **Director**, who
+  approves it, returns it for more work, or refuses it with the reason (a manager or the Director can also call for
+  a file). Once approved, the file is back with the officer, who issues the certificate on the platform and records
+  its **number**, date of issue, expiry (31 December if blank) and a scanned copy; the file then closes. The
+  e-Office no longer prints or verifies the certificate. An application should be decided within the days allowed
+  (default 14).
 - **Refunds** (`…/RFD/…`): a claim received at an office, reviewed by the officer who recommends an amount (not more
   than claimed), approved by the manager, or by the Executive Chairman above the threshold (default ₦1,000,000),
   or rejected. Finance & Accounts is told of an approved refund and records the payment (*Finance → Tax refunds to
   pay* for those without Tax administration access).
 - **Reports** (Excel (CSV) or PDF; exports are recorded): *Tax administration → Reports*: assessments issued,
-  paid and outstanding with ageing; TCCs received, issued and refused, and days taken; top 50 taxpayers by tax
+  paid and outstanding with ageing; TCCs received, approved, issued and refused, days taken, and the files being processed with who has them; top 50 taxpayers by tax
   paid; objections and refunds. *Revenue → Reports* adds receipts by tax and office (with how much is matched to
   the bank), receipts by MDA, and the bank reconciliation.
-- **Reminders** (weekdays, 08:10): tax officers of TCC applications at their office due within two days or
-  overdue; the managers of applications recommended or overdue and of objections open beyond the objection
+- **Reminders** (weekdays, 08:10): whoever holds a TCC file due within two days or overdue; the managers of
+  overdue TCC applications (with who holds them) and of objections open beyond the objection
   period; Revenue Accounting of bank credits and receipts not matched; Finance of approved refunds not paid. One
   notice per person.
 - **Dashboard:** tax owed and overdue, TCC applications open and overdue, objections open, refunds awaiting a
-  decision, and bank credits not matched. The sidebar counts TCCs, objections and refunds to act on.
+  decision, and bank credits not matched. The sidebar counts the TCC files with you, objections and refunds to act on.
 - **Who sees what:** the new *Tax officer* and *Tax administration manager* roles; the Director of Personal Income
   Tax (`PITD`) is a manager. An officer works at the offices they belong to (headquarters, or the assessment desk of
   an Area Revenue Office). The Area Revenue Controller and the Directors and ED over an office see that office.
@@ -763,8 +770,9 @@ they report is imported. Taxpayers are typed in for now (the TMS is not connecte
 Demo data: eight fictitious taxpayers at headquarters and Funtua; assessments issued, objected, revised and one in
 draft; an objection partly upheld, one refused, one open; seventeen receipts from the platform and two bank
 statements, matched automatically with one credit unknown, one transfer marked not revenue and one receipt not
-yet on a statement; TCC applications issued (its certificate can be checked on the verification page),
-recommended, under review and overdue, refused and just received; refunds paid, approved, awaiting the EC and
+yet on a statement; TCC application files issued (number recorded from the platform), approved and waiting for
+the number, with the Director (with adjustments for rent found on a bank statement), under review and overdue,
+refused on the officer's minute, and just received; refunds paid, approved, awaiting the EC and
 received. The manager is DEMO-0013, the officers DEMO-0046 (headquarters) and DEMO-0047 (Funtua); Revenue Accounting
 is DEMO-0036. All names, TINs, amounts and references are fictitious.
 
@@ -1267,13 +1275,13 @@ app/Services/RoadTax/CollectionService.php   daily collections against banking, 
 app/Services/RoadTax/RoadTaxReportService.php   the six road taxes reports
 app/Http/Controllers/RoadTax/          vehicles, papers and imports, plates, collections, offences, agents, fees, reports
 app/Console/Commands/RoadTaxReminders.php
-app/Models/{Taxpayer,Assessment,TaxCollection,BankStatement,BankLine,TccApplication,TccYear,Objection,Refund}.php   tax administration
+app/Models/{Taxpayer,Assessment,TaxCollection,BankStatement,BankLine,TccApplication,TccYear,TccAdjustment,TccMinute,Objection,Refund}.php   tax administration
 app/Enums/{AssessmentKind,AssessmentStatus,BankLineStatus,TccStatus,ObjectionStatus,RefundStatus}.php
 app/Support/Concerns/OfficeScopedAccess.php   office-based access shared by road taxes and tax administration
 app/Support/TaxAdminAccess.php         who manages, works at and sees which offices
 app/Services/TaxAdmin/AssessmentService.php   taxpayers, assessments, linking receipts, objections and revisions
 app/Services/TaxAdmin/ReconciliationService.php   receipt and statement imports, matching, not revenue
-app/Services/TaxAdmin/{TccService,RefundService}.php   TCC applications and certificates; refund claims
+app/Services/TaxAdmin/{TccService,RefundService}.php   TCC application files; refund claims
 app/Services/TaxAdmin/TaxAdminPdf.php  notice of assessment and certificate (PDF)
 app/Services/TaxAdmin/TaxAdminReportService.php   the four tax administration reports
 app/Http/Controllers/TaxAdmin/         taxpayers, assessments, objections, TCCs, refunds, reports

@@ -239,10 +239,16 @@ class SeederTest extends TestCase
         $this->assertSame(17, TaxCollection::count());
         $this->assertSame(1, TaxCollection::whereNull('bank_line_id')->count());
         $this->assertEquals(['matched' => 16, 'unmatched' => 1, 'excluded' => 1], BankLine::get()->countBy(fn ($l) => $l->status->value)->all());
-        $this->assertEquals(['issued', 'received', 'recommended', 'refused', 'under_review'], TccApplication::pluck('status')->map->value->sort()->values()->all());
+        $this->assertEquals(['approved', 'issued', 'received', 'recommended', 'refused', 'under_review'], TccApplication::pluck('status')->map->value->sort()->values()->all());
         $this->assertEquals(['partly_upheld', 'received', 'refused'], Objection::pluck('status')->map->value->sort()->values()->all());
         $this->assertEquals(['approved', 'paid', 'received', 'recommended'], Refund::pluck('status')->map->value->sort()->values()->all());
         $this->assertSame(1, TccApplication::get()->filter->isValid()->count());
+        $director = User::where('staff_id', 'DEMO-0013')->sole();
+        $this->assertSame($director->id, TccApplication::where('status', 'recommended')->sole()->holder_id, 'the recommended file is with the Director');
+        $this->assertSame(User::where('staff_id', 'DEMO-0046')->value('id'), TccApplication::where('status', 'approved')->sole()->holder_id, 'the approved file is back with the officer');
+        $this->assertSame(3, TccApplication::where('status', 'recommended')->sole()->adjustments()->count());
+        $this->assertNull(TccApplication::where('status', 'issued')->sole()->holder_id);
+        $this->assertTrue(TccApplication::where('status', 'refused')->sole()->minutes()->where('action', 'sent')->where('to_user_id', $director->id)->exists());
 
         // Taxpayer service: the desk at headquarters sees every office, Funtua's desk its own; cases, TIN requests, outreach
         $this->assertTrue(TaxpayerServiceAccess::isManager(User::where('staff_id', 'DEMO-0048')->sole()));

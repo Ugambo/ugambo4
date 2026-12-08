@@ -27,6 +27,8 @@ use App\Support\Roles;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Tests\Feature\Documents\DocumentTestCase;
 
@@ -266,49 +268,96 @@ class TaxAdminTest extends DocumentTestCase
         $this->actingAs($this->accountant)->get(route('revenue.reports', ['report' => 'reconciliation', 'year' => 2026, 'from' => 12, 'to' => 12, 'export' => 'csv']))->assertOk();
     }
 
-    public function test_tcc_is_reviewed_recommended_issued_and_verified_publicly(): void
+    public function test_tcc_file_is_assessed_adjusted_circulated_approved_and_its_number_recorded(): void
     {
         Notification::fake();
+        Storage::fake('local');
+        $colleague = $this->userOfRank(Rank::Staff, ['name' => 'Second Officer', 'directorate_id' => $this->a->id])->assignRole(Roles::TAX_OFFICER);
         $taxpayer = $this->taxpayer(overrides: ['name' => 'Clean Payer Ltd']);
         $a = $this->issued($taxpayer, 120000, 2025);
         TaxCollection::create(['receipt_number' => 'R-9', 'paid_on' => '2026-11-02', 'payer_name' => $taxpayer->name, 'taxpayer_id' => $taxpayer->id, 'tax_head_id' => $this->da->id,
             'revenue_centre_id' => $this->hq->id, 'bank' => 'Bank', 'amount' => 120000, 'assessment_id' => $a->id, 'created_by' => $this->accountant->id]);
 
-        $this->actingAs($this->officer)->post(route('tax-admin.tcc.store'), ['taxpayer_id' => $taxpayer->id, 'revenue_centre_id' => $this->hq->id, 'received_on' => '2026-12-06', 'purpose' => 'Contract'])->assertRedirect();
+        // Received with the application letter: the file opens with the officer, the years filled in from the records
+        $this->actingAs($this->officer)->post(route('tax-admin.tcc.store'), ['taxpayer_id' => $taxpayer->id, 'revenue_centre_id' => $this->hq->id, 'received_on' => '2026-12-06',
+            'purpose' => 'Contract', 'minute' => 'Letter and receipts attached.', 'papers' => [UploadedFile::fake()->create('letter.pdf', 20, 'application/pdf')]])->assertRedirect();
         $app = TccApplication::sole();
+        $this->assertSame($this->officer->id, $app->holder_id);
         $this->assertSame([2023, 2024, 2025], $app->years->pluck('year')->all());
-        $this->assertEquals(120000, $app->years->last()->tax_assessed);
         $this->assertEquals(120000, $app->years->last()->tax_paid);
         $this->assertSame('R-9', $app->years->last()->receipts);
+        $this->assertSame(1, $app->attachments()->where('category', 'paper')->count());
+        $this->assertSame('Letter and receipts attached.', $app->minutes()->sole()->body);
         $this->actingAs($this->officer)->post(route('tax-admin.tcc.store'), ['taxpayer_id' => $taxpayer->id, 'revenue_centre_id' => $this->hq->id, 'received_on' => '2026-12-06'])->assertSessionHasErrors('taxpayer_id');
+        $this->actingAs($this->fieldOfficer)->get(route('tax-admin.tcc.show', $app))->assertForbidden();
 
-        // Not every check ticked: cannot recommend
+        // Assessment: not every check ticked, cannot recommend; adjustments need a reason and a year covered
         $years = $app->years->map->only(['year', 'income', 'tax_assessed', 'tax_paid', 'receipts'])->all();
         $this->actingAs($this->officer)->post(route('tax-admin.tcc.review', $app), ['years' => $years, 'checks' => ['identity' => 1]])->assertRedirect();
-        $this->actingAs($this->officer)->post(route('tax-admin.tcc.recommend', $app))->assertSessionHasErrors('checks');
-        $this->actingAs($this->officer)->post(route('tax-admin.tcc.review', $app), ['years' => $years, 'checks' => array_fill_keys(array_keys(TccApplication::CHECKS), 1)])->assertRedirect();
-        $this->actingAs($this->officer)->post(route('tax-admin.tcc.recommend', $app))->assertRedirect();
-        Notification::assertSentTo($this->dirA, OfficeNotice::class);
+        $this->post(route('tax-admin.tcc.recommend', $app), ['to_user_id' => $this->dirA->id, 'body' => 'Recommended.'])->assertSessionHasErrors('checks');
+        $this->post(route('tax-admin.tcc.adjust', $app), ['year' => 2025, 'field' => 'income', 'amount' => 1000000])->assertSessionHasErrors('reason');
+        $this->post(route('tax-admin.tcc.adjust', $app), ['year' => 2020, 'field' => 'income', 'amount' => 1000000, 'reason' => 'x'])->assertSessionHasErrors('year');
+        $this->post(route('tax-admin.tcc.adjust', $app), ['year' => 2025, 'field' => 'income', 'amount' => 1000000, 'reason' => 'Rent shown on the bank statement.'])->assertSessionHasNoErrors();
+        $this->post(route('tax-admin.tcc.adjust', $app), ['year' => 2025, 'field' => 'tax_assessed', 'amount' => 80000, 'reason' => 'Tax on the rent.'])->assertSessionHasNoErrors();
+        $app = $app->fresh(['years', 'adjustments']);
+        $this->assertEquals(120000, $app->years->last()->tax_assessed, 'the figures from the records stay');
+        $this->assertEquals(200000, $app->adjusted($app->years->last(), 'tax_assessed'));
+        $this->assertEquals(80000, $app->outstanding());
+        $this->post(route('tax-admin.tcc.adjust', $app), ['year' => 2025, 'field' => 'tax_paid', 'amount' => 80000, 'reason' => 'Paid after the query (receipt R-10).'])->assertSessionHasNoErrors();
+        $this->assertEquals(0, $app->fresh(['years', 'adjustments'])->outstanding());
+        $this->post(route('tax-admin.tcc.review', $app), ['years' => $years, 'checks' => array_fill_keys(array_keys(TccApplication::CHECKS), 1)])->assertRedirect();
 
-        $this->actingAs($this->officer)->post(route('tax-admin.tcc.issue', $app))->assertForbidden();
-        $this->actingAs($this->dirA)->post(route('tax-admin.tcc.issue', $app))->assertRedirect();
+        // Circulation: sent to a colleague for a check, who alone can now work it, and sends it back
+        $this->post(route('tax-admin.tcc.send', $app), ['to_user_id' => $colleague->id, 'body' => 'Check the 2025 receipts, please.'])->assertSessionHasNoErrors();
+        $this->assertSame($colleague->id, $app->fresh()->holder_id);
+        Notification::assertSentTo($colleague, OfficeNotice::class);
+        $this->post(route('tax-admin.tcc.adjust', $app), ['year' => 2025, 'field' => 'income', 'amount' => 1, 'reason' => 'x'])->assertForbidden();
+        $this->actingAs($colleague)->get(route('tax-admin.tcc.index', ['mine' => 1]))->assertSee($app->number);
+        $this->post(route('tax-admin.tcc.send', $app), ['to_user_id' => $this->staffA2->id, 'body' => 'x'])->assertSessionHasErrors('to_user_id');
+        $this->post(route('tax-admin.tcc.send', $app), ['to_user_id' => $this->officer->id, 'body' => 'Receipts confirmed on the platform.'])->assertSessionHasNoErrors();
+
+        // Recommended to the Director only; the Director returns it, then approves it
+        $this->actingAs($this->officer)->post(route('tax-admin.tcc.recommend', $app), ['to_user_id' => $colleague->id, 'body' => 'x'])->assertSessionHasErrors('to_user_id');
+        $this->post(route('tax-admin.tcc.recommend', $app), ['to_user_id' => $this->dirA->id, 'body' => 'Assessed; all paid after adjustment. Recommended.'])->assertSessionHasNoErrors();
+        $this->assertSame(TccStatus::Recommended, $app->fresh()->status);
+        $this->assertSame($this->dirA->id, $app->fresh()->holder_id);
+        Notification::assertSentTo($this->dirA, OfficeNotice::class);
+        $this->post(route('tax-admin.tcc.approve', $app))->assertForbidden();
+        $this->actingAs($this->dirA)->get(route('tax-admin.tcc.show', $app))->assertOk()->assertSee('Rent shown on the bank statement.')->assertSee('Approve the certificate');
+        $this->post(route('tax-admin.tcc.send-back', $app), ['body' => 'Attach the bank statement.'])->assertSessionHasNoErrors();
+        $this->assertSame(TccStatus::UnderReview, $app->fresh()->status);
+        $this->assertSame($this->officer->id, $app->fresh()->holder_id);
+        $this->actingAs($this->officer)->post(route('tax-admin.tcc.papers', $app), ['papers' => [UploadedFile::fake()->create('statement.pdf', 20, 'application/pdf')]])->assertSessionHasNoErrors();
+        $this->post(route('tax-admin.tcc.recommend', $app), ['to_user_id' => $this->dirA->id, 'body' => 'Statement attached.'])->assertSessionHasNoErrors();
+        $this->actingAs($this->dirA)->post(route('tax-admin.tcc.approve', $app), ['body' => 'Approved.'])->assertSessionHasNoErrors();
+        $app->refresh();
+        $this->assertSame(TccStatus::Approved, $app->status);
+        $this->assertSame($this->dirA->id, $app->approved_by);
+        $this->assertSame($this->officer->id, $app->holder_id, 'back with the officer to issue it on the platform');
+
+        // The number of the certificate issued on the platform is recorded, with a copy; the file closes
+        $this->actingAs($this->officer)->post(route('tax-admin.tcc.record', $app), ['tcc_number' => 'TCC/2026/000123', 'issued_on' => '2026-12-07'])->assertSessionHasErrors('issued_on');
+        $this->post(route('tax-admin.tcc.record', $app), ['tcc_number' => 'TCC/2026/000123', 'issued_on' => '2026-12-06', 'copy' => UploadedFile::fake()->create('tcc.pdf', 30, 'application/pdf')])->assertSessionHasNoErrors();
         $app->refresh();
         $this->assertSame(TccStatus::Issued, $app->status);
-        $this->assertStringStartsWith('KTIRS/DIRA/TCC/2026/', $app->tcc_number);
+        $this->assertSame('TCC/2026/000123', $app->tcc_number);
         $this->assertSame('2026-12-31', $app->expires_on->toDateString());
-        $this->actingAs($this->officer)->get(route('tax-admin.tcc.certificate', $app))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertNull($app->holder_id);
+        $this->assertTrue($app->isValid());
+        $copy = $app->attachments()->where('category', 'tcc_copy')->sole();
+        $this->get(route('tax-admin.tcc.attachment', [$app, $copy]))->assertOk();
+        $this->assertSame(['received', 'adjusted', 'adjusted', 'adjusted', 'sent', 'sent', 'recommended', 'returned', 'recommended', 'approved', 'recorded'], $app->minutes()->pluck('action')->all());
+        $this->assertFalse(Route::has('tax-admin.tcc.certificate'), 'the e-Office no longer prints the certificate');
 
-        // Anyone with the code sees it is genuine
-        auth()->logout();
-        $this->get(route('verify.show', $app->verify_code))->assertOk()->assertSee('Genuine tax clearance certificate')->assertSee('Clean Payer Ltd')->assertDontSee('Open in e-Office');
-        $this->travelTo('2027-01-02 09:00');
-        $this->get(route('verify.show', $app->verify_code))->assertOk()->assertSee('expired');
-
-        // A refusal
+        // Another taxpayer's file: the Director calls for it and refuses it
         $other = $this->taxpayer(overrides: ['name' => 'Owing Payer']);
-        $refused = app(TccService::class)->receive(['taxpayer_id' => $other->id, 'revenue_centre_id' => $this->hq->id, 'received_on' => '2027-01-02'], $this->officer);
-        $this->actingAs($this->dirA)->post(route('tax-admin.tcc.refuse', $refused), ['refusal_reason' => 'Assessment unpaid.'])->assertRedirect();
+        $refused = app(TccService::class)->receive(['taxpayer_id' => $other->id, 'revenue_centre_id' => $this->hq->id, 'received_on' => '2026-12-06'], $this->officer);
+        $this->actingAs($this->dirA)->post(route('tax-admin.tcc.refuse', $refused), ['refusal_reason' => 'Assessment unpaid.'])->assertForbidden();
+        $this->post(route('tax-admin.tcc.call-for', $refused))->assertSessionHasNoErrors();
+        $this->post(route('tax-admin.tcc.refuse', $refused), ['refusal_reason' => 'Assessment unpaid.'])->assertSessionHasNoErrors();
         $this->assertSame(TccStatus::Refused, $refused->fresh()->status);
+        $this->assertNull($refused->fresh()->holder_id);
+        Notification::assertSentTo($this->officer, OfficeNotice::class, fn ($n) => str_contains($n->headline, 'TCC refused'));
     }
 
     public function test_refunds_above_the_threshold_need_the_ec_and_finance_records_payment(): void
@@ -377,7 +426,7 @@ class TaxAdminTest extends DocumentTestCase
 
         // The TCC received 10 Nov is overdue (14 days): the officer and the manager are reminded
         $this->artisan('taxadmin:reminders')->assertSuccessful();
-        Notification::assertSentTo($this->officer, OfficeNotice::class, fn ($n) => str_contains($n->detail, 'TCC applications to decide'));
-        Notification::assertSentTo($this->dirA, OfficeNotice::class);
+        Notification::assertSentTo($this->officer, OfficeNotice::class, fn ($n) => str_contains($n->detail, 'TCC files with you'));
+        Notification::assertSentTo($this->dirA, OfficeNotice::class, fn ($n) => str_contains($n->detail, 'TCC applications overdue') && str_contains($n->detail, 'with '.$this->officer->name));
     }
 }

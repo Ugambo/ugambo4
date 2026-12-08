@@ -7,9 +7,14 @@ use App\Models\Concerns\StoresPlainDates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Carbon;
 
-/** An application for a tax clearance certificate, its checks, and the certificate issued (or refusal). */
+/**
+ * An application for a tax clearance certificate, handled as a file: it is held by one person at a time and
+ * circulates with minutes; the three years are assessed (with adjustments and their reasons); the Director
+ * approves; the number of the certificate issued on the separate platform is then recorded.
+ */
 class TccApplication extends Model
 {
     use StoresPlainDates;
@@ -27,15 +32,16 @@ class TccApplication extends Model
     protected array $plainDates = ['received_on', 'issued_on', 'expires_on'];
 
     protected $fillable = [
-        'number', 'taxpayer_id', 'received_on', 'purpose', 'revenue_centre_id', 'status', 'checks', 'query_note', 'tcc_number', 'issued_on',
-        'expires_on', 'verify_code', 'refusal_reason', 'created_by', 'recommended_by', 'recommended_at', 'decided_by', 'decided_at',
+        'number', 'taxpayer_id', 'received_on', 'purpose', 'revenue_centre_id', 'status', 'holder_id', 'held_since', 'checks', 'query_note', 'tcc_number',
+        'issued_on', 'expires_on', 'verify_code', 'refusal_reason', 'created_by', 'recommended_by', 'recommended_at', 'decided_by', 'decided_at',
+        'approved_by', 'approved_at', 'recorded_by',
     ];
 
     protected function casts(): array
     {
         return [
             'received_on' => 'date', 'issued_on' => 'date', 'expires_on' => 'date', 'status' => TccStatus::class, 'checks' => 'array',
-            'recommended_at' => 'datetime', 'decided_at' => 'datetime',
+            'recommended_at' => 'datetime', 'decided_at' => 'datetime', 'approved_at' => 'datetime', 'held_since' => 'datetime',
         ];
     }
 
@@ -52,6 +58,37 @@ class TccApplication extends Model
     public function years(): HasMany
     {
         return $this->hasMany(TccYear::class)->orderBy('year');
+    }
+
+    public function holder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'holder_id');
+    }
+
+    public function minutes(): HasMany
+    {
+        return $this->hasMany(TccMinute::class)->orderBy('id');
+    }
+
+    public function adjustments(): HasMany
+    {
+        return $this->hasMany(TccAdjustment::class)->orderBy('year')->orderBy('id');
+    }
+
+    /** Papers on the file (the application, returns, receipts) and the copy of the certificate issued. */
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Attachment::class, 'attachable');
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function recorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
     }
 
     public function creator(): BelongsTo
@@ -83,6 +120,20 @@ class TccApplication extends Model
     public function isOverdue(): bool
     {
         return $this->status->isOpen() && $this->dueOn()->lt(today());
+    }
+
+    /** A year's figure after its adjustments. */
+    public function adjusted(TccYear $year, string $field): float
+    {
+        $adjustments = $this->relationLoaded('adjustments') ? $this->adjustments : $this->adjustments()->get();
+
+        return round((float) $year->{$field} + (float) $adjustments->where('year', $year->year)->where('field', $field)->sum('amount'), 2);
+    }
+
+    /** Tax still to pay over the years covered, after adjustments. */
+    public function outstanding(): float
+    {
+        return round((float) $this->years->sum(fn (TccYear $y) => max(0, $this->adjusted($y, 'tax_assessed') - $this->adjusted($y, 'tax_paid'))), 2);
     }
 
     public function allChecked(): bool

@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\TccStatus;
 use App\Models\Objection;
 use App\Models\Refund;
 use App\Models\Setting;
@@ -15,8 +14,8 @@ use App\Support\TaxAdminAccess;
 use Illuminate\Console\Command;
 
 /**
- * Working days: tells tax officers of TCC applications at their office due for a decision within two
- * days (or overdue), the managers of recommended or overdue applications and of objections open
+ * Working days: tells whoever holds a TCC file due within two days (or overdue), the managers of
+ * overdue TCC applications (and who holds them) and of objections open
  * longer than the objection period, Revenue Accounting of bank credits and receipts not matched
  * after the grace days, and Finance of approved refunds not yet paid. One notice per person.
  */
@@ -32,20 +31,19 @@ class TaxAdminReminders extends Command
         $managers = TaxAdminAccess::managers();
         $soon = today()->addDays(2);
 
-        foreach (TccApplication::open()->with('taxpayer')->get() as $app) {
+        // TCC files: whoever holds one due within two days or overdue; the managers of those overdue
+        foreach (TccApplication::open()->with('taxpayer', 'holder')->get() as $app) {
             $due = $app->dueOn();
             if ($due->gt($soon)) {
                 continue;
             }
             $label = $app->taxpayer->name.' ('.($due->lt(today()) ? 'overdue since '.$due->format('j M') : 'due '.$due->format('j M')).')';
-            if ($app->status === TccStatus::Recommended || $due->lt(today())) {
-                foreach ($managers as $m) {
-                    $lines[$m->id]['tcc'][] = $label;
-                }
+            if ($app->holder_id) {
+                $lines[$app->holder_id]['tcc'][] = $label;
             }
-            if ($app->status !== TccStatus::Recommended) {
-                foreach (TaxAdminAccess::peopleAt($app->revenue_centre_id) as $u) {
-                    $lines[$u->id]['tcc'][] = $label;
+            if ($due->lt(today())) {
+                foreach ($managers as $m) {
+                    $lines[$m->id]['tcc_overdue'][] = $label.($app->holder_id === $m->id ? '' : ', with '.($app->holder?->name ?? 'nobody'));
                 }
             }
         }
@@ -75,14 +73,16 @@ class TaxAdminReminders extends Command
         foreach (User::active()->whereIn('id', array_keys($lines))->get() as $user) {
             $l = $lines[$user->id];
             $parts = array_filter([
-                isset($l['tcc']) ? 'TCC applications to decide: '.implode(', ', array_unique($l['tcc'])) : null,
+                isset($l['tcc']) ? 'TCC files with you: '.implode(', ', array_unique($l['tcc'])) : null,
+                isset($l['tcc_overdue']) ? 'TCC applications overdue: '.implode('; ', array_unique($l['tcc_overdue'])) : null,
                 isset($l['objections']) ? $l['objections'].' objection(s) open longer than the objection period' : null,
                 isset($l['bank']) ? 'Not matched after '.((int) Setting::get('reconcile_days', 5)).' days: '.$l['bank']['credits'].' bank credit(s) (₦'.number_format($l['bank']['credits_total'], 2).') and '
                     .$l['bank']['receipts'].' receipt(s) (₦'.number_format($l['bank']['receipts_total'], 2).')' : null,
                 isset($l['refunds']) ? $l['refunds'].' approved tax refund(s) not yet paid after a week' : null,
             ]);
             [$route, $params] = match (true) {
-                isset($l['tcc']) => ['tax-admin.tcc.index', []],
+                isset($l['tcc']) => ['tax-admin.tcc.index', ['mine' => 1]],
+                isset($l['tcc_overdue']) => ['tax-admin.tcc.index', []],
                 isset($l['objections']) => ['tax-admin.objections.index', []],
                 isset($l['bank']) => ['revenue.bank.index', ['status' => 'unmatched', 'from' => today()->subYear()->toDateString()]],
                 default => ['tax-admin.refunds.index', ['status' => 'approved']],

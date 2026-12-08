@@ -24,8 +24,9 @@ use Illuminate\Support\Carbon;
  * Sample revenue administration for the DEMO users: taxpayers at headquarters and Funtua;
  * assessments issued over the last months (paid, part paid, overdue, one objected and revised,
  * one draft); receipts from the payment platform and two bank statements, mostly matched, with
- * a credit not matched, one not revenue and a receipt with no credit; TCC applications at each
- * stage; refund claims at each stage.
+ * a credit not matched, one not revenue and a receipt with no credit; TCC application files at each
+ * stage (one with adjustments, one approved and waiting for the platform's number); refund claims
+ * at each stage.
  * Director PITD (manager): DEMO-0013; tax officers: DEMO-0046 (headquarters), DEMO-0047 (Funtua);
  * Revenue Accountant: DEMO-0036; Accounts officer: DEMO-0037.
  * All taxpayers, TINs, amounts, banks and references are fictitious.
@@ -165,20 +166,36 @@ class DemoTaxAdminSeeder extends Seeder
             $this->at(1, fn () => $reconciliation->exclude($transfer, 'Internal transfer between KTIRS accounts', $accountant));
         }
 
-        // ---- TCC applications ----
+        // ---- TCC applications (files: the certificates themselves are issued on the TCC platform) ----
+        $minute = 'Assessed for the three years against the returns and receipts; all tax due is paid. Recommended for approval.';
         $issuedTcc = $this->at(45, fn () => $tccs->receive(['taxpayer_id' => $tp[0]->id, 'revenue_centre_id' => $hq->id, 'received_on' => $this->now->subDays(45)->toDateString(), 'purpose' => 'State government contract'], $hqOfficer));
         $this->review($tccs, $issuedTcc, $hqOfficer, 42);
-        $this->at(41, fn () => $tccs->recommend($issuedTcc->fresh(), $hqOfficer));
-        $this->at(39, fn () => $tccs->issue($issuedTcc->fresh(), $director));
+        $this->at(41, fn () => $tccs->recommend($issuedTcc->fresh(), $director->id, $minute, $hqOfficer));
+        $this->at(40, fn () => $tccs->approve($issuedTcc->fresh(), 'Approved.', $director));
+        $this->at(39, fn () => $tccs->recordIssued($issuedTcc->fresh(), ['tcc_number' => 'TCC/'.$this->now->year.'/004512', 'issued_on' => $this->now->subDays(39)->toDateString()], null, $hqOfficer));
 
-        $recommended = $this->at(9, fn () => $tccs->receive(['taxpayer_id' => $tp[3]->id, 'revenue_centre_id' => $hq->id, 'received_on' => $this->now->subDays(9)->toDateString(), 'purpose' => 'Bank loan'], $hqOfficer));
-        $this->review($tccs, $recommended, $hqOfficer, 6);
-        $this->at(5, fn () => $tccs->recommend($recommended->fresh(), $hqOfficer));
+        // Approved by the Director: back with the officer to issue on the platform and record the number
+        $approvedTcc = $this->at(12, fn () => $tccs->receive(['taxpayer_id' => $tp[2]->id, 'revenue_centre_id' => $hq->id, 'received_on' => $this->now->subDays(12)->toDateString(), 'purpose' => 'Renewal of contractor registration'], $hqOfficer));
+        $this->review($tccs, $approvedTcc, $hqOfficer, 10);
+        $this->at(8, fn () => $tccs->recommend($approvedTcc->fresh(), $director->id, $minute, $hqOfficer));
+        $this->at(1, fn () => $tccs->approve($approvedTcc->fresh(), null, $director));
 
+        // With the Director: the income for the last year was adjusted from a bank statement, the extra tax paid
+        $recommended = $this->at(9, fn () => $tccs->receive(['taxpayer_id' => $tp[3]->id, 'revenue_centre_id' => $hq->id, 'received_on' => $this->now->subDays(9)->toDateString(), 'purpose' => 'Bank loan', 'minute' => 'Application letter and three years\' receipts brought by the taxpayer.'], $hqOfficer));
+        $this->review($tccs, $recommended, $hqOfficer, 7);
+        $this->at(7, fn () => $tccs->adjust($recommended->fresh(), ['year' => $year - 1, 'field' => 'income', 'amount' => 1200000, 'reason' => 'Rent received in '.($year - 1).' shown on the bank statement, not in the return.'], $hqOfficer));
+        $this->at(7, fn () => $tccs->adjust($recommended->fresh(), ['year' => $year - 1, 'field' => 'tax_assessed', 'amount' => 96000, 'reason' => 'Tax on the rent added to the income.'], $hqOfficer));
+        $this->at(6, fn () => $tccs->adjust($recommended->fresh(), ['year' => $year - 1, 'field' => 'tax_paid', 'amount' => 96000, 'reason' => 'Paid on the platform after the query (receipt seen).'], $hqOfficer));
+        $this->at(5, fn () => $tccs->recommend($recommended->fresh(), $director->id, 'Income for '.($year - 1).' adjusted for rent (see adjustments); the extra tax is paid. Recommended.', $hqOfficer));
+
+        // Overdue at Funtua: only part assessed, sent to the Area Revenue Controller for advice
         $overdue = $this->at(20, fn () => $tccs->receive(['taxpayer_id' => $tp[5]->id, 'revenue_centre_id' => $funtua->id, 'received_on' => $this->now->subDays(20)->toDateString(), 'purpose' => 'Local government contract'], $funOfficer));
         $this->at(17, fn () => $tccs->saveReview($overdue->fresh(), $overdue->years->map->only(['year', 'income', 'tax_assessed', 'tax_paid', 'receipts'])->all(), ['identity' => true, 'three_years' => true], $funOfficer));
+        $this->at(16, fn () => $tccs->note($overdue->fresh(), 'Returns for the earliest year are not on the file; asked the taxpayer to bring them.', $funOfficer));
 
+        // Refused by the Director on the officer's minute
         $refused = $this->at(30, fn () => $tccs->receive(['taxpayer_id' => $tp[1]->id, 'revenue_centre_id' => $hq->id, 'received_on' => $this->now->subDays(30)->toDateString(), 'purpose' => 'Travel'], $hqOfficer));
+        $this->at(28, fn () => $tccs->send($refused->fresh(), $director->id, 'The revised assessment for '.($year - 1).' is not fully paid (₦750,000 outstanding). For refusal, please.', $hqOfficer));
         $this->at(26, fn () => $tccs->refuse($refused->fresh(), 'The revised assessment for '.($year - 1).' is not fully paid (₦750,000 outstanding).', $director));
 
         $this->at(2, fn () => $tccs->receive(['taxpayer_id' => $tp[4]->id, 'revenue_centre_id' => $funtua->id, 'received_on' => $this->now->subDays(2)->toDateString(), 'purpose' => 'Supply contract'], $funOfficer));

@@ -5,9 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Circular;
 use App\Models\DocumentPdf;
 use App\Models\Setting;
-use App\Models\TccApplication;
 use App\Services\DocumentPdfService;
-use App\Support\TaxAdminAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -45,13 +43,6 @@ class VerifyController extends Controller
                 ->withProperties(['code' => $code, 'ip' => $request->ip(), 'public' => ! $request->user()])->log('Verification page opened');
 
             return view('verify.circular', $this->circularDetails($request, $circular));
-        }
-
-        if (! $pdf && ($tcc = TccApplication::with('taxpayer')->where('verify_code', $code)->first())) {
-            activity('tax_admin')->causedBy($request->user())->performedOn($tcc)->event('verified')
-                ->withProperties(['code' => $code, 'ip' => $request->ip(), 'public' => ! $request->user()])->log('Verification page opened');
-
-            return view('verify.tcc', ['app' => $tcc, 'canOpen' => $request->user() && TaxAdminAccess::canSeeOffice($request->user(), $tcc->revenue_centre_id)]);
         }
 
         if ($pdf) {

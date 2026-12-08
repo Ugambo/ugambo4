@@ -196,8 +196,7 @@
             @php
                 $taIds = \App\Support\TaxAdminAccess::officeIds($user);
                 $taManager = \App\Support\TaxAdminAccess::isManager($user);
-                $tccWaiting = \App\Models\TccApplication::when($taIds !== null, fn ($q) => $q->whereIn('revenue_centre_id', $taIds ?: [0]))
-                    ->whereIn('status', $taManager ? ['recommended'] : ['received', 'under_review'])->count();
+                $tccWaiting = \App\Models\TccApplication::open()->where('holder_id', $user->id)->count(); // TCC files with them
                 $objectionsOpen = $taManager ? \App\Models\Objection::open()->count() : 0;
                 $refundsWaiting = \App\Models\Refund::where('status', 'recommended')->get()->filter(fn ($r) => \App\Services\TaxAdmin\RefundService::canApprove($r, $user))->count();
             @endphp

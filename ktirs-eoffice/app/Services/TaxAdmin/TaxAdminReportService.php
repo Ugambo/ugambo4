@@ -24,7 +24,7 @@ class TaxAdminReportService
 {
     public const REPORTS = [
         'assessments' => ['Assessments and collection', 'Assessments issued in the period by tax, what has been paid against them, and the age of what is still owed on every standing assessment.'],
-        'tcc' => ['Tax clearance certificates', 'Applications received in the period by office, how they were decided and how long it took, and the certificates issued.'],
+        'tcc' => ['Tax clearance certificates', 'Applications received in the period by office, how they were decided and how long it took, the files being processed and who has them, and the certificates issued (on the TCC platform).'],
         'top' => ['Top taxpayers', 'The 50 largest payers in the period by receipts, with their share of all receipts in view.'],
         'objections' => ['Objections and refunds', 'Objections to assessments and refund claims received in the period, and where they stand.'],
     ];
@@ -101,17 +101,22 @@ class TaxAdminReportService
         $offices = RevenueCentre::whereIn('id', $apps->pluck('revenue_centre_id')->unique())->ordered()->get();
         $days = fn ($set) => ($d = $set->filter(fn ($a) => $a->decided_at))->isEmpty() ? '—' : number_format($d->avg(fn ($a) => $a->received_on->diffInDays($a->decided_at->startOfDay())), 1);
         $line = fn ($label, $set) => [
-            $label, $set->count(), $set->where('status', TccStatus::Issued)->count(), $set->where('status', TccStatus::Refused)->count(),
+            $label, $set->count(), $set->filter(fn ($a) => $a->approved_at)->count(), $set->where('status', TccStatus::Issued)->count(), $set->where('status', TccStatus::Refused)->count(),
             $set->filter(fn ($a) => $a->status->isOpen())->count(), $set->filter(fn ($a) => $a->isOverdue())->count(), $days($set),
         ];
         $rows = $offices->map(fn ($o) => $line($o->name, $apps->where('revenue_centre_id', $o->id)))->all();
+        $open = $this->scope(TccApplication::open(), $f)->with('taxpayer', 'office', 'holder')->withCount('adjustments')->orderBy('received_on')->get();
         $issued = $this->scope(TccApplication::query(), $f)->where('status', TccStatus::Issued->value)->whereBetween('issued_on', [$f['from'], $f['to']])
             ->with('taxpayer', 'office')->orderBy('issued_on')->get();
 
         return ['tables' => [
             ['title' => 'Applications received', 'rows' => $rows,
-                'columns' => [['Office', 'left'], ['Received', 'right'], ['Issued', 'right'], ['Refused', 'right'], ['Being processed', 'right'], ['Overdue', 'right'], ['Average days to decide', 'right']],
-                'foot' => $rows ? $line('Total', $apps) : null, 'note' => 'Overdue: not decided within '.((int) Setting::get('tcc_days', 14)).' days of receipt.'],
+                'columns' => [['Office', 'left'], ['Received', 'right'], ['Approved', 'right'], ['Issued', 'right'], ['Refused', 'right'], ['Being processed', 'right'], ['Overdue', 'right'], ['Average days to decide', 'right']],
+                'foot' => $rows ? $line('Total', $apps) : null, 'note' => 'Overdue: not decided within '.((int) Setting::get('tcc_days', 14)).' days of receipt. Issued: the number of the certificate issued on the TCC platform is recorded.'],
+            ['title' => 'Files being processed now, and who has them', 'rows' => $open->map(fn ($a) => [
+                ['text' => $a->number, 'url' => route('tax-admin.tcc.show', $a)], $a->taxpayer->name, $a->office->name, $a->status->label(), $a->holder?->name ?? '—',
+                $a->held_since?->format('j M Y') ?? '—', $a->dueOn()->format('j M Y').($a->isOverdue() ? ' (overdue)' : ''), $a->adjustments_count,
+            ])->all(), 'columns' => [['Application', 'left'], ['Taxpayer', 'left'], ['Office', 'left'], ['Stage', 'left'], ['With', 'left'], ['Since', 'left'], ['Due', 'left'], ['Adjustments', 'right']], 'foot' => null, 'note' => null],
             ['title' => 'Certificates issued in the period', 'rows' => $issued->map(fn ($a) => [
                 ['text' => $a->tcc_number, 'url' => route('tax-admin.tcc.show', $a)], $a->taxpayer->name, $a->taxpayer->tin ?? '—', $a->office->name, $a->issued_on->format('j M Y'), $a->expires_on->format('j M Y'),
             ])->all(), 'columns' => [['Certificate', 'left'], ['Taxpayer', 'left'], ['TIN', 'left'], ['Office', 'left'], ['Issued', 'left'], ['Valid to', 'left']], 'foot' => null, 'note' => null],

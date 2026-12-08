@@ -453,9 +453,16 @@ Route::middleware('auth')->group(function () {
         Route::post('tcc/{tcc}/review', [TccController::class, 'review'])->name('tcc.review');
         Route::post('tcc/{tcc}/query', [TccController::class, 'query'])->name('tcc.query');
         Route::post('tcc/{tcc}/recommend', [TccController::class, 'recommend'])->name('tcc.recommend');
-        Route::post('tcc/{tcc}/issue', [TccController::class, 'issue'])->name('tcc.issue');
+        Route::post('tcc/{tcc}/adjust', [TccController::class, 'adjust'])->name('tcc.adjust');
+        Route::post('tcc/{tcc}/papers', [TccController::class, 'papers'])->name('tcc.papers');
+        Route::get('tcc/{tcc}/papers/{attachment}', [TccController::class, 'attachment'])->name('tcc.attachment');
+        Route::post('tcc/{tcc}/note', [TccController::class, 'note'])->name('tcc.note');
+        Route::post('tcc/{tcc}/send', [TccController::class, 'send'])->name('tcc.send');
+        Route::post('tcc/{tcc}/call-for', [TccController::class, 'callFor'])->name('tcc.call-for');
+        Route::post('tcc/{tcc}/approve', [TccController::class, 'approve'])->name('tcc.approve');
+        Route::post('tcc/{tcc}/send-back', [TccController::class, 'sendBack'])->name('tcc.send-back');
         Route::post('tcc/{tcc}/refuse', [TccController::class, 'refuse'])->name('tcc.refuse');
-        Route::get('tcc/{tcc}/certificate', [TccController::class, 'certificate'])->middleware('throttle:60,1')->name('tcc.certificate');
+        Route::post('tcc/{tcc}/record', [TccController::class, 'record'])->name('tcc.record');
 
         Route::get('refunds', [RefundController::class, 'index'])->name('refunds.index');
         Route::get('refunds/new', [RefundController::class, 'create'])->name('refunds.create');
