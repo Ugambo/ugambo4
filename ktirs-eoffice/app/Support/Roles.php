@@ -125,13 +125,13 @@ final class Roles
     /** Read the taxpayer register and each taxpayer's assessments and receipts (tax auditors). */
     public const VIEW_TAXPAYERS = 'view taxpayers';
 
-    /** Take enquiries, complaints and TIN requests, and record outreach, at one's office. */
+    /** Take enquiries and complaints, keep records of taxpayer registration on TMS, and record outreach, at one's office. */
     public const DO_TAXPAYER_SERVICE = 'do taxpayer service';
 
     /** Reassign and reopen any case, any office; delete outreach records. */
     public const MANAGE_TAXPAYER_SERVICE = 'manage taxpayer service';
 
-    /** Read every office's service cases, TIN requests and outreach, and the reports. */
+    /** Read every office's service cases, registrations and outreach, and the reports. */
     public const VIEW_TAXPAYER_SERVICE = 'view taxpayer service';
 
     /** Work the ICT help desk; register, assign, move and repair equipment; keep licences. */
@@ -181,7 +181,7 @@ final class Roles
             self::ROAD_TAX_MANAGER => 'Road taxes manager (fees, plate stock, agents, commission, all offices)',
             self::TAX_OFFICER => 'Tax officer (taxpayers, assessments, TCCs, objections, refunds at their office)',
             self::TAX_ADMIN_MANAGER => 'Tax administration manager (issues assessments, decides TCCs, objections, refunds)',
-            self::TAXPAYER_SERVICE_OFFICER => 'Taxpayer service officer (enquiries, complaints, TIN requests, outreach at their office)',
+            self::TAXPAYER_SERVICE_OFFICER => 'Taxpayer service officer (enquiries, complaints, registration records, outreach at their office)',
             self::TAXPAYER_SERVICE_MANAGER => 'Taxpayer service manager (all offices; reassigns and reopens cases)',
             self::ICT_OFFICER => 'ICT officer (help desk requests, equipment register, licences)',
             self::ICT_MANAGER => 'ICT manager (assigns requests, disposes of equipment)',

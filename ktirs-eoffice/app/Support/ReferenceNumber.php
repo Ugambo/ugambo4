@@ -110,7 +110,7 @@ final class ReferenceNumber
         return self::make((string) config('eoffice.tax_admin_department', 'PITD'), $type, $taken);
     }
 
-    /** Taxpayer Service numbers, e.g. KTIRS/TSD/CAS/2027/0001 (service desk case) or REG (TIN request). */
+    /** Taxpayer Service numbers, e.g. KTIRS/TSD/CAS/2027/0001 (service desk case) or REG (taxpayer registration). */
     public static function taxpayerService(string $type): string
     {
         $taken = match ($type) {

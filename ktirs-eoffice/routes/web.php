@@ -498,6 +498,8 @@ Route::middleware('auth')->group(function () {
         Route::post('registrations/{registration}/submit', [TinRegistrationController::class, 'submit'])->name('registrations.submit');
         Route::post('registrations/{registration}/issue', [TinRegistrationController::class, 'issue'])->name('registrations.issue');
         Route::post('registrations/{registration}/reject', [TinRegistrationController::class, 'reject'])->name('registrations.reject');
+        Route::post('registrations/{registration}/papers', [TinRegistrationController::class, 'papers'])->name('registrations.papers');
+        Route::get('registrations/{registration}/papers/{attachment}', [TinRegistrationController::class, 'attachment'])->name('registrations.attachment');
         Route::get('registrations/{registration}/slip', [TinRegistrationController::class, 'slip'])->middleware('throttle:60,1')->name('registrations.slip');
         Route::get('registrations/{registration}/notice', [TinRegistrationController::class, 'notice'])->middleware('throttle:60,1')->name('registrations.notice');
 

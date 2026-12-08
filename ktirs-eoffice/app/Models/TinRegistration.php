@@ -9,13 +9,18 @@ use App\Support\WorkingDays;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
-/** A request for a TIN: checked at the desk, sent to the TIN system, and added to the register when the TIN is issued. */
+/**
+ * A taxpayer's registration, as kept by the desk: the papers received and checked, the registration done on
+ * TMS (the Tax Management System, where TINs are issued), and the TIN recorded, which adds the taxpayer to the
+ * register here. A registration already done on TMS can also be recorded directly with its papers.
+ */
 class TinRegistration extends Model
 {
     use StoresPlainDates;
 
-    /** The checks before a request is sent for a TIN; "registration" applies to all but individuals. */
+    /** The papers checked before registering on TMS; "registration" applies to all but individuals. */
     public const CHECKS = [
         'form' => 'Registration form complete and signed',
         'identity' => 'Identity of the applicant or contact person confirmed (ID card, passport or driver\'s licence)',
@@ -38,6 +43,12 @@ class TinRegistration extends Model
             'received_on' => 'date', 'submitted_on' => 'date', 'issued_on' => 'date', 'checks' => 'array',
             'type' => TaxpayerType::class, 'status' => RegistrationStatus::class,
         ];
+    }
+
+    /** The papers on the record: the registration form, ID, CAC papers, the TMS printout. */
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Attachment::class, 'attachable');
     }
 
     public function office(): BelongsTo

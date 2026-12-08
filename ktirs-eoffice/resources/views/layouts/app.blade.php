@@ -219,7 +219,7 @@
             <div class="space-y-1">
                 <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Taxpayer service</p>
                 <x-sidebar-link route="taxpayer-service.cases.index" match="taxpayer-service.cases.*" icon="inbox" label="Service desk" :count="$tsMine ?: null" />
-                <x-sidebar-link route="taxpayer-service.registrations.index" match="taxpayer-service.registrations.*" icon="id-card" label="TIN registration" :count="$tsRegs ?: null" />
+                <x-sidebar-link route="taxpayer-service.registrations.index" match="taxpayer-service.registrations.*" icon="id-card" label="Registration (TMS)" :count="$tsRegs ?: null" />
                 <x-sidebar-link route="taxpayer-service.outreach.index" match="taxpayer-service.outreach.*" icon="megaphone" label="Outreach" />
                 <x-sidebar-link route="taxpayer-service.reports" match="taxpayer-service.reports" icon="chart" label="Taxpayer service reports" />
             </div>

@@ -15,7 +15,9 @@ use App\Models\TinRegistration;
 use App\Models\User;
 use App\Notifications\OfficeNotice;
 use App\Support\Roles;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Documents\DocumentTestCase;
 
 /**
@@ -190,6 +192,40 @@ class TaxpayerServiceTest extends DocumentTestCase
         $this->actingAs($this->officer)->get(route('taxpayer-service.registrations.show', $dup))->assertOk()->assertSee('Already on the register?')->assertSee('Existing Grains Ltd (KT-1)');
         $this->actingAs($this->officer)->post(route('taxpayer-service.registrations.reject', $dup), ['rejection_reason' => 'Already registered as KT-1.'])->assertRedirect();
         $this->assertSame(RegistrationStatus::Rejected, $dup->fresh()->status);
+    }
+
+    public function test_a_registration_already_done_on_tms_is_recorded_with_its_tin_and_papers(): void
+    {
+        Storage::fake('local');
+        Notification::fake();
+        $payload = [
+            'revenue_centre_id' => '', 'received_on' => '2026-12-07', 'type' => 'individual', 'name' => 'Musa Lawal', 'phone' => '0803',
+            'address' => 'Kofar Marusa, Katsina', 'tax_office_id' => $this->taxOffice->id, 'done_on_tms' => '1',
+        ];
+        $this->actingAs($this->officer)->post(route('taxpayer-service.registrations.store'), $payload)->assertSessionHasErrors(['tin', 'registered_on']);
+        $this->assertSame(0, TinRegistration::count());
+
+        $this->actingAs($this->officer)->post(route('taxpayer-service.registrations.store'), $payload + [
+            'tin' => 'KT-9', 'registered_on' => '2026-12-07', 'papers' => [UploadedFile::fake()->create('tms-printout.pdf', 40, 'application/pdf')],
+        ])->assertRedirect()->assertSessionHas('status', fn ($s) => str_contains($s, 'added to the register'));
+        $reg = TinRegistration::sole();
+        $this->assertSame(RegistrationStatus::Issued, $reg->status);
+        $this->assertSame('KT-9', $reg->tin);
+        $this->assertSame($reg->taxpayer_id, Taxpayer::where('tin', 'KT-9')->value('id'));
+        $paper = $reg->attachments()->sole();
+        $this->assertSame('tms-printout.pdf', $paper->original_name);
+
+        // More papers can be added later, and are downloaded only by those who see the office
+        $this->actingAs($this->officer)->post(route('taxpayer-service.registrations.papers', $reg), ['papers' => [UploadedFile::fake()->create('id-card.pdf', 20, 'application/pdf')]])->assertRedirect();
+        $this->assertSame(2, $reg->attachments()->count());
+        $this->actingAs($this->deskOfficer)->post(route('taxpayer-service.registrations.papers', $reg), ['papers' => [UploadedFile::fake()->create('x.pdf', 20, 'application/pdf')]])->assertForbidden();
+        $this->actingAs($this->officer)->get(route('taxpayer-service.registrations.attachment', [$reg, $paper]))->assertOk()->assertDownload('tms-printout.pdf');
+        $this->actingAs($this->deskOfficer)->get(route('taxpayer-service.registrations.attachment', [$reg, $paper]))->assertForbidden();
+        $this->actingAs($this->officer)->get(route('taxpayer-service.registrations.show', $reg))->assertOk()->assertSee('Registered on TMS')->assertSee('tms-printout.pdf');
+
+        // Without the box ticked, the record starts at the desk and the TIN is not asked for
+        $this->actingAs($this->officer)->post(route('taxpayer-service.registrations.store'), ['done_on_tms' => '0', 'name' => 'Amina Lawal', 'phone' => '0804', 'tin' => ''] + $payload)->assertRedirect();
+        $this->assertSame(RegistrationStatus::Received, TinRegistration::where('name', 'Amina Lawal')->value('status'));
     }
 
     public function test_outreach_is_recorded_by_the_desk_and_reports_are_scoped(): void

@@ -26,7 +26,7 @@ files and approvals moving online between directorates.
 | 9c | Tax Audit & Compliance: yearly audit plans approved by the Director, audit cases from notice to findings, objection, payment, instalments or Legal; compliance visits and enforcement; employers' annual returns; letters and reports | **Done** |
 | 9d | Road Taxes: vehicle register, registration and renewals, papers and permits, drivers' licences, number plate stock, daily collections against banking, offences and fines, agents' commission, platform imports and reports | **Done** |
 | 9e | Revenue Administration: taxpayers, assessments with notices, receipts from the payment platform matched to bank statements, tax clearance certificate files (the certificate itself is issued on the TCC platform), objections, refunds, reports | **Done** |
-| 9f | Taxpayer Service: service desk for enquiries, complaints and requests (referral, deadlines, ratings), TIN registration that adds taxpayers to the register, taxpayer education and outreach, reports | **Done** |
+| 9f | Taxpayer Service: service desk for enquiries, complaints and requests (referral, deadlines, ratings), records of taxpayer registration on TMS (papers, the TIN TMS gave) that add taxpayers to the register, taxpayer education and outreach, reports | **Done** |
 | 9g | ICT: help desk for every member of staff (deadlines by priority, technicians, ratings), equipment register with issue, repair and disposal history and a handover form, licences and renewals, reports; a Front desk unit in every Area Revenue Office | **Done** |
 | 9h | Transport: vehicle requests approved by the head of unit and allocated a vehicle and driver (no clashes, no expired papers or licences), a trip authority, the fleet register with papers and services, drivers, fuel log, maintenance jobs, reports; a Transport unit under Administration | **Done** |
 | 9i | Legal Services: matters in court (from Tax Audit's referrals or opened by Legal) with the court diary, sittings, judgment, appeal and recovery; requests for legal advice from any member of staff with deadlines and a signed advice; the register of the Service's agreements with renewals and notices; reports | **Done** |
@@ -807,16 +807,21 @@ department; each Area Revenue Office's front desk records its own work.
   - **Deadlines,** in working days: 5 for enquiries and requests, 3 for complaints, the next working day for urgent
     cases. The managers are told of every complaint when it is received.
   - **Acknowledgment slip** (PDF) with the case number and the date it is due.
-- **TIN registration** (`…/REG/…`): the request (individual, business, employer or MDA) is received at the desk,
-  with the tax office that will keep the taxpayer.
-  - The officer ticks the papers seen: form, identity, CAC or MDA letter, address, photograph. They can also query the
-    applicant for what is missing.
+- **Taxpayer registration (TMS)** (`…/REG/…`): taxpayers are registered on TMS, a separate platform. The e-Office
+  keeps the file: the papers, the checks, the TIN TMS gave, and the letters. A record (individual, business, employer
+  or MDA) names the tax office that will keep the taxpayer.
+  - **Registered at the desk first:** the officer ticks the papers seen (form, identity, CAC or MDA letter, address,
+    photograph) and can query the applicant for what is missing. Once every paper is checked, the taxpayer is
+    registered on TMS and the record is marked as being registered. When TMS gives the TIN, it is recorded here.
+  - **Already registered on TMS:** tick *Already registered on TMS* on the new record and give the TIN and the date.
+    The record is kept as registered at once.
+  - Either way, the taxpayer is added to the register and the tax officers at that office are told.
+  - **Papers** (the form, ID, CAC papers, the TMS printout) are uploaded with the record or later, and downloads are
+    recorded.
   - Possible duplicates already on the register (same phone, registration number or a similar name) are shown, so a
-    second TIN is not requested.
-  - When all papers are checked, the request is sent for a TIN. The TIN is issued outside the e-Office, then recorded
-    here: the taxpayer is added to the register and the tax officers at that office are told.
+    taxpayer is not registered twice. A record can be closed without registering, with the reason.
   - **PDFs:** an acknowledgment slip, and the **TIN notification** letter.
-  - Requests still open after the days allowed (default 3 working days) show as overdue.
+  - Records not done on TMS after the days allowed (default 3 working days) show as overdue.
 - **Outreach** (*Taxpayer service → Outreach*): workshops, radio and TV programmes, market and community visits,
   schools and tax clubs, social media campaigns, with the place or medium, the audience and how many people were
   reached.
@@ -824,11 +829,11 @@ department; each Area Revenue Office's front desk records its own work.
   - **Service desk performance** by category, office and channel: received, resolved, on time, average working days,
     still open, overdue, average rating;
   - **Complaints**, every one with where it stands;
-  - **TIN registration** by kind of taxpayer and office, with days to the TIN and the TINs issued;
+  - **Taxpayer registration** by kind of taxpayer and office: registered on TMS, closed, and average working days to register;
   - **Outreach** by kind, with people reached.
 - **Reminders** (weekdays, 08:15): whoever has a case due today or overdue; the managers, of overdue cases and
-  complaints; the desk, of TIN requests overdue. One notice per person.
-- **Dashboard:** cases open, with you, overdue, complaints open, TIN requests being processed, TINs issued this month.
+  complaints; the desk, of registrations not yet done on TMS. One notice per person.
+- **Dashboard:** cases open, with you, overdue, complaints open, registrations being processed, taxpayers registered this month.
   A taxpayer's page in Tax administration lists their service desk cases.
 - **Who sees what:**
   - **Roles:** the new *Taxpayer service officer* and *Taxpayer service manager*; the Director of Taxpayer Service is a
@@ -837,22 +842,23 @@ department; each Area Revenue Office's front desk records its own work.
   - **Officers at an Area Revenue Office** work at that office, and its Controller and the heads over it see it.
   - **The EC and the ED over the department** see everything.
 - **Settings** (*Admin → Settings → Taxpayer service*): working days to resolve a case, to resolve a complaint, and to
-  issue a TIN.
+  register a taxpayer on TMS.
 
 Demo data: fourteen cases at headquarters and Funtua over the last weeks, covering:
 - answered at the desk, and referred to tax officers and Revenue Accounting;
 - resolved and rated, an urgent one, a reopened one;
 - a complaint overdue with the Director, and one with the Funtua tax officer.
 
-There are also seven TIN requests (two TINs issued, which added two taxpayers to the register; one sent and overdue,
-one queried, one not yet checked, one rejected as already registered, one just received) and six outreach activities.
+There are also eight registration records (two registered on TMS with their TINs, and one recorded after it was done
+on TMS, which added three taxpayers to the register; one being registered and overdue, one queried, one not yet
+checked, one closed as already registered, one just received) and six outreach activities.
 The Director is DEMO-0048, the officers are DEMO-0049 (headquarters) and DEMO-0050 (Funtua); DEMO-0046 sees the cases
 referred to them. All names, TINs and phone numbers are fictitious.
 
 ### Upgrading an existing install to Phase 9f
 
 ```bash
-php artisan migrate                                      # service cases and their trail, TIN requests, outreach
+php artisan migrate                                      # service cases and their trail, registration records, outreach
 php artisan db:seed --class=RolesAndPermissionsSeeder    # the Taxpayer service officer and manager roles and permissions
 ```
 
@@ -1180,7 +1186,7 @@ Locally, `php artisan schedule:work` does the same. Scheduled jobs: the queue (e
 monthly collection return is past its due date) and `taxaudit:reminders` (weekdays, 07:55: audit responses and
 records overdue, enforcement follow-ups due) and `roadtax:reminders` (weekdays, 08:05: banking differences not explained, offices low on plates) and
 `taxadmin:reminders` (weekdays, 08:10: TCCs and objections due, collections not matched, refunds to pay) and
-`taxpayerservice:reminders` (weekdays, 08:15: service desk cases due or overdue, TIN requests overdue) and
+`taxpayerservice:reminders` (weekdays, 08:15: service desk cases due or overdue, registrations overdue) and
 `ict:reminders` (weekdays, 08:20: help desk requests due, overdue or not assigned, licences expiring, fixes not
 confirmed closed) and `transport:reminders` (weekdays, 08:25: requests to approve or allocate, trips late back,
 vehicle papers, services and drivers' licences due) and `legal:reminders` (weekdays, 08:30: sittings coming and not
@@ -1292,10 +1298,10 @@ app/Enums/{ServiceChannel,ServiceCategory,CaseStatus,RegistrationStatus,Outreach
 app/Support/TaxpayerServiceAccess.php  the desk at headquarters, area front desks, referred cases
 app/Support/WorkingDays.php            also deadlines counted in working days (add)
 app/Services/TaxpayerServices/CaseService.php   opening, assigning and referring, notes, resolving, closing with a rating, reopening
-app/Services/TaxpayerServices/RegistrationService.php   TIN requests: checks, query, sending, the TIN and the new taxpayer
+app/Services/TaxpayerServices/RegistrationService.php   registration records: checks, query, papers, the TIN from TMS and the new taxpayer
 app/Services/TaxpayerServices/TaxpayerServicePdf.php   acknowledgment slips and the TIN notification (PDF)
 app/Services/TaxpayerServices/TaxpayerServiceReportService.php   the four taxpayer service reports
-app/Http/Controllers/TaxpayerServices/ service desk, TIN registration, outreach, reports
+app/Http/Controllers/TaxpayerServices/ service desk, registration records (TMS), outreach, reports
 app/Console/Commands/TaxpayerServiceReminders.php
 app/Models/{IctAsset,IctAssetMovement,IctTicket,IctTicketComment,IctLicence,IctLicenceRenewal}.php   ICT
 app/Enums/{AssetCategory,AssetStatus,DisposalMethod,TicketCategory,TicketPriority,TicketStatus,LicenceKind}.php

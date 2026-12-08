@@ -16,8 +16,9 @@ use Illuminate\Support\Carbon;
 /**
  * Sample taxpayer service for the DEMO users: service desk cases over the last weeks at headquarters
  * and Funtua (answered at the desk, referred to tax officers and Revenue Accounting, resolved and
- * rated, one complaint overdue, one reopened); TIN requests at each stage (two TINs issued, which
- * adds the taxpayers to the register); outreach activities.
+ * rated, one complaint overdue, one reopened); records of taxpayer registration on TMS at each stage
+ * (two registered with their TINs, and one recorded after it was done on TMS, which adds the taxpayers
+ * to the register); outreach activities.
  * Director, Taxpayer Service (manager): DEMO-0048; officer at headquarters: DEMO-0049; front desk
  * at Funtua: DEMO-0050. Cases are referred to DEMO-0046, DEMO-0047 (tax officers) and DEMO-0036.
  * All names, TINs, phone numbers and events are fictitious.
@@ -108,7 +109,7 @@ class DemoTaxpayerServiceSeeder extends Seeder
         $open(0, null, 'walk_in', 'enquiry', 'Zainab Usman', null, '08000002014', 'Where to pay development levy', 'Asked where and how to pay the development levy.', $desk,
             ['resolved_now' => 1, 'resolution' => 'Explained payment at the collecting banks or on the payment platform, quoting her TIN.']);
 
-        // ---- TIN requests ----
+        // ---- Taxpayer registration (done on TMS; the record and its TIN kept here) ----
         $reg = function (int $ago, ?RevenueCentre $office, RevenueCentre $taxOffice, string $type, string $name, ?string $rc, string $phone, string $address, string $nature, ?string $contact, User $by) use ($registrations) {
             return $this->at($ago, fn () => $registrations->receive([
                 'revenue_centre_id' => $office?->id, 'received_on' => $this->now->subDays($ago)->toDateString(), 'tax_office_id' => $taxOffice->id, 'type' => $type, 'name' => $name,
@@ -141,6 +142,12 @@ class DemoTaxpayerServiceSeeder extends Seeder
         $this->at(3, fn () => $registrations->reject($r->fresh(), 'Already registered as Funtua Grains Ventures (KT-1000005); gave the owner the TIN. A branch does not need its own TIN.', $funDesk));
 
         $reg(2, null, $hq, 'individual', 'Grace Okafor', null, '08000002011', 'GRA, Katsina', 'Employer of domestic staff', null, $desk);
+
+        // Registered at the TMS desk and recorded afterwards with its TIN
+        $this->at(3, fn () => $registrations->recordDone([
+            'revenue_centre_id' => null, 'received_on' => $this->now->subDays(3)->toDateString(), 'tax_office_id' => $hq->id, 'type' => 'business', 'name' => 'Dutsin-Ma Agro Supplies Ltd',
+            'rc_number' => 'RC-300009', 'phone' => '08000002029', 'email' => null, 'address' => 'Dutsin-Ma Road, Katsina', 'business_nature' => 'Farm inputs', 'contact_person' => 'Hadiza Bello',
+        ], 'KT-2000003', $this->now->subDays(3)->toDateString(), $desk));
 
         // ---- Outreach ----
         foreach ([

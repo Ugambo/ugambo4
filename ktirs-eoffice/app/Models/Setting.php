@@ -88,8 +88,8 @@ class Setting extends Model
                 'Enquiries and requests not resolved in this time are overdue; the person it is assigned to and the manager are reminded. An urgent case is due the next working day.'],
             'complaint_days' => ['Working days to resolve a complaint', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Taxpayer service',
                 'The manager is told of every complaint when it is received.'],
-            'registration_days' => ['Working days to issue a TIN', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Taxpayer service',
-                'TIN requests still open after this time are shown as overdue.'],
+            'registration_days' => ['Working days to register a taxpayer on TMS', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Taxpayer service',
+                'Registrations not recorded as done on TMS after this time are shown as overdue.'],
 
             'ict_days_high' => ['Working days to fix a high-priority ICT request', 'int', ['required', 'integer', 'min:1', 'max:30'], 'ICT help desk',
                 'A critical request (nobody can work, a whole office is down) is due the same working day.'],

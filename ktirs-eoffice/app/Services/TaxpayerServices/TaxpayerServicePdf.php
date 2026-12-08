@@ -10,7 +10,7 @@ use App\Support\TaxpayerServiceAccess;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Symfony\Component\HttpFoundation\Response;
 
-/** The acknowledgment slip for a case or a TIN request, and the TIN notification letter, on the KTIRS letterhead. */
+/** The acknowledgment slip for a case or a registration, and the TIN notification letter, on the KTIRS letterhead. */
 class TaxpayerServicePdf
 {
     public function __construct(private DocumentPdfService $pdfs) {}
@@ -34,12 +34,12 @@ class TaxpayerServicePdf
         $reg->loadMissing('office', 'creator', 'taxOffice');
 
         return $this->render('pdf.service-slip', [
-            'number' => $reg->number, 'what' => 'request for a Taxpayer Identification Number (TIN)', 'receivedBy' => $reg->creator->name, 'office' => $reg->officeName(),
+            'number' => $reg->number, 'what' => 'papers for registration as a taxpayer (TIN)', 'receivedBy' => $reg->creator->name, 'office' => $reg->officeName(),
             'rows' => [
                 'Received' => $reg->received_on->format('j F Y'), 'Applicant' => $reg->name, 'Type' => $reg->type->label(), 'Registration number' => $reg->rc_number,
                 'Phone' => $reg->phone, 'Tax office' => $reg->taxOffice->name,
             ],
-            'promise' => 'We aim to give you your TIN by '.$reg->dueOn()->format('l j F Y').', once your papers are complete. You will be told by phone or email.',
+            'promise' => 'We aim to register you and give you your TIN by '.$reg->dueOn()->format('l j F Y').', once your papers are complete. You will be told by phone or email.',
         ], 'acknowledgment-'.str_replace('/', '-', $reg->number).'.pdf');
     }
 

@@ -25,7 +25,7 @@ class TaxpayerServiceReportService
     public const REPORTS = [
         'cases' => ['Service desk performance', 'Cases received in the period by what they were about, how they came in and where: how many were resolved, how many on time, how long it took and how taxpayers rated the service.'],
         'complaints' => ['Complaints', 'Every complaint received in the period, where it stands and whether it was resolved in time.'],
-        'registrations' => ['TIN registration', 'Requests for a TIN received in the period by kind of taxpayer and office, how long it took to issue the TIN, and the TINs issued.'],
+        'registrations' => ['Taxpayer registration (TMS)', 'Registrations received in the period by kind of taxpayer and office, how long the registration on TMS took, and the taxpayers registered with their TINs.'],
         'outreach' => ['Taxpayer education and outreach', 'Workshops, broadcasts, visits and campaigns held in the period, and how many people they reached.'],
     ];
 
@@ -121,7 +121,7 @@ class TaxpayerServiceReportService
                 $set->filter(fn ($r) => $r->isOverdue())->count(), $issued->isEmpty() ? '—' : number_format($issued->avg(fn ($r) => WorkingDays::between($r->received_on, $r->issued_on)), 1),
             ];
         };
-        $columns = [['', 'left'], ['Received', 'right'], ['TIN issued', 'right'], ['Rejected', 'right'], ['Being processed', 'right'], ['Overdue', 'right'], ['Average working days to TIN', 'right']];
+        $columns = [['', 'left'], ['Received', 'right'], ['Registered on TMS', 'right'], ['Closed', 'right'], ['Being processed', 'right'], ['Overdue', 'right'], ['Average working days to register', 'right']];
         $byType = collect(TaxpayerType::cases())->map(fn ($t) => $line($t->label(), $regs->where('type', $t)))->filter(fn ($r) => $r[1] > 0)->values()->all();
         $names = RevenueCentre::pluck('name', 'id');
         $byOffice = $regs->groupBy(fn ($r) => (int) $r->revenue_centre_id)->sortKeys()->map(fn ($set, $id) => $line(self::officeName($id ?: null, $names), $set))->values()->all();
@@ -132,7 +132,7 @@ class TaxpayerServiceReportService
             ['title' => 'By kind of taxpayer', 'rows' => $byType, 'columns' => array_replace($columns, [0 => ['Kind', 'left']]), 'foot' => $byType ? $line('Total', $regs) : null,
                 'note' => 'Overdue: still open '.(int) Setting::get('registration_days', 3).' working days after receipt.'],
             ['title' => 'By office where received', 'rows' => $byOffice, 'columns' => array_replace($columns, [0 => ['Office', 'left']]), 'foot' => null, 'note' => null],
-            ['title' => 'TINs issued in the period', 'rows' => $issued->map(fn ($r) => [
+            ['title' => 'Registered on TMS in the period', 'rows' => $issued->map(fn ($r) => [
                 ['text' => $r->number, 'url' => route('taxpayer-service.registrations.show', $r)], $r->name, $r->type->label(), $r->tin, $r->issued_on->format('j M Y'), $r->taxOffice->name,
             ])->all(), 'columns' => [['Request', 'left'], ['Taxpayer', 'left'], ['Kind', 'left'], ['TIN', 'left'], ['Issued', 'left'], ['Tax office', 'left']], 'foot' => null, 'note' => null],
         ]];

@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** Where a TIN registration request stands. */
+/** Where a taxpayer's registration stands. The registration itself is done on TMS; the TIN it gives is recorded here. */
 enum RegistrationStatus: string
 {
     case Received = 'received';
@@ -15,9 +15,9 @@ enum RegistrationStatus: string
     {
         return match ($this) {
             self::Received => 'Received',
-            self::Query => 'Documents missing (queried)',
-            self::Submitted => 'Sent for a TIN',
-            self::Issued => 'TIN issued',
+            self::Query => 'Papers missing (queried)',
+            self::Submitted => 'Being registered on TMS',
+            self::Issued => 'Registered on TMS',
             self::Rejected => 'Rejected',
         };
     }

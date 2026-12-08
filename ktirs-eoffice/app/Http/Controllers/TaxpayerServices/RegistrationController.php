@@ -5,19 +5,22 @@ namespace App\Http\Controllers\TaxpayerServices;
 use App\Enums\RegistrationStatus;
 use App\Enums\TaxpayerType;
 use App\Http\Controllers\Controller;
+use App\Models\Attachment;
 use App\Models\RevenueCentre;
 use App\Models\TinRegistration;
 use App\Services\TaxpayerServices\RegistrationService;
 use App\Services\TaxpayerServices\TaxpayerServicePdf;
+use App\Support\Attachments;
 use App\Support\TaxpayerServiceAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Spatie\Activitylog\Models\Activity;
 use Symfony\Component\HttpFoundation\Response;
 
-/** TIN registration requests: received, checked, sent for a TIN, and the taxpayer added to the register. */
+/** Records of taxpayer registration on TMS: papers received and checked, the registration on TMS, the TIN recorded and the taxpayer added to the register. */
 class RegistrationController extends Controller
 {
     public function __construct(private RegistrationService $service) {}
@@ -62,17 +65,25 @@ class RegistrationController extends Controller
             'name' => ['required', 'string', 'max:255'], 'rc_number' => ['nullable', 'string', 'max:30'], 'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'], 'address' => ['required', 'string', 'max:255'], 'business_nature' => ['nullable', 'string', 'max:255'],
             'contact_person' => ['nullable', 'string', 'max:255'], 'tax_office_id' => ['required', 'integer', 'exists:revenue_centres,id'],
-        ]);
-        $reg = $this->service->receive($data, $request->user());
+            'done_on_tms' => ['nullable', 'boolean'], 'tin' => ['exclude_unless:done_on_tms,1', 'required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\/]+$/'],
+            'registered_on' => ['exclude_unless:done_on_tms,1', 'required', 'date'],
+            ...Attachments::rules('papers'),
+        ], ['tin.required' => 'Give the TIN that TMS gave.'] + Attachments::messages('papers'));
+        if (! empty($data['done_on_tms'])) {
+            $reg = $this->service->recordDone($data, $data['tin'], $data['registered_on'], $request->user(), $request->file('papers'));
 
-        return redirect()->route('taxpayer-service.registrations.show', $reg)->with('status', 'TIN request '.$reg->number.' recorded. Tick the papers seen.');
+            return redirect()->route('taxpayer-service.registrations.show', $reg)->with('status', 'Registration recorded and '.$reg->name.' added to the register. Print the TIN notification.');
+        }
+        $reg = $this->service->receive($data, $request->user(), $request->file('papers'));
+
+        return redirect()->route('taxpayer-service.registrations.show', $reg)->with('status', 'Registration '.$reg->number.' recorded. Tick the papers seen.');
     }
 
     public function show(Request $request, TinRegistration $registration): View
     {
         $user = $request->user();
         abort_unless(TaxpayerServiceAccess::canSeeOffice($user, $registration->revenue_centre_id), 403);
-        $registration->load('office', 'taxOffice', 'creator', 'decider', 'taxpayer');
+        $registration->load('office', 'taxOffice', 'creator', 'decider', 'taxpayer', 'attachments');
 
         return view('taxpayer-service.registrations.show', [
             'reg' => $registration, 'canWork' => TaxpayerServiceAccess::canWorkAt($user, $registration->revenue_centre_id),
@@ -101,7 +112,7 @@ class RegistrationController extends Controller
     {
         $this->service->submit($registration, $request->user());
 
-        return back()->with('status', 'Sent for a TIN.');
+        return back()->with('status', 'Marked as being registered on TMS. Record the TIN once TMS gives it.');
     }
 
     public function issue(Request $request, TinRegistration $registration): RedirectResponse
@@ -117,7 +128,28 @@ class RegistrationController extends Controller
         $data = $request->validate(['rejection_reason' => ['required', 'string', 'max:2000']]);
         $this->service->reject($registration, $data['rejection_reason'], $request->user());
 
-        return back()->with('status', 'Request rejected.');
+        return back()->with('status', 'Registration closed.');
+    }
+
+    public function papers(Request $request, TinRegistration $registration): RedirectResponse
+    {
+        $request->validate(['papers' => ['required', 'array', 'max:'.Attachments::MAX_FILES], 'papers.*' => Attachments::rules('papers')['papers.*']], Attachments::messages('papers'));
+        $this->service->addPapers($registration, $request->file('papers'), $request->user());
+
+        return back()->with('status', 'Papers added.');
+    }
+
+    public function attachment(Request $request, TinRegistration $registration, Attachment $attachment): Response
+    {
+        abort_unless(TaxpayerServiceAccess::canSeeOffice($request->user(), $registration->revenue_centre_id), 403);
+        abort_unless($attachment->attachable_type === $registration->getMorphClass() && (int) $attachment->attachable_id === $registration->id, 404);
+        abort_unless(Storage::disk($attachment->disk)->exists($attachment->path), 404);
+        activity('taxpayer_service')->causedBy($request->user())->performedOn($registration)->event('download')
+            ->withProperties(['file' => $attachment->original_name, 'ip' => $request->ip()])->log('Downloaded a paper from '.$registration->number);
+
+        return Storage::disk($attachment->disk)->download($attachment->path, $attachment->original_name, [
+            'Content-Type' => $attachment->mime, 'Cache-Control' => 'no-store, private', 'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function slip(Request $request, TinRegistration $registration, TaxpayerServicePdf $pdf): Response

@@ -234,7 +234,7 @@ class SeederTest extends TestCase
         $this->assertTrue(TaxAdminAccess::isManager(User::where('staff_id', 'DEMO-0013')->sole()));
         $this->assertTrue(User::where('staff_id', 'DEMO-0036')->sole()->canSeeTaxAdmin());
         $this->assertFalse(User::where('staff_id', 'DEMO-0039')->sole()->canSeeTaxAdmin(), 'tax auditors do not see taxpayers\' affairs here');
-        $this->assertSame(10, Taxpayer::count(), 'eight taxpayers, and two registered through the TIN requests');
+        $this->assertSame(11, Taxpayer::count(), 'eight taxpayers, and three whose registration on TMS was recorded');
         $this->assertEquals(['draft' => 1, 'issued' => 6, 'objected' => 1, 'revised' => 1], Assessment::get()->countBy(fn ($a) => $a->status->value)->all());
         $this->assertSame(17, TaxCollection::count());
         $this->assertSame(1, TaxCollection::whereNull('bank_line_id')->count());
@@ -257,7 +257,7 @@ class SeederTest extends TestCase
         $this->assertFalse(User::where('staff_id', 'DEMO-0046')->sole()->canSeeTaxpayerService(), 'tax officers only see the cases referred to them');
         $this->assertSame(14, ServiceCase::count());
         $this->assertEquals(['closed' => 6, 'in_progress' => 2, 'open' => 4, 'resolved' => 2], ServiceCase::get()->countBy(fn ($c) => $c->status->value)->sortKeys()->all());
-        $this->assertEquals(['issued' => 2, 'query' => 1, 'received' => 2, 'rejected' => 1, 'submitted' => 1], TinRegistration::get()->countBy(fn ($r) => $r->status->value)->sortKeys()->all());
+        $this->assertEquals(['issued' => 3, 'query' => 1, 'received' => 2, 'rejected' => 1, 'submitted' => 1], TinRegistration::get()->countBy(fn ($r) => $r->status->value)->sortKeys()->all());
         $this->assertSame(6, OutreachEvent::count());
 
         // ICT: equipment at each stage, help desk requests at each stage, licences

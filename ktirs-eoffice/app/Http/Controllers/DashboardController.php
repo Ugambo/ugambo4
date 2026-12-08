@@ -247,7 +247,7 @@ class DashboardController extends Controller
             ];
         }
 
-        // Taxpayer service: open and overdue cases, complaints, TIN requests, this month's TINs
+        // Taxpayer service: open and overdue cases, complaints, registrations, taxpayers registered this month
         $servicePanel = null;
         if ($user->canSeeTaxpayerService()) {
             $cases = TaxpayerServiceAccess::scopeCases(ServiceCase::open(), $user)->get(['id', 'category', 'status', 'due_on', 'assigned_to']);

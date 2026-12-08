@@ -290,7 +290,7 @@
                 <div><dt class="text-gray-500">With you</dt><dd class="text-2xl font-bold"><a href="{{ route('taxpayer-service.cases.index', ['status' => 'mine']) }}" class="hover:underline">{{ $sp['mine'] }}</a></dd></div>
                 <div><dt class="text-gray-500">Overdue</dt><dd class="text-2xl font-bold {{ $sp['overdue'] ? 'text-red-700' : '' }}"><a href="{{ route('taxpayer-service.cases.index', ['status' => 'overdue']) }}" class="hover:underline">{{ $sp['overdue'] }}</a></dd></div>
                 <div><dt class="text-gray-500">Complaints open</dt><dd class="text-2xl font-bold {{ $sp['complaints'] ? 'text-gold-800' : '' }}"><a href="{{ route('taxpayer-service.cases.index', ['category' => 'complaint']) }}" class="hover:underline">{{ $sp['complaints'] }}</a></dd></div>
-                <div><dt class="text-gray-500">TIN requests being processed</dt><dd class="text-2xl font-bold"><a href="{{ route('taxpayer-service.registrations.index') }}" class="hover:underline">{{ $sp['registrations'] }}</a></dd></div>
+                <div><dt class="text-gray-500">Registrations being processed</dt><dd class="text-2xl font-bold"><a href="{{ route('taxpayer-service.registrations.index') }}" class="hover:underline">{{ $sp['registrations'] }}</a></dd></div>
                 <div><dt class="text-gray-500">TINs issued this month</dt><dd class="text-2xl font-bold"><a href="{{ route('taxpayer-service.registrations.index', ['status' => 'issued']) }}" class="hover:underline">{{ $sp['tins'] }}</a></dd></div>
             </dl>
         </section>

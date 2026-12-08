@@ -12,14 +12,14 @@ use Illuminate\Console\Command;
 
 /**
  * Working days: tells whoever has a service desk case that is due today or overdue; the managers
- * of overdue cases and complaints; and the desk where a TIN request was received of requests
- * past the days allowed. One notice per person.
+ * of overdue cases and complaints; and the desk where a registration was received of those not
+ * registered on TMS within the days allowed. One notice per person.
  */
 class TaxpayerServiceReminders extends Command
 {
     protected $signature = 'taxpayerservice:reminders';
 
-    protected $description = 'Remind staff of taxpayer cases due or overdue, managers of overdue cases and complaints, the desk of TIN requests overdue';
+    protected $description = 'Remind staff of taxpayer cases due or overdue, managers of overdue cases and complaints, the desk of registrations overdue';
 
     public function handle(): int
     {
@@ -63,7 +63,7 @@ class TaxpayerServiceReminders extends Command
             $parts = array_filter([
                 isset($l['mine']) ? 'Taxpayer cases with you: '.implode(', ', array_unique($l['mine'])) : null,
                 isset($l['overdue']) ? $l['overdue'].' case(s) past their due date'.(isset($l['complaints']) ? ', '.$l['complaints'].' of them complaints' : '') : null,
-                isset($l['tin']) ? 'TIN requests overdue: '.implode(', ', array_unique($l['tin'])) : null,
+                isset($l['tin']) ? 'Registrations not yet done on TMS: '.implode(', ', array_unique($l['tin'])) : null,
             ]);
             [$route, $params] = match (true) {
                 isset($l['mine']) => ['taxpayer-service.cases.index', ['status' => 'mine']],

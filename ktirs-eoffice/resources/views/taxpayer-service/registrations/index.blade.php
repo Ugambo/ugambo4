@@ -1,5 +1,5 @@
-<x-app-layout title="TIN registration">
-    <x-slot name="header">TIN registration</x-slot>
+<x-app-layout title="Taxpayer registration (TMS)">
+    <x-slot name="header">Taxpayer registration (records of TMS registration)</x-slot>
     @include('taxpayer-service.partials.nav')
 
     <form method="GET" class="card mb-4 grid grid-cols-2 gap-3 p-4 [&>*]:min-w-0 lg:grid-cols-6">
@@ -12,13 +12,13 @@
                 @foreach($types as $v => $l)<option value="{{ $v }}" @selected(($filters['type'] ?? '') === $v)>{{ $l }}</option>@endforeach</select></div>
         <div class="col-span-2 flex flex-wrap items-end gap-2">
             <button class="btn-secondary">Show</button>
-            @if($canAdd)<a href="{{ route('taxpayer-service.registrations.create') }}" class="btn-primary whitespace-nowrap"><x-icon name="plus" class="h-4 w-4" /> New TIN request</a>@endif
+            @if($canAdd)<a href="{{ route('taxpayer-service.registrations.create') }}" class="btn-primary whitespace-nowrap"><x-icon name="plus" class="h-4 w-4" /> Record a registration</a>@endif
         </div>
     </form>
 
     <section class="card">
         <div class="overflow-x-auto"><table class="table">
-            <thead><tr><th>Request</th><th>Applicant</th><th>Received at · tax office</th><th>TIN</th><th>Status</th></tr></thead>
+            <thead><tr><th>Record</th><th>Applicant</th><th>Received at · tax office</th><th>TIN</th><th>Status</th></tr></thead>
             <tbody>
             @forelse($regs as $r)
                 <tr>
@@ -29,7 +29,7 @@
                     <td class="whitespace-nowrap"><span class="badge {{ $r->status->badgeClasses() }}">{{ $r->status->label() }}</span>@if($r->isOverdue())<div class="text-xs font-medium text-red-700">overdue</div>@endif</td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="py-6 text-center text-gray-500">No TIN requests match.</td></tr>
+                <tr><td colspan="5" class="py-6 text-center text-gray-500">No registrations match.</td></tr>
             @endforelse
             </tbody>
         </table></div>
