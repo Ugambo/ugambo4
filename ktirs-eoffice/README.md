@@ -30,8 +30,9 @@ files and approvals moving online between directorates.
 | 9g | ICT: help desk for every member of staff (deadlines by priority, technicians, ratings), equipment register with issue, repair and disposal history and a handover form, licences and renewals, reports; a Front desk unit in every Area Revenue Office | **Done** |
 | 9h | Transport: vehicle requests approved by the head of unit and allocated a vehicle and driver (no clashes, no expired papers or licences), a trip authority, the fleet register with papers and services, drivers, fuel log, maintenance jobs, reports; a Transport unit under Administration | **Done** |
 | 9i | Legal Services: matters in court (from Tax Audit's referrals or opened by Legal) with the court diary, sittings, judgment, appeal and recovery; requests for legal advice from any member of staff with deadlines and a signed advice; the register of the Service's agreements with renewals and notices; reports | **Done** |
-| 11 | Management meetings: committees (chair, secretary, members, a file for the minutes); meetings called with a notice and agenda (members propose items), papers, attendance, minutes item by item approved by whoever chaired and filed; action points with an owner and a due date, followed up until done; reports | **Done** |
 | 10 | Hardening and deployment: security review, two-step sign-in (TOTP) for every account, backups with restore, system health checks, [`DEPLOY.md`](DEPLOY.md), [`USER-GUIDE.md`](USER-GUIDE.md) | **Done** |
+| 11 | Management meetings: committees (chair, secretary, members, a file for the minutes); meetings called with a notice and agenda (members propose items), papers, attendance, minutes item by item approved by whoever chaired and filed; action points with an owner and a due date, followed up until done; reports | **Done** |
+| 12 | Correspondence tracking for the EC's and the EDs' offices: replies we owe to letters received (due date, officer, chasers; done when the reply is dispatched) and replies we await to letters sent (a reminder; done when Registry logs their letter quoting our reference); reminders and reports | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -70,6 +71,7 @@ Sign in with an **email or staff ID**:
 | Taxpayer service: Director (manager) · officer at the desk at headquarters · front desk officer (Funtua) | `DEMO-0048` · `DEMO-0049` · `DEMO-0050` |
 | ICT: Director (manager) · ICT officers (technicians) | `DEMO-0051` · `DEMO-0052`, `DEMO-0053` |
 | Meetings: chair and secretary of the Executive Management Committee · chair and secretary of the AGSD management meeting | `DEMO-0001`, `DEMO-0032` · `DEMO-0016`, `DEMO-0017` |
+| Correspondence: P.A. to the EC (replies of the EC's office) · Director, Field Operations (has a reply overdue) · P.A. to the ED, Revenue Operations (waiting for a reply) | `DEMO-0032` · `DEMO-0010` · `DEMO-0033` |
 | Transport: Director of Administration (manager) · Head of Transport (manager) · transport officer · drivers | `DEMO-0016` · `DEMO-0054` · `DEMO-0055` · `DEMO-0056` to `DEMO-0058` |
 
 All `DEMO-` users share the demo password printed by the seeder. Demo users are only seeded outside
@@ -1249,6 +1251,48 @@ php artisan optimize
 
 No roles to add: who may do what follows from the committee (chair, secretary, member) and the rank.
 
+## What Phase 12 contains: correspondence tracking
+
+**Correspondence** (sidebar → *Correspondence*) follows up the replies of the EC's office and each ED's office. It sits on
+the letters already in the e-Office: nothing is typed twice.
+
+- **Replies we owe:** on an incoming letter's page, the office (the EC or the ED, and their P.A.s) answers *Does it
+  need a reply?* with a **due date** (by default 10 working days from receipt, 3 if the letter was logged as urgent)
+  and the **officer** who prepares the reply (by default whoever holds the letter). The officer is told; if they cannot
+  open the letter they are copied in.
+- **Done by itself:** when a letter written with *Reply by letter* (or *Write the reply*) is **dispatched** by
+  Registry, the reply is recorded as sent, on time or late. A reply that went another way (phone, a meeting, a letter
+  outside the e-Office) is **closed** with a reason and a note; a reply already in the e-Office can be **linked** by its
+  reference.
+- **Chasers:** the office **chases** the officer (they are told, and the chase is counted), **changes the due date**
+  (with a reason), or **gives it to someone else**. The officer **records progress**.
+- **Replies we await:** on one of our letters (approved or dispatched), *Do we expect a reply?* sets the date we expect
+  an answer by (by default 15 working days from dispatch) and who follows it up. *Write a reminder letter* starts a
+  letter to the same addressee; a reminder by phone is recorded. When Registry logs their letter and types our
+  reference in *In reply to our letter*, it is linked and the office is told; otherwise it is linked by hand.
+- **Reminders** (weekdays): officers, of replies due in two working days; the officer and the office's P.A.s, of replies
+  overdue and replies we await past their date (the day after, then on Mondays); and on Mondays each EC and ED, of how
+  many of their office's are overdue.
+- **Lists and reports:** *Replies we owe* and *Replies we await* (open, overdue, due in 5 working days, answered,
+  closed; officers see only theirs). Reports for the offices (the EC: all): replies by office (on time, late, still
+  open, working days to reply), replies owed by officer, and everything still open; CSV and PDF.
+- **Settings** (*Admin → Settings → Correspondence*): the working days for a reply, an urgent reply, and a reply we await.
+
+The demo has, for the EC's office: the Ministry of Finance's urgent request with the Director of Field Operations
+(overdue, chased), a House of Assembly committee's request replied to on time, and a forum invitation closed (answered
+by phone); for the ED, Revenue Operations' office: an objection with the Director of Personal Income Tax (due soon),
+the workshop invitation to the Traders Association (past the date to confirm, a reminder recorded) and a request to
+FIRS whose reply Registry logged with our reference.
+
+### Upgrading an existing install to Phase 12
+
+```bash
+php artisan migrate      # reply trackers and their history
+php artisan optimize
+```
+
+No roles to add: the EC, the EDs and their P.A.s run their office's follow-up; officers see the replies given to them.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -1268,7 +1312,8 @@ records overdue, enforcement follow-ups due) and `roadtax:reminders` (weekdays, 
 confirmed closed) and `transport:reminders` (weekdays, 08:25: requests to approve or allocate, trips late back,
 vehicle papers, services and drivers' licences due) and `legal:reminders` (weekdays, 08:30: sittings coming and not
 recorded, advice due, referrals waiting, agreements ending) and `meetings:reminders` (weekdays, 07:45: meetings tomorrow,
-action points due and overdue, proposals waiting, minutes late or waiting for the chair). `eoffice:backup` runs nightly at 01:30 (and within a minute of
+action points due and overdue, proposals waiting, minutes late or waiting for the chair) and `correspondence:reminders` (weekdays, 07:35:
+replies due and overdue, replies awaited past their date). `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -1420,6 +1465,13 @@ app/Services/Meetings/MeetingPdf.php   the notice and agenda, the minutes (PDF)
 app/Services/Meetings/MeetingReportService.php   the three meetings reports
 app/Http/Controllers/Meetings/         committees, meetings, action points, reports
 app/Console/Commands/MeetingReminders.php
+app/Models/{ReplyTracker,ReplyTrackerEvent}.php   Correspondence: replies owed and awaited, and their follow-up
+app/Support/CorrespondenceAccess.php   which office a letter belongs to; who runs, sees and acts on a reply
+app/Services/Correspondence/CorrespondenceService.php   follow up, chase, due date, reassign, link, close, reopen; answered on dispatch and on logging
+app/Services/Correspondence/ReplyReportService.php   the three correspondence reports
+app/Http/Controllers/Correspondence/   the lists, the actions on a letter's page, reports
+resources/views/correspondence/partials/panel.blade.php   the reply panel on a letter's page
+app/Console/Commands/CorrespondenceReminders.php
 app/Support/TwoFactor.php              two-step sign-in: secrets, QR code, codes without replay, recovery codes
 app/Http/Controllers/TwoFactorController.php, Auth/TwoFactorChallengeController.php   set-up and the code at sign-in
 app/Http/Middleware/RequireTwoFactor.php   sends those who must use it to the set-up page

@@ -3,7 +3,7 @@
 The e-Office replaces paper memos, letters, files and registers at the Katsina State Internal Revenue
 Service. Everything you send, approve or file moves online, and every step is recorded.
 
-Part 1 is for **everyone**. Part 2 covers what each **post** does (Directors, EDs, the EC, P.A.s, chairs and secretaries of committees).
+Part 1 is for **everyone**. Part 2 covers what each **post** does (Directors, EDs, the EC, P.A.s, chairs and secretaries of committees, the offices following up replies).
 Part 3 covers the **units with their own registers** (Registry, HR, Stores, Revenue, Finance, Tax Audit,
 Road Taxes, Tax Administration, Taxpayer Service, ICT, Transport, Legal). Part 4 is for **ICT administrators**.
 
@@ -135,6 +135,7 @@ A document not yet signed prints as a watermarked working copy.
 | Ask for legal advice | *Legal → Ask Legal*. |
 | Propose an item for a meeting of your committee | Open the meeting under *Meetings* and use *Propose an item* (until the meeting starts). The secretary accepts or declines it. |
 | See and close your action points from meetings | *Meetings → Action points*. Record progress, then *Mark as done*. |
+| Prepare a reply you have been asked for | *Correspondence* lists them with their due dates. Open the letter, *Write the reply*, and record progress on the letter's page. When Registry dispatches your reply it is marked done. |
 
 ---
 
@@ -175,6 +176,21 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
   filed in the committee's file and the owners of action points are told.
 - *Meetings → Action points* shows the committee's action points; you can reopen one or give it to someone else.
   *Meetings → Reports* shows late minutes and overdue action points.
+
+## The EC's and EDs' offices: following up replies
+
+- On an incoming letter's page, *Does it need a reply?*: set the due date and who prepares the reply. They are told and
+  reminded; you can *Chase*, *Change the due date* or *Give it to someone else*. When the reply is dispatched it closes
+  by itself; if it was answered another way, *Close* it with a note.
+- On one of our letters, *Do we expect a reply?*: set the date. Past it, you are reminded to send a reminder (*Write a
+  reminder letter*, or record a phone call). When Registry logs their letter with our reference it closes by itself.
+- *Correspondence → Replies we owe / Replies we await* shows what is open and overdue; *Reports* shows replies on time
+  and late by office and by officer.
+
+## Registry: replies to our letters
+
+When you log a letter that quotes one of our references (after "Your ref."), type it in *In reply to our letter*: it
+is linked to our letter and the office waiting for the reply is told.
 
 ---
 

@@ -155,6 +155,7 @@ class IncomingController extends Controller
             'sender_contact' => ['nullable', 'string', 'max:100'],
             'external_reference' => ['nullable', 'string', 'max:100'],
             'external_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'in_reply_to' => ['nullable', 'string', 'max:100'],
             'received_at' => ['required', 'date', 'before_or_equal:'.now()->addMinutes(5)->toDateTimeString()],
             'received_via' => ['required', new Enum(DeliveryMethod::class)],
             'subject' => ['required', 'string', 'max:250'],

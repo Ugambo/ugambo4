@@ -102,6 +102,9 @@ return [
     'legal_agreement_notice_days' => 60,
     'meeting_action_days' => 10,
     'meeting_minutes_days' => 5,
+    'reply_owed_days' => 10,
+    'reply_owed_urgent_days' => 3,
+    'reply_awaited_days' => 15,
 
     /*
     | Directorate registers: besides the people in a document's trail, these may

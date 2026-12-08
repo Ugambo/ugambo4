@@ -11,6 +11,7 @@ use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\User;
 use App\Notifications\OfficeNotice;
+use App\Services\Correspondence\CorrespondenceService;
 use App\Services\DocumentWorkflow;
 use App\Support\Attachments;
 use App\Support\HtmlBody;
@@ -32,7 +33,7 @@ use Illuminate\Validation\ValidationException;
  */
 class RegistryService
 {
-    public function __construct(private DocumentWorkflow $workflow) {}
+    public function __construct(private DocumentWorkflow $workflow, private CorrespondenceService $replies) {}
 
     /**
      * Logs an external letter and hands it to its first recipient.
@@ -64,8 +65,13 @@ class RegistryService
                     'sender_address' => $data['sender_address'] ?? null,
                     'sender_contact' => $data['sender_contact'] ?? null,
                     'enclosures' => $data['enclosures'] ?? null,
+                    'our_reference' => $data['in_reply_to'] ?? null,
                 ], fn ($v) => $v !== null && $v !== '') ?: null,
             ]);
+            // Their reply to one of our letters: linked when they quote a reference the e-Office gave
+            if (! empty($data['in_reply_to'])) {
+                $doc->related_document_id = Document::where('reference', trim($data['in_reply_to']))->where('type', DocumentType::Outgoing->value)->value('id');
+            }
             $doc->created_by = $registrar->id;
             // The office (EC's or an ED's) whose P.A. looks after the letter
             $doc->office_id = Office::principalFor($to)?->id;
@@ -86,6 +92,7 @@ class RegistryService
             Attachments::storeMany($others, $doc, $registrar, 'scan');
 
             $this->workflow->receive($doc, $registrar, $to, $minute);
+            $this->replies->replyReceived($doc->fresh(), $registrar);
 
             return $doc->fresh();
         });
@@ -207,6 +214,7 @@ class RegistryService
                 $this->workflow->recordDispatched($dispatch->document, $by,
                     'Dispatched '.$dispatch->dispatched_at->format('j M Y').': '.$how.'. Register no. '.$dispatch->dispatch_number.'.',
                     array_filter([$dispatch->requester]));
+                $this->replies->replyDispatched($dispatch->document, Carbon::parse($dispatch->dispatched_at), $by);
             }
         });
     }

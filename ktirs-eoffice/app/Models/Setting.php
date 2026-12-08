@@ -122,6 +122,13 @@ class Setting extends Model
             'meeting_minutes_days' => ['Working days to get minutes approved', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Meetings',
                 'Minutes not approved this many working days after the meeting are shown as late; the secretary (or the chair) is reminded.'],
 
+            'reply_owed_days' => ['Working days to reply to a letter', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Correspondence',
+                'Suggested as the due date when an office starts following up a reply it owes, counted from the day the letter was received.'],
+            'reply_owed_urgent_days' => ['Working days to reply to an urgent letter', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Correspondence',
+                'The same, for letters logged as urgent.'],
+            'reply_awaited_days' => ['Working days to wait for a reply to our letter', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Correspondence',
+                'Suggested as the date by which a reply is expected, counted from the day our letter was dispatched.'],
+
             'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
             'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',
                 'public: anyone with the code sees reference, date, signatories and status. login: staff must sign in.',

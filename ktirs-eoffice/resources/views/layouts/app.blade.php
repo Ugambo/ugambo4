@@ -63,6 +63,14 @@
                 <x-sidebar-link route="dispatch.index" match="dispatch.*" icon="truck" label="Dispatch"
                                 :count="$user->canLogLetters() ? \App\Models\Dispatch::inRegisterOf($user)->where('status', 'pending')->count() : null" />
             @endif
+            @php
+                $runsOffice = \App\Support\CorrespondenceAccess::runsAny($user);
+                $repliesMine = \App\Models\ReplyTracker::owed()->dueBy(\App\Support\WorkingDays::add(today(), 2)->toDateString())->where('officer_id', $user->id);
+            @endphp
+            @if($runsOffice || \App\Models\ReplyTracker::where('officer_id', $user->id)->exists())
+                <x-sidebar-link route="correspondence.index" match="correspondence.*" icon="clock" label="Correspondence"
+                                :count="((clone $repliesMine)->count() + ($runsOffice ? \App\Support\CorrespondenceAccess::scopeRun(\App\Models\ReplyTracker::overdue(), $user)->where('officer_id', '!=', $user->id)->count() : 0)) ?: null" />
+            @endif
             <x-sidebar-link route="files.index" match="files.*" icon="folder" label="Files"
                             :count="\App\Models\FileRequest::where('status', 'pending')->whereHas('file', fn ($f) => $user->isFileManager() ? $f : $f->where('custodian_id', $user->id))->count() ?: null" />
         </div>

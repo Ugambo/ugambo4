@@ -71,6 +71,10 @@
                     @include('documents.partials.signatures')
                 @endif
 
+                @if($reply)
+                    @include('correspondence.partials.panel')
+                @endif
+
                 @include('documents.partials.timeline')
 
                 @if($canComment)

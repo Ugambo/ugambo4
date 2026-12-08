@@ -223,6 +223,37 @@
         </section>
     @endif
 
+    @if($correspondencePanel)
+        @php $cp = $correspondencePanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Correspondence</h3><a href="{{ route('correspondence.index') }}" class="text-sm text-brand-700 hover:underline">Replies we owe</a></div>
+            <div class="grid grid-cols-1 gap-4 p-4 text-sm lg:grid-cols-3">
+                <div class="lg:col-span-2">
+                    <p class="mb-2 text-gray-500">{{ $cp['runs'] ? 'Due next in your office' : 'Replies you are preparing' }}</p>
+                    <ul class="space-y-2">
+                        @foreach($cp['next'] as $t)
+                            <li class="flex flex-wrap items-start justify-between gap-2">
+                                <span><a href="{{ route('documents.show', $t->document) }}#reply" class="font-medium text-brand-700 hover:underline">{{ \Illuminate\Support\Str::limit($t->document->subject, 70) }}</a>
+                                    <span class="block text-xs text-gray-500">{{ $t->isOwed() ? 'From' : 'Awaited from' }} {{ $t->party() }} · {{ $t->officer?->name }}</span></span>
+                                <span class="badge {{ $t->stateClasses() }}">{{ $t->stateLabel() }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+                <dl class="grid grid-cols-2 gap-4">
+                    @if($cp['mine'])<div><dt class="text-gray-500">Replies you owe</dt><dd class="text-2xl font-bold"><a href="{{ route('correspondence.index', ['mine' => 1]) }}" class="hover:underline">{{ $cp['mine'] }}</a>
+                        @if($cp['mineOverdue'])<div class="text-xs font-normal text-red-700">{{ $cp['mineOverdue'] }} overdue</div>@endif</dd></div>@endif
+                    @if($cp['runs'])
+                        <div><dt class="text-gray-500">Replies we owe</dt><dd class="text-2xl font-bold"><a href="{{ route('correspondence.index') }}" class="hover:underline">{{ $cp['owed'] }}</a>
+                            @if($cp['owedOverdue'])<div class="text-xs font-normal text-red-700">{{ $cp['owedOverdue'] }} overdue</div>@endif</dd></div>
+                        <div><dt class="text-gray-500">Replies we await</dt><dd class="text-2xl font-bold"><a href="{{ route('correspondence.index', ['direction' => 'awaited']) }}" class="hover:underline">{{ $cp['awaited'] }}</a>
+                            @if($cp['awaitedOverdue'])<div class="text-xs font-normal text-red-700">{{ $cp['awaitedOverdue'] }} past their date</div>@endif</dd></div>
+                    @endif
+                </dl>
+            </div>
+        </section>
+    @endif
+
     @if($meetingsPanel)
         @php $mp = $meetingsPanel; @endphp
         <section class="card mt-6">

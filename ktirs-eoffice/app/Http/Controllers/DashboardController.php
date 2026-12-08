@@ -42,6 +42,7 @@ use App\Models\OfficeFile;
 use App\Models\Payment;
 use App\Models\Plate;
 use App\Models\Refund;
+use App\Models\ReplyTracker;
 use App\Models\RevenueCentre;
 use App\Models\RevenueReturn;
 use App\Models\RevenueTarget;
@@ -60,6 +61,7 @@ use App\Services\Finance\BudgetService;
 use App\Services\Finance\PaymentService;
 use App\Services\Revenue\ReturnService;
 use App\Services\RoadTax\CollectionService;
+use App\Support\CorrespondenceAccess;
 use App\Support\FinanceAccess;
 use App\Support\IctAccess;
 use App\Support\LegalAccess;
@@ -309,6 +311,25 @@ class DashboardController extends Controller
             $meetingsPanel = null;
         }
 
+        // Correspondence: replies the person owes, and their office's replies owed and awaited
+        $runsOffice = CorrespondenceAccess::runsAny($user);
+        $mineOwed = ReplyTracker::owed()->open()->where('officer_id', $user->id);
+        $office = fn () => CorrespondenceAccess::scopeRun(ReplyTracker::open(), $user);
+        $correspondencePanel = [
+            'runs' => $runsOffice,
+            'mine' => (clone $mineOwed)->count(),
+            'mineOverdue' => (clone $mineOwed)->where('due_on', '<', today()->toDateString())->count(),
+            'owed' => $runsOffice ? $office()->owed()->count() : 0,
+            'owedOverdue' => $runsOffice ? $office()->owed()->where('due_on', '<', today()->toDateString())->count() : 0,
+            'awaited' => $runsOffice ? $office()->awaited()->count() : 0,
+            'awaitedOverdue' => $runsOffice ? $office()->awaited()->where('due_on', '<', today()->toDateString())->count() : 0,
+            'next' => ($runsOffice ? $office() : ReplyTracker::open()->where('officer_id', $user->id))
+                ->with('document', 'officer')->orderBy('due_on')->limit(5)->get(),
+        ];
+        if ($correspondencePanel['next']->isEmpty()) {
+            $correspondencePanel = null;
+        }
+
         // Legal: the court diary, advice to give, referrals, agreements ending (Legal staff and the ED over it)
         $legalPanel = null;
         if ($user->canSeeAllLegal()) {
@@ -328,6 +349,7 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'meetingsPanel' => $meetingsPanel,
+            'correspondencePanel' => $correspondencePanel,
             'legalPanel' => $legalPanel,
             'transportPanel' => $transportPanel,
             'servicePanel' => $servicePanel,

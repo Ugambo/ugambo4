@@ -27,6 +27,8 @@
                 <x-form.input name="sender_address" label="Sender's address" class="sm:col-span-4" />
                 <x-form.input name="external_reference" label="Their reference" class="sm:col-span-2" />
                 <x-form.input name="external_date" label="Date on the letter" type="date" :max="now()->toDateString()" class="sm:col-span-2" />
+                <x-form.input name="in_reply_to" label="In reply to our letter (our reference)" class="sm:col-span-4"
+                              help="If the letter quotes one of our references (after 'Your ref.'), type it: the reply is linked to our letter and the office waiting for it is told." />
                 <x-form.input name="subject" label="Subject" required class="sm:col-span-4" help="As written on the letter." />
                 <div class="sm:col-span-4">
                     <label for="summary" class="form-label">Summary (optional)</label>

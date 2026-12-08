@@ -13,6 +13,8 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\Circulars\CircularController;
+use App\Http\Controllers\Correspondence\ReplyController;
+use App\Http\Controllers\Correspondence\ReplyReportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentPdfController;
@@ -645,6 +647,19 @@ Route::middleware('auth')->group(function () {
 
         Route::get('reports/{report?}', [LegalReportController::class, 'show'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(LegalReportService::REPORTS))->name('reports');
+    });
+
+    Route::prefix('correspondence')->name('correspondence.')->group(function () {
+        Route::get('/', [ReplyController::class, 'index'])->name('index');
+        Route::get('reports/{report?}', [ReplyReportController::class, 'show'])->name('reports');
+        Route::post('letters/{document}/follow-up', [ReplyController::class, 'store'])->name('store');
+        Route::post('{tracker}/chase', [ReplyController::class, 'chase'])->name('chase');
+        Route::post('{tracker}/note', [ReplyController::class, 'note'])->name('note');
+        Route::post('{tracker}/due', [ReplyController::class, 'due'])->name('due');
+        Route::post('{tracker}/reassign', [ReplyController::class, 'reassign'])->name('reassign');
+        Route::post('{tracker}/attach', [ReplyController::class, 'attach'])->name('attach');
+        Route::post('{tracker}/close', [ReplyController::class, 'close'])->name('close');
+        Route::post('{tracker}/reopen', [ReplyController::class, 'reopen'])->name('reopen');
     });
 
     Route::prefix('meetings')->name('meetings.')->group(function () {

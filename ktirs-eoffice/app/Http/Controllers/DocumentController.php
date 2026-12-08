@@ -15,11 +15,13 @@ use App\Models\Document;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
 use App\Models\OfficeFile;
+use App\Models\ReplyTracker;
 use App\Models\Setting;
 use App\Models\StockItem;
 use App\Models\Store;
 use App\Models\User;
 use App\Policies\DocumentPolicy;
+use App\Services\Correspondence\CorrespondenceService;
 use App\Services\DocumentSigner;
 use App\Services\DocumentWorkflow;
 use App\Services\Files\FileService;
@@ -27,9 +29,11 @@ use App\Services\Finance\BudgetService;
 use App\Services\Hr\LeaveService;
 use App\Services\Routing;
 use App\Support\Attachments;
+use App\Support\CorrespondenceAccess;
 use App\Support\HtmlBody;
 use App\Support\Roles;
 use App\Support\SigningGuard;
+use App\Support\UserOptions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -171,6 +175,11 @@ class DocumentController extends Controller
             if ($related && $request->user()->can('view', $related)) {
                 $doc->related_document_id = $related->id;
                 $doc->subject = 'RE: '.$related->subject;
+                // A reminder of one of our letters: to the same addressee, quoting it
+                if ($type === DocumentType::Outgoing && $related->type === DocumentType::Outgoing) {
+                    $doc->subject = 'Reminder: '.preg_replace('/^Reminder: /', '', $related->subject);
+                    $doc->meta = array_filter(collect($related->meta ?? [])->only(['recipient_name', 'recipient_organisation', 'recipient_address', 'recipient_email', 'their_reference', 'their_date'])->all());
+                }
                 // Replying to an outside body: address the letter back to the sender
                 if ($type === DocumentType::Outgoing && $related->type === DocumentType::Incoming) {
                     $doc->subject = $related->subject;
@@ -655,7 +664,42 @@ class DocumentController extends Controller
                 && (! $document->file_id || $user->isFileManager() || $document->file?->custodian_id === $user->id),
             'canSendForDispatch' => $principal !== null && $document->type === DocumentType::Outgoing
                 && $document->status === DocumentStatus::Approved && $document->signatures->contains('kind', 'approval'),
+            'reply' => $this->replyPanel($document, $user),
         ]);
+    }
+
+    /** The reply being followed up on this letter, for the office and the officer; or the offer to start following it up. */
+    private function replyPanel(Document $document, User $user): ?array
+    {
+        if (! in_array($document->type, [DocumentType::Incoming, DocumentType::Outgoing], true)) {
+            return null;
+        }
+        $tracker = ReplyTracker::with('events.user', 'officer', 'office', 'answer')->where('document_id', $document->id)->first();
+        $answers = ReplyTracker::with('document')->where('answer_document_id', $document->id)->get()->filter(fn ($t) => $user->can('view', $t->document));
+        if ($tracker && ! CorrespondenceAccess::canSee($user, $tracker)) {
+            $tracker = null;
+            $canTrack = false;
+        } else {
+            $canTrack = ! $tracker && ! ReplyTracker::where('document_id', $document->id)->exists() && CorrespondenceAccess::canTrack($user, $document);
+        }
+        if (! $tracker && ! $canTrack && $answers->isEmpty()) {
+            return null;
+        }
+        $manage = $tracker && CorrespondenceAccess::canManage($user, $tracker);
+
+        return [
+            'tracker' => $tracker,
+            'manage' => $manage,
+            'note' => $tracker && CorrespondenceAccess::canNote($user, $tracker),
+            'track' => $canTrack,
+            'answers' => $answers,
+            'defaultDue' => $canTrack ? CorrespondenceService::defaultDue($document)->toDateString() : null,
+            'defaultOfficer' => $canTrack ? CorrespondenceService::defaultOfficer($document)?->id : null,
+            'userOptions' => $manage || $canTrack ? UserOptions::active() : [],
+            // Letters written in reply (owed) or reminders sent (awaited), drafts included, that this person can see
+            'drafts' => Document::where('related_document_id', $document->id)->where('type', DocumentType::Outgoing->value)
+                ->visibleTo($user)->orderBy('id')->get(['id', 'reference', 'subject', 'status', 'created_at']),
+        ];
     }
 
     /** Leave application details for the page: the applicant's balance, the grant form for HR, the granted record. */

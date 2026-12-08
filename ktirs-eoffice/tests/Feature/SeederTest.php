@@ -51,6 +51,7 @@ use App\Models\Payment;
 use App\Models\Plate;
 use App\Models\Posting;
 use App\Models\Refund;
+use App\Models\ReplyTracker;
 use App\Models\RevenueCentre;
 use App\Models\RevenueReturn;
 use App\Models\RevenueTarget;
@@ -137,7 +138,7 @@ class SeederTest extends TestCase
         $this->assertSame(1, Document::where('type', 'leave')->count());
 
         // Registry samples: letters in, letters out, and the dispatch register
-        $this->assertSame(3, Document::where('type', 'incoming')->count());
+        $this->assertSame(6, Document::where('type', 'incoming')->count(), 'three from Registry, three more for correspondence');
         $this->assertSame(1, Document::where('type', 'incoming')->where('is_confidential', true)->count());
         $this->assertSame(2, Dispatch::where('status', 'pending')->count());
         $this->assertSame(1, Dispatch::where('status', 'delivered')->count());
@@ -303,6 +304,12 @@ class SeederTest extends TestCase
         $this->assertSame([3, 1, 2], [MeetingAction::where('status', MeetingAction::DONE)->count(), MeetingAction::live()->overdue()->count(), MeetingAction::live()->open()->count()]);
         $this->assertSame(1, AgendaItem::where('status', AgendaItem::PROPOSED)->count());
         $this->assertSame(1, MeetingAction::whereHas('meeting', fn ($q) => $q->where('status', 'with_chair'))->count(), 'not live until the minutes are approved');
+
+        // Correspondence: replies owed and awaited at each stage; those answered were linked by Registry's own steps
+        $this->assertEquals(['answered' => 1, 'closed' => 1, 'open' => 2], ReplyTracker::owed()->get()->countBy('status')->sortKeys()->all());
+        $this->assertEquals(['answered' => 1, 'open' => 1], ReplyTracker::awaited()->get()->countBy('status')->sortKeys()->all());
+        $this->assertSame([1, 1], [ReplyTracker::owed()->overdue()->count(), ReplyTracker::awaited()->overdue()->count()]);
+        $this->assertTrue(ReplyTracker::where('status', 'answered')->get()->every(fn ($t) => $t->answeredOnTime() && $t->answer->related_document_id === $t->document_id));
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -314,7 +321,7 @@ class SeederTest extends TestCase
 
         $this->assertSame($users, User::count());
         $this->assertSame(1, LeaveRecord::count());
-        $this->assertSame(3, Dispatch::count());
+        $this->assertSame(5, Dispatch::count());
         $this->assertSame(9, OfficeFile::count());
         $this->assertSame(17, Directorate::count());
         $this->assertSame(109, Department::count());
