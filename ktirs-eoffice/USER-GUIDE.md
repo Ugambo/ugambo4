@@ -3,7 +3,7 @@
 The e-Office replaces paper memos, letters, files and registers at the Katsina State Internal Revenue
 Service. Everything you send, approve or file moves online, and every step is recorded.
 
-Part 1 is for **everyone**. Part 2 covers what each **post** does (Directors, EDs, the EC, P.A.s).
+Part 1 is for **everyone**. Part 2 covers what each **post** does (Directors, EDs, the EC, P.A.s, chairs and secretaries of committees).
 Part 3 covers the **units with their own registers** (Registry, HR, Stores, Revenue, Finance, Tax Audit,
 Road Taxes, Tax Administration, Taxpayer Service, ICT, Transport, Legal). Part 4 is for **ICT administrators**.
 
@@ -133,6 +133,8 @@ A document not yet signed prints as a watermarked working copy.
 | See the equipment issued to you | *ICT → My equipment*. |
 | Ask for an official vehicle | *Transport → My vehicle requests*. Your head of unit approves; Transport allocates a vehicle and driver. |
 | Ask for legal advice | *Legal → Ask Legal*. |
+| Propose an item for a meeting of your committee | Open the meeting under *Meetings* and use *Propose an item* (until the meeting starts). The secretary accepts or declines it. |
+| See and close your action points from meetings | *Meetings → Action points*. Record progress, then *Mark as done*. |
 
 ---
 
@@ -160,6 +162,19 @@ A document not yet signed prints as a watermarked working copy.
 With a delegation from your principal (set up by ICT under *Admin → Delegations*, with start and end dates) you
 can open their inbox, write for them, minute, forward and return. Each action shows "on behalf of" your principal.
 You **cannot approve or sign** for them: approval needs the principal's own signature and PIN.
+
+## Chairs and secretaries of committees
+
+- *Meetings → Committees*: a Director or above sets up a committee with its chair, secretary, members and the file for
+  its minutes.
+- The **secretary** (or the chair) prepares each meeting: date, venue, agenda, papers; then *Send the notice*. Members'
+  proposals come to the secretary to accept or decline.
+- After the meeting the secretary records it as held, takes attendance, writes the minutes and decision for each item
+  and the action points, then *Send to the chair*.
+- The **chair** (whoever chaired the meeting) approves the minutes or returns them with a note. Approved minutes are
+  filed in the committee's file and the owners of action points are told.
+- *Meetings → Action points* shows the committee's action points; you can reopen one or give it to someone else.
+  *Meetings → Reports* shows late minutes and overdue action points.
 
 ---
 

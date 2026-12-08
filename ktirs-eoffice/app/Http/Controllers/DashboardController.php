@@ -9,10 +9,12 @@ use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\FileRequestStatus;
 use App\Enums\FleetStatus;
+use App\Enums\MeetingStatus;
 use App\Enums\ReturnStatus;
 use App\Enums\RoadPaperKind;
 use App\Enums\ServiceCategory;
 use App\Enums\TripStatus;
+use App\Models\AgendaItem;
 use App\Models\Assessment;
 use App\Models\AuditCase;
 use App\Models\BankLine;
@@ -32,6 +34,8 @@ use App\Models\LegalAdviceRequest;
 use App\Models\LegalAgreement;
 use App\Models\LegalHearing;
 use App\Models\LegalMatter;
+use App\Models\Meeting;
+use App\Models\MeetingAction;
 use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
@@ -59,6 +63,7 @@ use App\Services\RoadTax\CollectionService;
 use App\Support\FinanceAccess;
 use App\Support\IctAccess;
 use App\Support\LegalAccess;
+use App\Support\MeetingAccess;
 use App\Support\Office;
 use App\Support\RevenueAccess;
 use App\Support\RoadTaxAccess;
@@ -290,6 +295,20 @@ class DashboardController extends Controller
             ];
         }
 
+        // Meetings: those coming up, action points, minutes to approve or write, proposals to decide
+        $upcoming = MeetingAccess::scopeMeetings(Meeting::query(), $user)->upcoming()->where('status', MeetingStatus::Called->value)
+            ->where('starts_at', '<=', now()->addDays(14))->with('committee')->orderBy('starts_at')->limit(4)->get();
+        $myActions = MeetingAction::live()->open()->where('owner_id', $user->id)->get(['id', 'due_on', 'status']);
+        $meetingsPanel = [
+            'upcoming' => $upcoming, 'actions' => $myActions->count(), 'overdue' => $myActions->filter->isOverdue()->count(),
+            'approve' => Meeting::where('status', MeetingStatus::WithChair->value)->where('chaired_by', $user->id)->count(),
+            'write' => Meeting::where('status', MeetingStatus::Held->value)->whereHas('committee', fn ($c) => $c->where('secretary_id', $user->id))->count(),
+            'proposals' => AgendaItem::where('status', AgendaItem::PROPOSED)->whereHas('meeting.committee', fn ($c) => $c->where('secretary_id', $user->id))->count(),
+        ];
+        if ($upcoming->isEmpty() && ! array_sum(array_slice($meetingsPanel, 1))) {
+            $meetingsPanel = null;
+        }
+
         // Legal: the court diary, advice to give, referrals, agreements ending (Legal staff and the ED over it)
         $legalPanel = null;
         if ($user->canSeeAllLegal()) {
@@ -308,6 +327,7 @@ class DashboardController extends Controller
         }
 
         return view('dashboard', [
+            'meetingsPanel' => $meetingsPanel,
             'legalPanel' => $legalPanel,
             'transportPanel' => $transportPanel,
             'servicePanel' => $servicePanel,

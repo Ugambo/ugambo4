@@ -72,6 +72,12 @@
             <x-sidebar-link route="hr.my-record" icon="id-card" label="My HR record" />
             <x-sidebar-link route="circulars.index" match="circulars.*" icon="megaphone" label="Circulars"
                             :count="\App\Models\Circular::waitingFor($user)->count() ?: null" />
+            @php
+                $meetingCount = \App\Models\MeetingAction::live()->open()->where('owner_id', $user->id)->where('due_on', '<=', today()->addDays(7)->toDateString())->count()
+                    + \App\Models\Meeting::where('status', 'with_chair')->where('chaired_by', $user->id)->count()
+                    + \App\Models\AgendaItem::where('status', 'proposed')->whereHas('meeting.committee', fn ($c) => $c->where('secretary_id', $user->id))->count();
+            @endphp
+            <x-sidebar-link route="meetings.index" match="meetings.*" icon="calendar" label="Meetings" :count="$meetingCount ?: null" />
             @if(\App\Support\ReportScope::for($user))
                 <x-sidebar-link route="reports.index" match="reports.*" icon="chart" label="Reports" />
             @endif

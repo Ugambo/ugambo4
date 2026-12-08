@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\AuditOutcome;
 use App\Enums\Rank;
 use App\Enums\ReturnStatus;
+use App\Models\AgendaItem;
 use App\Models\AgentCommission;
 use App\Models\Assessment;
 use App\Models\AuditCase;
@@ -15,6 +16,7 @@ use App\Models\BudgetAdjustment;
 use App\Models\BudgetAllocation;
 use App\Models\BudgetLine;
 use App\Models\Circular;
+use App\Models\Committee;
 use App\Models\Delegation;
 use App\Models\Department;
 use App\Models\Directorate;
@@ -39,6 +41,8 @@ use App\Models\LegalAdviceRequest;
 use App\Models\LegalAgreement;
 use App\Models\LegalHearing;
 use App\Models\LegalMatter;
+use App\Models\Meeting;
+use App\Models\MeetingAction;
 use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
@@ -139,13 +143,13 @@ class SeederTest extends TestCase
         $this->assertSame(1, Dispatch::where('status', 'delivered')->count());
 
         // File registry samples
-        $this->assertSame(7, OfficeFile::count());
+        $this->assertSame(9, OfficeFile::count(), 'seven from the file registry samples, two for the committees');
         $this->assertSame(1, OfficeFile::overdue()->count());
         $this->assertSame(1, OfficeFile::where('category', 'personal')->whereNotNull('staff_record_id')->count());
         $this->assertSame(5, Document::whereNotNull('file_id')->count());
         $this->assertSame(0, Document::whereIn('type', ['incoming', 'outgoing'])->where('status', '!=', 'draft')->whereNull('office_id')->count(), 'Every letter belongs to an office');
         $this->assertSame(0, Dispatch::whereNull('office_id')->count());
-        $this->assertSame(5, OfficeFile::whereHas('custodian', fn ($q) => $q->whereNotNull('pa_to_id'))->count());
+        $this->assertSame(6, OfficeFile::whereHas('custodian', fn ($q) => $q->whereNotNull('pa_to_id'))->count(), 'with the EXCOM minutes file, kept by the P.A. to the EC');
         $this->assertSame(1, FileRequest::where('status', 'pending')->count());
 
         // Stores: two stores, a requisition issued in part and confirmed, one waiting, a write-off for approval
@@ -290,6 +294,15 @@ class SeederTest extends TestCase
         $this->assertTrue(User::where('staff_id', 'DEMO-0042')->sole()->canSeeAllLegal(), 'the Director of Legal Services manages it');
         $this->assertTrue(LegalAccess::isOfficer(User::where('staff_id', 'DEMO-0059')->sole()));
         $this->assertFalse(User::where('staff_id', 'DEMO-0038')->sole()->canSeeAllLegal());
+
+        // Meetings: two committees with files; meetings at each stage; approved minutes filed; action points done, overdue and open
+        $this->assertSame(['AGSDM', 'EXCOM'], Committee::orderBy('code')->pluck('code')->all());
+        $this->assertTrue(Committee::whereNull('file_id')->doesntExist());
+        $this->assertEquals(['approved' => 2, 'called' => 1, 'draft' => 1, 'with_chair' => 1], Meeting::get()->countBy(fn ($m) => $m->status->value)->sortKeys()->all());
+        $this->assertSame(2, Meeting::whereNotNull('file_item_id')->count());
+        $this->assertSame([3, 1, 2], [MeetingAction::where('status', MeetingAction::DONE)->count(), MeetingAction::live()->overdue()->count(), MeetingAction::live()->open()->count()]);
+        $this->assertSame(1, AgendaItem::where('status', AgendaItem::PROPOSED)->count());
+        $this->assertSame(1, MeetingAction::whereHas('meeting', fn ($q) => $q->where('status', 'with_chair'))->count(), 'not live until the minutes are approved');
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -302,7 +315,7 @@ class SeederTest extends TestCase
         $this->assertSame($users, User::count());
         $this->assertSame(1, LeaveRecord::count());
         $this->assertSame(3, Dispatch::count());
-        $this->assertSame(7, OfficeFile::count());
+        $this->assertSame(9, OfficeFile::count());
         $this->assertSame(17, Directorate::count());
         $this->assertSame(109, Department::count());
         $this->assertSame(21, RevenueCentre::count());

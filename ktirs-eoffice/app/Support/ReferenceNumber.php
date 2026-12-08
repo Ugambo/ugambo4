@@ -20,6 +20,7 @@ use App\Models\IctTicket;
 use App\Models\LegalAdviceRequest;
 use App\Models\LegalAgreement;
 use App\Models\LegalMatter;
+use App\Models\Meeting;
 use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
@@ -154,6 +155,12 @@ final class ReferenceNumber
         };
 
         return self::make((string) config('eoffice.legal_department', 'LSD'), $type, $taken);
+    }
+
+    /** Meeting number, in the committee's series, e.g. KTIRS/EXCOM/MTG/2027/0001. */
+    public static function meeting(string $committeeCode): string
+    {
+        return self::make($committeeCode, 'MTG', fn (string $ref) => Meeting::where('number', $ref)->exists());
     }
 
     /** Dispatch register number, e.g. KTIRS/REG/DSP/2027/0001. */

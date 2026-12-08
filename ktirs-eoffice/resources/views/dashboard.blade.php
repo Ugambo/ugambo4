@@ -223,6 +223,33 @@
         </section>
     @endif
 
+    @if($meetingsPanel)
+        @php $mp = $meetingsPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Meetings</h3><a href="{{ route('meetings.index') }}" class="text-sm text-brand-700 hover:underline">All meetings</a></div>
+            <div class="grid grid-cols-1 gap-4 p-4 text-sm lg:grid-cols-3">
+                <div class="lg:col-span-2">
+                    <p class="mb-2 text-gray-500">Coming up in the next 14 days</p>
+                    <ul class="space-y-2">
+                        @forelse($mp['upcoming'] as $m)
+                            <li><a href="{{ route('meetings.show', $m) }}" class="font-medium text-brand-700 hover:underline">{{ $m->title }}</a>
+                                <div class="text-xs text-gray-500">{{ $m->starts_at->format('D j M, H:i') }} · {{ $m->venue }}</div></li>
+                        @empty
+                            <li class="text-gray-500">No meeting for you.</li>
+                        @endforelse
+                    </ul>
+                </div>
+                <dl class="grid grid-cols-2 gap-4">
+                    <div><dt class="text-gray-500">Your action points</dt><dd class="text-2xl font-bold"><a href="{{ route('meetings.actions.index') }}" class="hover:underline">{{ $mp['actions'] }}</a>
+                        @if($mp['overdue'])<div class="text-xs font-normal text-red-700">{{ $mp['overdue'] }} overdue</div>@endif</dd></div>
+                    @if($mp['approve'])<div><dt class="text-gray-500">Minutes to approve</dt><dd class="text-2xl font-bold text-gold-800"><a href="{{ route('meetings.index', ['status' => 'minutes']) }}" class="hover:underline">{{ $mp['approve'] }}</a></dd></div>@endif
+                    @if($mp['write'])<div><dt class="text-gray-500">Minutes to write</dt><dd class="text-2xl font-bold text-gold-800"><a href="{{ route('meetings.index', ['status' => 'minutes']) }}" class="hover:underline">{{ $mp['write'] }}</a></dd></div>@endif
+                    @if($mp['proposals'])<div><dt class="text-gray-500">Items proposed</dt><dd class="text-2xl font-bold text-gold-800"><a href="{{ route('meetings.index') }}" class="hover:underline">{{ $mp['proposals'] }}</a></dd></div>@endif
+                </dl>
+            </div>
+        </section>
+    @endif
+
     @if($legalPanel)
         @php $lp = $legalPanel; @endphp
         <section class="card mt-6">

@@ -100,6 +100,8 @@ return [
     'legal_advice_urgent_days' => 2,
     'legal_referral_days' => 5,
     'legal_agreement_notice_days' => 60,
+    'meeting_action_days' => 10,
+    'meeting_minutes_days' => 5,
 
     /*
     | Directorate registers: besides the people in a document's trail, these may

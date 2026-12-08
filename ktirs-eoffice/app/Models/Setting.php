@@ -117,6 +117,11 @@ class Setting extends Model
             'legal_agreement_notice_days' => ['Days before an agreement ends to start reminding', 'int', ['required', 'integer', 'min:7', 'max:365'], 'Legal',
                 'Legal and the head of the department responsible are reminded at this many days, then 30, 14, 7 and 1 day before, and on the day.'],
 
+            'meeting_action_days' => ['Working days usually given for an action point', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Meetings',
+                'Suggested as the due date when an action point is recorded; the secretary can change it.'],
+            'meeting_minutes_days' => ['Working days to get minutes approved', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Meetings',
+                'Minutes not approved this many working days after the meeting are shown as late; the secretary (or the chair) is reminded.'],
+
             'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
             'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',
                 'public: anyone with the code sees reference, date, signatories and status. login: staff must sign in.',

@@ -37,6 +37,10 @@ use App\Http\Controllers\Legal\AdviceController as LegalAdviceController;
 use App\Http\Controllers\Legal\AgreementController as LegalAgreementController;
 use App\Http\Controllers\Legal\LegalReportController;
 use App\Http\Controllers\Legal\MatterController as LegalMatterController;
+use App\Http\Controllers\Meetings\CommitteeController;
+use App\Http\Controllers\Meetings\MeetingActionController;
+use App\Http\Controllers\Meetings\MeetingController;
+use App\Http\Controllers\Meetings\MeetingReportController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganisationController;
 use App\Http\Controllers\ProfileController;
@@ -91,6 +95,7 @@ use App\Http\Controllers\VerifyController;
 use App\Services\Finance\FinanceReportService;
 use App\Services\Ict\IctReportService;
 use App\Services\Legal\LegalReportService;
+use App\Services\Meetings\MeetingReportService;
 use App\Services\Revenue\RevenueReportService;
 use App\Services\Stores\StoreReportService;
 use App\Services\TaxAdmin\TaxAdminReportService;
@@ -640,6 +645,50 @@ Route::middleware('auth')->group(function () {
 
         Route::get('reports/{report?}', [LegalReportController::class, 'show'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(LegalReportService::REPORTS))->name('reports');
+    });
+
+    Route::prefix('meetings')->name('meetings.')->group(function () {
+        Route::get('committees', [CommitteeController::class, 'index'])->name('committees.index');
+        Route::get('committees/new', [CommitteeController::class, 'create'])->name('committees.create');
+        Route::post('committees', [CommitteeController::class, 'store'])->name('committees.store');
+        Route::get('committees/{committee}/edit', [CommitteeController::class, 'edit'])->name('committees.edit');
+        Route::put('committees/{committee}', [CommitteeController::class, 'update'])->name('committees.update');
+
+        Route::get('actions', [MeetingActionController::class, 'index'])->name('actions.index');
+        Route::get('actions/{action}', [MeetingActionController::class, 'show'])->name('actions.show');
+        Route::post('actions/{action}/progress', [MeetingActionController::class, 'progress'])->name('actions.progress');
+        Route::post('actions/{action}/done', [MeetingActionController::class, 'done'])->name('actions.done');
+        Route::post('actions/{action}/reopen', [MeetingActionController::class, 'reopen'])->name('actions.reopen');
+        Route::post('actions/{action}/reassign', [MeetingActionController::class, 'reassign'])->name('actions.reassign');
+
+        Route::get('reports/{report?}', [MeetingReportController::class, 'show'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(MeetingReportService::REPORTS))->name('reports');
+
+        Route::get('/', [MeetingController::class, 'index'])->name('index');
+        Route::get('new', [MeetingController::class, 'create'])->name('create');
+        Route::post('/', [MeetingController::class, 'store'])->name('store');
+        Route::get('{meeting}', [MeetingController::class, 'show'])->whereNumber('meeting')->name('show');
+        Route::get('{meeting}/edit', [MeetingController::class, 'edit'])->name('edit');
+        Route::put('{meeting}', [MeetingController::class, 'update'])->name('update');
+        Route::post('{meeting}/notice', [MeetingController::class, 'notice'])->name('notice');
+        Route::post('{meeting}/cancel', [MeetingController::class, 'cancel'])->name('cancel');
+        Route::post('{meeting}/held', [MeetingController::class, 'held'])->name('held');
+        Route::post('{meeting}/attendance', [MeetingController::class, 'attendance'])->name('attendance');
+        Route::post('{meeting}/invite', [MeetingController::class, 'invite'])->name('invite');
+        Route::post('{meeting}/minutes', [MeetingController::class, 'minutes'])->name('minutes');
+        Route::post('{meeting}/send', [MeetingController::class, 'send'])->name('send');
+        Route::post('{meeting}/return', [MeetingController::class, 'returnMinutes'])->name('return');
+        Route::post('{meeting}/approve', [MeetingController::class, 'approve'])->name('approve');
+        Route::post('{meeting}/items', [MeetingController::class, 'storeItem'])->middleware('throttle:30,1')->name('items.store');
+        Route::put('{meeting}/items/{item}', [MeetingController::class, 'updateItem'])->name('items.update');
+        Route::post('{meeting}/items/{item}/decide', [MeetingController::class, 'decideItem'])->name('items.decide');
+        Route::delete('{meeting}/items/{item}', [MeetingController::class, 'destroyItem'])->name('items.destroy');
+        Route::post('{meeting}/items/{item}/papers', [MeetingController::class, 'itemPapers'])->name('items.papers');
+        Route::get('{meeting}/items/{item}/papers/{attachment}', [MeetingController::class, 'attachment'])->name('items.attachment');
+        Route::post('{meeting}/actions', [MeetingController::class, 'storeAction'])->name('actions.store');
+        Route::delete('{meeting}/actions/{action}', [MeetingController::class, 'destroyAction'])->name('actions.destroy');
+        Route::get('{meeting}/notice.pdf', [MeetingController::class, 'noticePdf'])->middleware('throttle:60,1')->name('notice-pdf');
+        Route::get('{meeting}/minutes.pdf', [MeetingController::class, 'minutesPdf'])->middleware('throttle:60,1')->name('minutes-pdf');
     });
 
     Route::prefix('tax-audit')->name('tax-audit.')->group(function () {

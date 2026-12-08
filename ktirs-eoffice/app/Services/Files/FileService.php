@@ -128,6 +128,22 @@ class FileService
         });
     }
 
+    /** A PDF made in the e-Office (such as approved minutes) goes into a file as a folio. */
+    public function filePdf(OfficeFile $file, string $title, ?string $reference, string $date, string $bytes, string $filename, User $by): FileItem
+    {
+        if ($file->isClosed()) {
+            throw ValidationException::withMessages(['file_id' => "{$file->file_number} is closed. Choose another file."]);
+        }
+
+        return DB::transaction(function () use ($file, $title, $reference, $date, $bytes, $filename, $by) {
+            $item = $this->newItem($file, $by, ['title' => $title, 'reference' => $reference, 'item_date' => $date]);
+            $item->save();
+            Attachments::storeBytes($bytes, $filename, 'application/pdf', $item, $by, 'paper');
+
+            return $item;
+        });
+    }
+
     /**
      * Leave and HR requests go into the applicant's personal file, if it is
      * open in the registry. Returns null if there is none to use.

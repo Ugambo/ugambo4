@@ -30,6 +30,7 @@ files and approvals moving online between directorates.
 | 9g | ICT: help desk for every member of staff (deadlines by priority, technicians, ratings), equipment register with issue, repair and disposal history and a handover form, licences and renewals, reports; a Front desk unit in every Area Revenue Office | **Done** |
 | 9h | Transport: vehicle requests approved by the head of unit and allocated a vehicle and driver (no clashes, no expired papers or licences), a trip authority, the fleet register with papers and services, drivers, fuel log, maintenance jobs, reports; a Transport unit under Administration | **Done** |
 | 9i | Legal Services: matters in court (from Tax Audit's referrals or opened by Legal) with the court diary, sittings, judgment, appeal and recovery; requests for legal advice from any member of staff with deadlines and a signed advice; the register of the Service's agreements with renewals and notices; reports | **Done** |
+| 11 | Management meetings: committees (chair, secretary, members, a file for the minutes); meetings called with a notice and agenda (members propose items), papers, attendance, minutes item by item approved by whoever chaired and filed; action points with an owner and a due date, followed up until done; reports | **Done** |
 | 10 | Hardening and deployment: security review, two-step sign-in (TOTP) for every account, backups with restore, system health checks, [`DEPLOY.md`](DEPLOY.md), [`USER-GUIDE.md`](USER-GUIDE.md) | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
@@ -68,6 +69,7 @@ Sign in with an **email or staff ID**:
 | Tax administration: Director, Personal Income Tax (manager) · tax officer (headquarters) · tax officer (Funtua) | `DEMO-0013` · `DEMO-0046` · `DEMO-0047` |
 | Taxpayer service: Director (manager) · officer at the desk at headquarters · front desk officer (Funtua) | `DEMO-0048` · `DEMO-0049` · `DEMO-0050` |
 | ICT: Director (manager) · ICT officers (technicians) | `DEMO-0051` · `DEMO-0052`, `DEMO-0053` |
+| Meetings: chair and secretary of the Executive Management Committee · chair and secretary of the AGSD management meeting | `DEMO-0001`, `DEMO-0032` · `DEMO-0016`, `DEMO-0017` |
 | Transport: Director of Administration (manager) · Head of Transport (manager) · transport officer · drivers | `DEMO-0016` · `DEMO-0054` · `DEMO-0055` · `DEMO-0056` to `DEMO-0058` |
 
 All `DEMO-` users share the demo password printed by the seeder. Demo users are only seeded outside
@@ -1195,6 +1197,58 @@ php artisan optimize
   the codes stay on record.
 - **Registration records:** existing records keep their status, now worded as TMS registration.
 
+## What Phase 11 contains: management meetings
+
+**Meetings** (sidebar → *Meetings*) is for the Service's committees: the Executive Management Committee, the
+management meeting, a directorate's meeting. Everything that happens around a meeting is office work: the notice, the
+agenda, the papers, the minutes, the chair's approval and the follow-up of what was decided.
+
+- **Committees** (*Meetings → Committees*): a Director or above (or an administrator) sets one up with a **chair**, a
+  **secretary**, **members** and the **file** the minutes go into. The chair and the secretary keep it up to date.
+  Members see their committees; others do not.
+- **Calling a meeting:** the chair or the secretary prepares it: date, time, venue and the agenda. The meeting gets a
+  number (`KTIRS/EXCOM/MTG/2026/0001`). Everyone on the committee is on the list; others can be invited. From the
+  second meeting on, the agenda starts with *Confirmation of the minutes of the last meeting* and *Matters arising*,
+  and the open action points are shown under it. *Any other business* is always last. While it is being prepared
+  only the chair and the secretary see it; **Send the notice** tells everyone and gives a notice with the agenda (PDF).
+  A change of date or venue after the notice tells everyone again.
+- **Agenda and papers:** members may **propose items** until the meeting starts. The secretary is told and accepts
+  or declines them (with a reason, which the member is told). Papers are attached to an item by the chair, the
+  secretary, the presenter or whoever proposed it.
+- **After the meeting:** the secretary records it as held (proposals not decided are declined), records
+  **attendance** (present, apology, absent) and who chaired, writes the **minutes and the decision for each item**
+  and the **action points** (what, who, by when: by default 10 working days). The draft minutes (PDF) say DRAFT.
+- **Approval:** the secretary sends the minutes to whoever chaired, who approves them or returns them with a note.
+  Approved minutes are **filed** in the committee's file as a PDF, everyone on the list is told, and each owner is
+  told of their action points. Action points are not shown to owners before the minutes are approved.
+- **Follow-up** (*Meetings → Action points*): owners see their action points (and the decision behind each), record
+  progress and mark them done. The chair and the secretary can reopen one or give it to someone else with a new due
+  date. Owners see their action points without seeing the rest of the meeting.
+- **Reminders** (weekdays): the day before a meeting; action points due in two working days, and overdue ones (the day
+  after they fall due, then on Mondays); proposals waiting for the secretary; minutes not sent within 5 working days
+  of the meeting; minutes waiting for the chair; and on Mondays the overdue count for the committees each chair and
+  secretary runs.
+- **Reports** (for chairs, secretaries and the EC): meetings and minutes by committee (late minutes, working days to
+  approval), action points by owner (done, done on time, open, overdue) and open action points; CSV and PDF.
+- **Who sees what:** members and those invited see the meeting once the notice is out; the EC sees every committee;
+  action point owners see their action points. Approved minutes in a file follow the file's own access.
+- **Settings** (*Admin → Settings → Meetings*): the default time for an action point and the time to send minutes.
+
+The demo has the Executive Management Committee (the EC chairs, the P.A. to the EC is secretary, the four Executive
+Directors are members) with last month's minutes approved (an action point done, one overdue, one open) and the next
+meeting called for this week with an item proposed by an Executive Director; and the AGSD management meeting (the
+Director chairs, DEMO-0017 is secretary) with one meeting approved, last week's minutes waiting for the Director's
+approval and the next meeting being prepared.
+
+### Upgrading an existing install to Phase 11
+
+```bash
+php artisan migrate      # committees, meetings, agenda items, attendance, action points
+php artisan optimize
+```
+
+No roles to add: who may do what follows from the committee (chair, secretary, member) and the rank.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -1213,7 +1267,8 @@ records overdue, enforcement follow-ups due) and `roadtax:reminders` (weekdays, 
 `ict:reminders` (weekdays, 08:20: help desk requests due, overdue or not assigned, licences expiring, fixes not
 confirmed closed) and `transport:reminders` (weekdays, 08:25: requests to approve or allocate, trips late back,
 vehicle papers, services and drivers' licences due) and `legal:reminders` (weekdays, 08:30: sittings coming and not
-recorded, advice due, referrals waiting, agreements ending). `eoffice:backup` runs nightly at 01:30 (and within a minute of
+recorded, advice due, referrals waiting, agreements ending) and `meetings:reminders` (weekdays, 07:45: meetings tomorrow,
+action points due and overdue, proposals waiting, minutes late or waiting for the chair). `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -1357,6 +1412,14 @@ app/Services/Legal/LegalPdf.php        the signed advice (PDF)
 app/Services/Legal/LegalReportService.php  the five legal reports
 app/Http/Controllers/Legal/            advice, matters and referrals, agreements, reports
 app/Console/Commands/LegalReminders.php
+app/Models/{Committee,Meeting,MeetingAttendee,AgendaItem,MeetingAction,MeetingActionUpdate}.php   Meetings
+app/Enums/MeetingStatus.php
+app/Support/MeetingAccess.php          who sees which committee, meeting and action point; who runs and who chairs
+app/Services/Meetings/MeetingService.php   committees, calling, agenda and proposals, minutes, approval and filing, action points
+app/Services/Meetings/MeetingPdf.php   the notice and agenda, the minutes (PDF)
+app/Services/Meetings/MeetingReportService.php   the three meetings reports
+app/Http/Controllers/Meetings/         committees, meetings, action points, reports
+app/Console/Commands/MeetingReminders.php
 app/Support/TwoFactor.php              two-step sign-in: secrets, QR code, codes without replay, recovery codes
 app/Http/Controllers/TwoFactorController.php, Auth/TwoFactorChallengeController.php   set-up and the code at sign-in
 app/Http/Middleware/RequireTwoFactor.php   sends those who must use it to the set-up page
