@@ -34,8 +34,8 @@
                     <label for="logo" class="form-label">Logo (PNG or JPG, max 2 MB)</label>
                     <img src="{{ route('branding.logo') }}" alt="Current logo" class="my-2 h-20 w-20 rounded border border-gray-200 bg-white object-contain">
                     <input id="logo" name="logo" type="file" accept="image/png,image/jpeg" class="block w-full text-sm">
-                    <p class="form-help">Shown on screens and on PDF letterheads. {{ $hasLogo ? '' : 'Currently the bundled placeholder.' }}</p>
-                    @if($hasLogo)<x-form.checkbox name="remove_logo" label="Go back to the placeholder logo" />@endif
+                    <p class="form-help">Shown on screens and on PDF letterheads. {{ $hasLogo ? 'Currently an uploaded logo.' : 'Currently the KTIRS logo bundled with the e-Office.' }}</p>
+                    @if($hasLogo)<x-form.checkbox name="remove_logo" label="Go back to the bundled KTIRS logo" />@endif
                     @error('logo')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
                 <div>

@@ -86,8 +86,8 @@ php artisan test                 # all tests run on in-memory SQLite
 KTIRS colours are the `brand` (green) and `gold` scales in `tailwind.config.js`. After changing colours or
 views: `npm install && npm run build`, then commit `public/build`.
 
-The logo at `public/images/ktirs-logo.png` is a **placeholder**. Replace that file, or upload the real logo
-under Admin → Settings (stored privately and used on screens and PDF letterheads).
+The KTIRS logo is bundled at `public/images/ktirs-logo.png` and `public/favicon.ico`. It is used on screens and on
+PDF letterheads. Another logo can be uploaded under Admin → Settings; it is stored privately and used instead.
 
 ## What Phase 1 contains
 

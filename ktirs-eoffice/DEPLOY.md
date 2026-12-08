@@ -323,7 +323,7 @@ Test a restore once a year on a spare cPanel account or a local copy, so you kno
 - [ ] No demo users. If the database was ever seeded with demo data, deactivate every `DEMO-` account and retire
       their HR records (*Admin → Users*, search `DEMO-`) — or, better, start the live database fresh.
 - [ ] The structure matches the organogram, every department has its head, and the letterhead, logo and stamp are
-      the real ones (the bundled logo is a placeholder).
+      the real ones (the KTIRS logo is bundled; the office stamp must be uploaded).
 - [ ] Staff accounts created with the right ranks and roles; everyone has been shown how to set up two-step
       sign-in.
 - [ ] Staff have the user guide (`USER-GUIDE.md`) and a short training session.
