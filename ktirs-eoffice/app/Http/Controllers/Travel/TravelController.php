@@ -7,7 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Attachment;
 use App\Models\Document;
 use App\Models\Setting;
+use App\Models\TravelDayBand;
 use App\Models\TravelRate;
+use App\Models\TravelReason;
 use App\Models\TravelRequest;
 use App\Services\Travel\TravelPdf;
 use App\Services\Travel\TravelService;
@@ -70,7 +72,7 @@ class TravelController extends Controller
 
         return view('travel.create', [
             'travellers' => $travellers, 'doc' => $doc, 'modes' => TravelRequest::MODES, 'scopes' => TravelRate::SCOPES,
-            'rates' => TravelRate::orderBy('gl_from')->get(),
+            'rates' => TravelRate::orderBy('gl_from')->get(), 'dayBands' => TravelDayBand::orderBy('km_from')->get(), 'reasons' => TravelReason::active()->get(),
             'grades' => $travellers->mapWithKeys(fn ($t) => [$t->id => TravelService::gradeFor($t)]),
             'routes' => $travellers->mapWithKeys(fn ($t) => [$t->id => $this->routeText($t)]),
             'threshold' => (float) Setting::get('travel_ec_threshold', 1000000),
@@ -81,12 +83,15 @@ class TravelController extends Controller
     {
         $data = $request->validate([
             'traveller_id' => ['nullable', 'integer'], 'purpose' => ['required', 'string', 'max:2000'], 'destination' => ['required', 'string', 'max:255'],
+            'travel_reason_id' => ['required', 'integer', Rule::exists('travel_reasons', 'id')->where('active', true)],
+            'distance_km' => ['nullable', 'required_unless:scope,abroad', 'integer', 'min:1', 'max:20000'],
             'scope' => ['required', Rule::in(array_keys(TravelRate::SCOPES))], 'departs_on' => ['required', 'date', 'after_or_equal:today'],
             'returns_on' => ['required', 'date', 'after_or_equal:departs_on'], 'mode' => ['required', Rule::in(array_keys(TravelRequest::MODES))],
             'fare' => ['nullable', 'numeric', 'min:0', 'max:999999999'], 'other_costs' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'other_note' => ['nullable', 'string', 'max:255'], 'advance_requested' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
             'reference' => ['nullable', 'string', 'max:100'],
-        ] + Attachments::rules(), Attachments::messages() + ['departs_on.after_or_equal' => 'Ask before the trip: the departure date cannot be in the past.']);
+        ] + Attachments::rules(), Attachments::messages() + ['distance_km.required_unless' => 'Give the kilometres covered, there and back.',
+            'travel_reason_id.required' => 'Choose the reason for the trip.', 'departs_on.after_or_equal' => 'Ask before the trip: the departure date cannot be in the past.']);
         $data['document_id'] = null;
         if ($ref = trim((string) ($data['reference'] ?? ''))) {
             $doc = Document::where('reference', $ref)->first();
@@ -106,7 +111,7 @@ class TravelController extends Controller
     {
         $user = $request->user();
         abort_unless(TravelAccess::canSee($user, $travel), 403);
-        $travel->load('traveller.staffRecord', 'creator', 'recommender', 'approver', 'approvedBy', 'advancer', 'retirer', 'directorate', 'department',
+        $travel->load('reason', 'traveller.staffRecord', 'creator', 'recommender', 'approver', 'approvedBy', 'advancer', 'retirer', 'directorate', 'department',
             'document', 'events.user', 'attachments', 'diaryEntry');
 
         return view('travel.show', [

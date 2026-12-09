@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\TravelReason;
 use App\Models\TravelRequest;
 use App\Models\User;
 use App\Services\Travel\TravelService;
@@ -39,18 +40,25 @@ class DemoTravelSeeder extends Seeder
         $ec = $p['DEMO-0001'];
         $accounts = $p['DEMO-0037'];
         $day = fn (int $workingDays) => $workingDays >= 0 ? WorkingDays::add(today(), $workingDays) : self::back($workingDays);
-        $ask = function (User $by, array $data, ?User $for = null) use ($travel) {
-            return $travel->request($data + ['traveller_id' => ($for ?? $by)->id, 'mode' => 'road'], $by);
+        // The reason by name, and the kilometres there and back by destination
+        $reasons = TravelReason::pluck('id', 'name');
+        $km = ['Kaduna' => 520, 'Daura and Mai\'adua' => 220, 'Kano' => 340, 'Abuja' => 1000, 'Daura' => 160, 'Lagos' => 2000, 'Funtua' => 320];
+        $ask = function (User $by, array $data, ?User $for = null) use ($travel, $reasons, $km) {
+            $data['travel_reason_id'] = $reasons[$data['reason'] ?? 'Meeting or official assignment'] ?? null;
+            unset($data['reason']);
+
+            return $travel->request($data + ['traveller_id' => ($for ?? $by)->id, 'mode' => 'road', 'distance_km' => $km[$data['destination']] ?? null], $by);
         };
 
         // Waiting for the head of unit
         $ask($p['DEMO-0011'], ['purpose' => 'Training on the new PAYE schedules and the TMS remittance module, organised by the Joint Tax Board',
+            'reason' => 'Training or workshop',
             'destination' => 'Kaduna', 'scope' => 'outside_state', 'departs_on' => $day(6)->toDateString(), 'returns_on' => $day(8)->toDateString(),
             'fare' => 12000, 'other_costs' => 25000, 'other_note' => 'Course registration']);
 
         // Recommended, waiting for the ED
         $t = $ask($p['DEMO-0014'], ['purpose' => 'Field verification of PAYE returns of three employers with branches in Daura and Mai\'adua',
-            'destination' => 'Daura and Mai\'adua', 'scope' => 'within_state', 'departs_on' => $day(4)->toDateString(), 'returns_on' => $day(5)->toDateString(),
+            'reason' => 'Field work, monitoring or enforcement', 'destination' => 'Daura and Mai\'adua', 'scope' => 'within_state', 'departs_on' => $day(4)->toDateString(), 'returns_on' => $day(5)->toDateString(),
             'mode' => 'official_vehicle', 'other_costs' => 5000, 'other_note' => 'Local transport']);
         $travel->recommend($t, 'Part of the verification plan for the quarter.', $p['DEMO-0013']);
         $this->backdate($t, ['requested' => $day(-1)]);
@@ -72,9 +80,17 @@ class DemoTravelSeeder extends Seeder
         $travel->recordAdvance($t, (float) $t->advance_requested, today()->toDateString(), 'PV/FAD/'.now()->year.'/0412', $accounts);
         $this->backdate($t, ['requested' => $day(-3), 'approved' => $day(-2)]);
 
+        // A day trip: out and back the same day, with the day allowance by kilometres and reason
+        $t = $ask($p['DEMO-0041'], ['purpose' => 'Enforcement drive in Funtua market with the Funtua area office team', 'destination' => 'Funtua',
+            'reason' => 'Field work, monitoring or enforcement', 'scope' => 'within_state', 'departs_on' => $day(3)->toDateString(),
+            'returns_on' => $day(3)->toDateString(), 'mode' => 'official_vehicle']);
+        $travel->recommend($t, null, $p['DEMO-0040']);
+        $travel->approve($t, null, $p['DEMO-0002']);
+        $this->backdate($t, ['requested' => $day(-2), 'recommended' => $day(-2), 'approved' => $day(-1)]);
+
         // Back and not retired in time
         $t = $ask($p['DEMO-0041'], ['purpose' => 'Enforcement visit to defaulting hotels in Daura with the area office team', 'destination' => 'Daura',
-            'scope' => 'within_state', 'departs_on' => $day(-18)->toDateString(), 'returns_on' => $day(-16)->toDateString(), 'other_costs' => 6000, 'other_note' => 'Local transport']);
+            'reason' => 'Field work, monitoring or enforcement', 'scope' => 'within_state', 'departs_on' => $day(-18)->toDateString(), 'returns_on' => $day(-16)->toDateString(), 'other_costs' => 6000, 'other_note' => 'Local transport']);
         $travel->recommend($t, null, $p['DEMO-0040']);
         $travel->approve($t, null, $p['DEMO-0002']);
         $travel->recordAdvance($t, (float) $t->advance_requested, $day(-19)->toDateString(), 'PV/FAD/'.now()->year.'/0377', $accounts);
@@ -82,7 +98,7 @@ class DemoTravelSeeder extends Seeder
 
         // Retired, with Finance to check (a refund due)
         $t = $ask($p['DEMO-0046'], ['purpose' => 'Workshop on the Nigeria Tax Administration Act for State revenue officers', 'destination' => 'Abuja',
-            'scope' => 'outside_state', 'departs_on' => $day(-9)->toDateString(), 'returns_on' => $day(-6)->toDateString(), 'fare' => 30000,
+            'reason' => 'Training or workshop', 'scope' => 'outside_state', 'departs_on' => $day(-9)->toDateString(), 'returns_on' => $day(-6)->toDateString(), 'fare' => 30000,
             'other_costs' => 15000, 'other_note' => 'Workshop materials']);
         $travel->recommend($t, null, $p['DEMO-0013']);
         $travel->approve($t, null, $p['DEMO-0002']);
@@ -95,7 +111,7 @@ class DemoTravelSeeder extends Seeder
 
         // Retired and closed: reimbursed
         $t = $ask($p['DEMO-0039'], ['purpose' => 'Desk review at the head office of a construction company under audit', 'destination' => 'Kano',
-            'scope' => 'outside_state', 'departs_on' => $day(-25)->toDateString(), 'returns_on' => $day(-23)->toDateString(), 'fare' => 8000, 'advance_requested' => 50000]);
+            'reason' => 'Field work, monitoring or enforcement', 'scope' => 'outside_state', 'departs_on' => $day(-25)->toDateString(), 'returns_on' => $day(-23)->toDateString(), 'fare' => 8000, 'advance_requested' => 50000]);
         $travel->recommend($t, null, $p['DEMO-0038']);
         $travel->approve($t, null, $p['DEMO-0004']);
         $travel->recordAdvance($t, 50000, $day(-26)->toDateString(), 'PV/FAD/'.now()->year.'/0351', $accounts);
@@ -113,7 +129,7 @@ class DemoTravelSeeder extends Seeder
         $this->backdate($t, ['requested' => $day(-3), 'recommended' => $day(-2), 'rejected' => $day(-1)]);
 
         $t = $ask($p['DEMO-0017'], ['purpose' => 'Collection of the new official vehicles from the dealer', 'destination' => 'Kaduna', 'scope' => 'outside_state',
-            'departs_on' => $day(7)->toDateString(), 'returns_on' => $day(7)->toDateString(), 'other_costs' => 4000]);
+            'reason' => 'Delivering or collecting documents or items', 'departs_on' => $day(7)->toDateString(), 'returns_on' => $day(7)->toDateString(), 'other_costs' => 4000]);
         $travel->cancel($t, 'The dealer will deliver the vehicles to Katsina.', $p['DEMO-0017']);
         $this->backdate($t, ['requested' => $day(-2), 'cancelled' => $day(-1)]);
     }

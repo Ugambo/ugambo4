@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Travel;
 
 use App\Http\Controllers\Controller;
+use App\Models\TravelDayBand;
 use App\Models\TravelRate;
+use App\Models\TravelReason;
 use App\Support\TravelAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +17,8 @@ class TravelRateController extends Controller
 {
     public function index(Request $request): View
     {
-        return view('travel.rates', ['rates' => TravelRate::orderBy('gl_from')->get(), 'canEdit' => self::canEdit($request)]);
+        return view('travel.rates', ['rates' => TravelRate::orderBy('gl_from')->get(), 'dayBands' => TravelDayBand::orderBy('km_from')->get(),
+            'reasons' => TravelReason::orderByDesc('active')->orderBy('name')->get(), 'canEdit' => self::canEdit($request)]);
     }
 
     public function store(Request $request): RedirectResponse

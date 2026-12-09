@@ -25,7 +25,7 @@ class TravelPdf
 
     private function render(string $view, TravelRequest $t, string $prefix): Response
     {
-        $t->loadMissing('traveller.staffRecord', 'recommender', 'approvedBy', 'advancer', 'retirer', 'directorate', 'department', 'document', 'events.user', 'attachments');
+        $t->loadMissing('reason', 'traveller.staffRecord', 'recommender', 'approvedBy', 'advancer', 'retirer', 'directorate', 'department', 'document', 'events.user', 'attachments');
 
         return Pdf::loadView($view, [
             't' => $t, 'balanceText' => app(TravelService::class)->balanceText((float) $t->balance),

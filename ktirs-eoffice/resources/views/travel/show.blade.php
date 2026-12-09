@@ -23,9 +23,10 @@
                     <div><dt class="text-gray-500">Officer</dt><dd>{{ $t->traveller->name }} <span class="text-xs text-gray-500">({{ $t->traveller->staff_id }})</span>
                         <div class="text-xs text-gray-500">{{ $t->traveller->designation ?: $t->traveller->rank->label() }} · GL {{ str_pad((string) $t->grade_level, 2, '0', STR_PAD_LEFT) }}</div>
                         @if($t->created_by !== $t->traveller_id)<div class="text-xs text-gray-500">Asked by {{ $t->creator->name }}</div>@endif</dd></div>
-                    <div><dt class="text-gray-500">When</dt><dd>{{ $t->period() }} <span class="text-xs text-gray-500">({{ $t->nights }} night{{ $t->nights === 1 ? '' : 's' }})</span></dd></div>
-                    <div><dt class="text-gray-500">Destination</dt><dd>{{ $t->destination }}<div class="text-xs text-gray-500">{{ $t->scopeLabel() }}</div></dd></div>
+                    <div><dt class="text-gray-500">When</dt><dd>{{ $t->period() }} <span class="text-xs text-gray-500">({{ $t::nightsLabel($t->nights) }})</span></dd></div>
+                    <div><dt class="text-gray-500">Destination</dt><dd>{{ $t->destination }}<div class="text-xs text-gray-500">{{ $t->scopeLabel() }}@if($t->distance_km){{ ' · '.number_format($t->distance_km).' km there and back' }}@endif</div></dd></div>
                     <div><dt class="text-gray-500">Means of travel</dt><dd>{{ $t->modeLabel() }}</dd></div>
+                    @if($t->reason)<div class="sm:col-span-2"><dt class="text-gray-500">Reason</dt><dd>{{ $t->reason->name }}</dd></div>@endif
                     <div class="sm:col-span-2"><dt class="text-gray-500">Purpose</dt><dd class="whitespace-pre-line">{{ $t->purpose }}</dd></div>
                     @if($t->document)
                         <div class="sm:col-span-2"><dt class="text-gray-500">Invitation</dt><dd>
@@ -47,7 +48,7 @@
                 <div class="overflow-x-auto"><table class="table">
                     <thead><tr><th></th><th class="text-right">Approved</th>@if($t->submitted_at)<th class="text-right">Spent</th>@endif</tr></thead>
                     <tbody>
-                        <tr><td>Allowance <span class="text-xs text-gray-500">({{ $n($t->rate) }} a night × {{ $t->nights }}@if($t->submitted_at){{ '; '.$t->actual_nights.' on return' }}@endif)</span></td>
+                        <tr><td>Allowance <span class="text-xs text-gray-500">({{ $t->allowanceBasis() }}@if($t->submitted_at && $t->actual_nights !== $t->nights){{ '; on return: '.$t->allowanceBasis($t->actual_nights) }}@endif)</span></td>
                             <td class="text-right tabular-nums">{{ $n($t->allowance) }}</td>@if($t->submitted_at)<td class="text-right tabular-nums">{{ $n($t->actual_allowance) }}</td>@endif</tr>
                         <tr><td>Fare</td><td class="text-right tabular-nums">{{ $n($t->fare) }}</td>@if($t->submitted_at)<td class="text-right tabular-nums">{{ $n($t->actual_fare) }}</td>@endif</tr>
                         <tr><td>Other costs @if($t->other_note)<span class="text-xs text-gray-500">({{ $t->other_note }})</span>@endif</td>
@@ -159,7 +160,7 @@
                         <div><label for="actual_fare" class="form-label">Fare spent (₦)</label><input id="actual_fare" name="actual_fare" type="number" min="0" step="0.01" value="{{ old('actual_fare', (float) $t->fare) }}" class="form-input"></div>
                         <div><label for="actual_other" class="form-label">Other spent (₦)</label><input id="actual_other" name="actual_other" type="number" min="0" step="0.01" value="{{ old('actual_other', (float) $t->other_costs) }}" class="form-input"></div>
                     </div>
-                    <p class="text-xs text-gray-500">The allowance is worked out from the nights away at {{ $n($t->rate) }} a night.</p>
+                    <p class="text-xs text-gray-500">The allowance is worked out from the nights away at {{ $n($t->rate) }} a night{{ $t->day_share !== null ? '; back the same day, '.rtrim(rtrim(number_format((float) $t->day_share, 2), '0'), '.').'% of it' : '' }}.</p>
                     <label for="attachments" class="form-label">Receipts (tickets, hotel bills)</label>
                     <input id="attachments" name="attachments[]" type="file" multiple class="block w-full text-sm">
                     @error('attachments.*')<p class="form-error">{{ $message }}</p>@enderror

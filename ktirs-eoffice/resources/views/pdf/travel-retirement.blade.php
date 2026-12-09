@@ -14,13 +14,14 @@
 <table class="kv">
     <tr><td class="k">Officer</td><td>{{ $t->traveller->name }}@if($t->traveller->staff_id) ({{ $t->traveller->staff_id }})@endif · GL {{ str_pad((string) $t->grade_level, 2, '0', STR_PAD_LEFT) }}</td></tr>
     <tr><td class="k">Purpose</td><td>{{ $t->purpose }}</td></tr>
-    <tr><td class="k">Destination</td><td>{{ $t->destination }} ({{ $t->scopeLabel() }})</td></tr>
-    <tr><td class="k">Approved period</td><td>{{ $t->departs_on->format('j M Y') }} to {{ $t->returns_on->format('j M Y') }} ({{ $t->nights }} night{{ $t->nights === 1 ? '' : 's' }})</td></tr>
-    <tr><td class="k">Returned</td><td>{{ $t->returned_on?->format('j M Y') }} ({{ $t->actual_nights }} night{{ $t->actual_nights === 1 ? '' : 's' }})</td></tr>
+    <tr><td class="k">Destination</td><td>{{ $t->destination }} ({{ $t->scopeLabel() }}@if($t->distance_km){{ ', '.number_format($t->distance_km).' km there and back' }}@endif)</td></tr>
+    @if($t->reason)<tr><td class="k">Reason</td><td>{{ $t->reason->name }}</td></tr>@endif
+    <tr><td class="k">Approved period</td><td>{{ $t->departs_on->format('j M Y') }} to {{ $t->returns_on->format('j M Y') }} ({{ $t::nightsLabel($t->nights) }})</td></tr>
+    <tr><td class="k">Returned</td><td>{{ $t->returned_on?->format('j M Y') }} ({{ $t::nightsLabel($t->actual_nights) }})</td></tr>
 </table>
 <table class="kv">
     <tr><td class="k"></td><td class="r"><strong>Approved</strong></td><td class="r"><strong>Spent</strong></td></tr>
-    <tr><td class="k">Allowance ({{ \App\Models\TravelRequest::naira($t->rate) }} a night)</td><td class="r">{{ \App\Models\TravelRequest::naira($t->allowance) }}</td><td class="r">{{ \App\Models\TravelRequest::naira($t->actual_allowance) }}</td></tr>
+    <tr><td class="k">Allowance ({{ $t->allowanceBasis($t->actual_nights ?? $t->nights) }})</td><td class="r">{{ \App\Models\TravelRequest::naira($t->allowance) }}</td><td class="r">{{ \App\Models\TravelRequest::naira($t->actual_allowance) }}</td></tr>
     <tr><td class="k">Fare</td><td class="r">{{ \App\Models\TravelRequest::naira($t->fare) }}</td><td class="r">{{ \App\Models\TravelRequest::naira($t->actual_fare) }}</td></tr>
     <tr><td class="k">Other costs</td><td class="r">{{ \App\Models\TravelRequest::naira($t->other_costs) }}</td><td class="r">{{ \App\Models\TravelRequest::naira($t->actual_other) }}</td></tr>
     <tr><td class="k"><strong>Total</strong></td><td class="r"><strong>{{ \App\Models\TravelRequest::naira($t->estimate) }}</strong></td><td class="r"><strong>{{ \App\Models\TravelRequest::naira($t->actual_total) }}</strong></td></tr>

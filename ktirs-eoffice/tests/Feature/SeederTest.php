@@ -71,7 +71,9 @@ use App\Models\TaxHead;
 use App\Models\Taxpayer;
 use App\Models\TccApplication;
 use App\Models\TinRegistration;
+use App\Models\TravelDayBand;
 use App\Models\TravelRate;
+use App\Models\TravelReason;
 use App\Models\TravelRequest;
 use App\Models\TripRequest;
 use App\Models\User;
@@ -329,11 +331,19 @@ class SeederTest extends TestCase
 
         // Travel at every stage, at the sample rates
         $this->assertSame(4, TravelRate::count());
-        $this->assertEquals(['advanced' => 2, 'approval' => 1, 'approved' => 1, 'cancelled' => 1, 'recommendation' => 1, 'rejected' => 1, 'retired' => 1, 'retiring' => 1],
+        $this->assertSame(4, TravelDayBand::count());
+        $this->assertSame(5, TravelReason::count());
+        $this->assertEquals(['advanced' => 2, 'approval' => 1, 'approved' => 2, 'cancelled' => 1, 'recommendation' => 1, 'rejected' => 1, 'retired' => 1, 'retiring' => 1],
             TravelRequest::get()->countBy(fn ($t) => $t->status->value)->sortKeys()->all());
         $this->assertSame(1, TravelRequest::get()->filter->retirementOverdue()->count());
         $this->assertSame(3, Attachment::where('attachable_type', (new TravelRequest)->getMorphClass())->where('category', 'receipt')->count());
         $this->assertNotNull(TravelRequest::whereHas('traveller', fn ($q) => $q->where('staff_id', 'DEMO-0002'))->value('diary_entry_id'));
+        $dayTrip = TravelRequest::where('destination', 'Funtua')->sole(); // 320 km there and back for field work: 75% of the night rate
+        $this->assertSame(0, $dayTrip->nights);
+        $this->assertEquals(75, (float) $dayTrip->day_share);
+        $this->assertEquals(round((float) $dayTrip->rate * 0.75, 2), (float) $dayTrip->allowance);
+        $this->assertGreaterThan(0, (float) $dayTrip->allowance);
+        $this->assertSame(0, TravelRequest::whereNull('travel_reason_id')->count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -347,7 +357,7 @@ class SeederTest extends TestCase
         $this->assertSame(1, LeaveRecord::count());
         $this->assertSame(5, Dispatch::count());
         $this->assertSame(9, DiaryEntry::count());
-        $this->assertSame(9, TravelRequest::count());
+        $this->assertSame(10, TravelRequest::count());
         $this->assertSame(4, TravelRate::count());
         $this->assertSame(7, Visitor::count());
         $this->assertSame(9, OfficeFile::count());

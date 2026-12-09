@@ -138,7 +138,7 @@ A document not yet signed prints as a watermarked working copy.
 | Prepare a reply you have been asked for | *Correspondence* lists them with their due dates. Open the letter, *Write the reply*, and record progress on the letter's page. When Registry dispatches your reply it is marked done. |
 | Ask to see the EC or an ED | *Staff → Appointments → Ask for an appointment*: the subject, what it is about, the day and time you prefer. Their P.A. books it and you are told the time, or why not. You can withdraw it until then. |
 | See where you are expected | *Staff → Appointments* lists the engagements of the EC's and EDs' offices you are invited to; you are told when one moves or is cancelled. |
-| Ask to travel on duty | *Staff → Travel → Ask to travel*: purpose, destination, dates, fare and other costs, and the invitation. The allowance is worked out for you from the rates. Your head of unit recommends, the ED (or the EC) approves, and Finance & Accounts pay any advance. |
+| Ask to travel on duty | *Staff → Travel → Ask to travel*: the reason and purpose, destination, kilometres there and back, dates, fare and other costs, and the invitation. The allowance is worked out for you from the rates; a day trip gets a share of the night rate by the kilometres and the reason. Your head of unit recommends, the ED (or the EC) approves, and Finance & Accounts pay any advance. |
 | Report on a trip and retire the advance | Open the trip under *Staff → Travel* once you are back: *Report and retire* with the report, the day you came back, what you spent, and the receipts, within 10 working days of return. Finance & Accounts accept it or return it to you. |
 
 ---
@@ -220,7 +220,8 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
 - **Finance & Accounts:** *Travel* shows advances to pay and retirements to check. *Record the advance paid* (amount,
   date, voucher or transfer reference). On a retirement, check the report and receipts, then *Accept and close* with the
   refund receipt or reimbursement reference, or *Return it for correction* with what is missing. *Travel → Allowance
-  rates* holds the rate per night by grade level band; change it when a new circular comes. *Travel → Reports*: the
+  rates* holds the rate per night by grade level band, and for day trips the share by kilometres covered and the
+  reasons for travel with the share each carries; change them when a new circular comes. *Travel → Reports*: the
   travel register, advances not retired, and spending by directorate.
 - Each trip has an **approval to travel** (PDF) and, once retired, a **retirement statement** (PDF).
 

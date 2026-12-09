@@ -6,8 +6,10 @@ use App\Enums\Rank;
 use App\Enums\TravelStatus;
 use App\Models\DiaryEntry;
 use App\Models\Setting;
+use App\Models\TravelDayBand;
 use App\Models\TravelEvent;
 use App\Models\TravelRate;
+use App\Models\TravelReason;
 use App\Models\TravelRequest;
 use App\Models\User;
 use App\Notifications\OfficeNotice;
@@ -23,7 +25,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Travel on duty and its imprest. The traveller (or their P.A.) asks, with the purpose, destination,
- * dates and the invitation; the allowance is worked out from the rate for their grade level. The head
+ * dates and the invitation; the allowance is worked out from the rate for their grade level (a day trip
+ * gets a share of it, by the kilometres covered and the reason for the trip). The head
  * of unit recommends, the ED or the EC approves. Finance & Accounts pays the advance. After the trip
  * the traveller sends the report and retires the advance with receipts; Finance accepts it once the
  * balance is refunded or reimbursed, or returns it with a query. For the EC and EDs the trip goes into
@@ -49,19 +52,40 @@ class TravelService
         return max(0, (int) Carbon::parse($from)->startOfDay()->diffInDays(Carbon::parse($to)->startOfDay()));
     }
 
-    /** @return array{grade_level: int, rate: float, nights: int, allowance: float, band: ?TravelRate} */
-    public static function quote(User $traveller, string $scope, $from, $to): array
+    /**
+     * For a day trip within Nigeria: the share of the night rate paid (percent), from the kilometres covered
+     * there and back and the reason for the trip. Null when there is no distance (trips abroad).
+     */
+    public static function dayShare(string $scope, ?int $distanceKm, ?TravelReason $reason): ?float
+    {
+        if ($scope === 'abroad' || $distanceKm === null) {
+            return null;
+        }
+        $band = TravelDayBand::forDistance($distanceKm);
+
+        return round(($band?->share ?? 0) * ($reason ? $reason->day_share : 100) / 100, 2);
+    }
+
+    /** The allowance: nights at the rate; a day trip (no nights) gets its share of the rate. */
+    public static function allowance(float $rate, int $nights, ?float $dayShare): float
+    {
+        return round($nights > 0 ? $rate * $nights : $rate * ($dayShare ?? 0) / 100, 2);
+    }
+
+    /** @return array{grade_level: int, rate: float, nights: int, day_share: ?float, allowance: float, band: ?TravelRate} */
+    public static function quote(User $traveller, string $scope, $from, $to, ?int $distanceKm = null, ?TravelReason $reason = null): array
     {
         $gl = self::gradeFor($traveller);
         $band = TravelRate::forGrade($gl);
         $rate = $band?->perNight($scope) ?? 0.0;
         $nights = self::nights($from, $to);
+        $share = self::dayShare($scope, $distanceKm, $reason);
 
-        return ['grade_level' => $gl, 'rate' => $rate, 'nights' => $nights, 'allowance' => round($rate * $nights, 2), 'band' => $band];
+        return ['grade_level' => $gl, 'rate' => $rate, 'nights' => $nights, 'day_share' => $share, 'allowance' => self::allowance($rate, $nights, $share), 'band' => $band];
     }
 
     /**
-     * @param  array{traveller_id?: ?int, purpose: string, destination: string, scope: string, departs_on: string, returns_on: string,
+     * @param  array{traveller_id?: ?int, purpose: string, travel_reason_id?: ?int, destination: string, distance_km?: ?int, scope: string, departs_on: string, returns_on: string,
      *     mode: string, fare?: ?float, other_costs?: ?float, other_note?: ?string, advance_requested?: ?float, document_id?: ?int}  $data
      */
     public function request(array $data, User $by, ?array $files = null): TravelRequest
@@ -81,7 +105,9 @@ class TravelService
             throw ValidationException::withMessages(['departs_on' => $traveller->name.' already has '.$clash->number.' ('.$clash->destination.', '.$clash->period().') at that time.']);
         }
 
-        $q = self::quote($traveller, $data['scope'], $from, $to);
+        $reason = ! empty($data['travel_reason_id']) ? TravelReason::find($data['travel_reason_id']) : null;
+        $distance = isset($data['distance_km']) && $data['distance_km'] !== '' ? (int) $data['distance_km'] : null;
+        $q = self::quote($traveller, $data['scope'], $from, $to, $distance, $reason);
         $fare = round((float) ($data['fare'] ?? 0), 2);
         $other = round((float) ($data['other_costs'] ?? 0), 2);
         $estimate = round($q['allowance'] + $fare + $other, 2);
@@ -99,13 +125,13 @@ class TravelService
         $status = $recommender ? TravelStatus::Recommendation : ($approver ? TravelStatus::Approval : TravelStatus::Approved);
         $directorateId = $traveller->isPa() ? ($traveller->paTo?->directorate_id ?? $traveller->directorate_id) : $traveller->directorate_id;
 
-        return DB::transaction(function () use ($data, $by, $files, $traveller, $from, $to, $q, $fare, $other, $estimate, $advance, $approver, $recommender, $status, $directorateId) {
+        return DB::transaction(function () use ($data, $by, $files, $traveller, $from, $to, $q, $reason, $distance, $fare, $other, $estimate, $advance, $approver, $recommender, $status, $directorateId) {
             $t = TravelRequest::create([
                 'number' => ReferenceNumber::travel(), 'traveller_id' => $traveller->id, 'directorate_id' => $directorateId,
                 'department_id' => $traveller->department_id, 'created_by' => $by->id, 'purpose' => $data['purpose'],
-                'destination' => $data['destination'], 'scope' => $data['scope'], 'departs_on' => $from->toDateString(),
+                'travel_reason_id' => $reason?->id, 'destination' => $data['destination'], 'distance_km' => $distance, 'scope' => $data['scope'], 'departs_on' => $from->toDateString(),
                 'returns_on' => $to->toDateString(), 'mode' => $data['mode'], 'document_id' => $data['document_id'] ?? null,
-                'grade_level' => $q['grade_level'], 'rate' => $q['rate'], 'nights' => $q['nights'], 'allowance' => $q['allowance'],
+                'grade_level' => $q['grade_level'], 'rate' => $q['rate'], 'nights' => $q['nights'], 'day_share' => $q['day_share'], 'allowance' => $q['allowance'],
                 'fare' => $fare, 'other_costs' => $other, 'other_note' => $data['other_note'] ?? null, 'estimate' => $estimate,
                 'advance_requested' => $advance, 'status' => $status, 'recommender_id' => $recommender?->id, 'approver_id' => $approver?->id,
             ]);
@@ -236,7 +262,7 @@ class TravelService
             throw ValidationException::withMessages(['returned_on' => 'Send the retirement once you are back.']);
         }
         $nights = self::nights($t->departs_on, $back);
-        $allowance = round($nights * (float) $t->rate, 2);
+        $allowance = self::allowance((float) $t->rate, $nights, $t->day_share !== null ? (float) $t->day_share : null);
         $fare = round((float) ($data['actual_fare'] ?? 0), 2);
         $other = round((float) ($data['actual_other'] ?? 0), 2);
         $total = round($allowance + $fare + $other, 2);

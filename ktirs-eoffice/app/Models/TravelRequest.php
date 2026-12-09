@@ -20,8 +20,8 @@ class TravelRequest extends Model
 
     protected array $plainDates = ['departs_on', 'returns_on', 'advance_paid_on', 'returned_on', 'settled_on'];
 
-    protected $fillable = ['number', 'traveller_id', 'directorate_id', 'department_id', 'created_by', 'purpose', 'destination', 'scope', 'departs_on',
-        'returns_on', 'mode', 'document_id', 'diary_entry_id', 'grade_level', 'rate', 'nights', 'allowance', 'fare', 'other_costs', 'other_note', 'estimate',
+    protected $fillable = ['number', 'traveller_id', 'directorate_id', 'department_id', 'created_by', 'purpose', 'travel_reason_id', 'destination', 'distance_km', 'scope', 'departs_on',
+        'returns_on', 'mode', 'document_id', 'diary_entry_id', 'grade_level', 'rate', 'nights', 'day_share', 'allowance', 'fare', 'other_costs', 'other_note', 'estimate',
         'advance_requested', 'status', 'recommender_id', 'approver_id'];
 
     protected function casts(): array
@@ -32,13 +32,18 @@ class TravelRequest extends Model
             'rate' => 'decimal:2', 'allowance' => 'decimal:2', 'fare' => 'decimal:2', 'other_costs' => 'decimal:2', 'estimate' => 'decimal:2',
             'advance_requested' => 'decimal:2', 'advance_paid' => 'decimal:2', 'actual_allowance' => 'decimal:2', 'actual_fare' => 'decimal:2',
             'actual_other' => 'decimal:2', 'actual_total' => 'decimal:2', 'balance' => 'decimal:2', 'grade_level' => 'integer', 'nights' => 'integer',
-            'actual_nights' => 'integer',
+            'actual_nights' => 'integer', 'distance_km' => 'integer', 'day_share' => 'decimal:2',
         ];
     }
 
     public function traveller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'traveller_id');
+    }
+
+    public function reason(): BelongsTo
+    {
+        return $this->belongsTo(TravelReason::class, 'travel_reason_id');
     }
 
     public function creator(): BelongsTo
@@ -158,6 +163,25 @@ class TravelRequest extends Model
     {
         return $this->departs_on->isSameDay($this->returns_on) ? $this->departs_on->format('D j M Y')
             : $this->departs_on->format('j M').' – '.$this->returns_on->format('j M Y');
+    }
+
+    public static function nightsLabel(?int $nights): string
+    {
+        return $nights ? $nights.' night'.($nights === 1 ? '' : 's') : 'day trip';
+    }
+
+    /** How the allowance was worked out: nights at the rate, or for a day trip a share of the rate. */
+    public function allowanceBasis(?int $nights = null): string
+    {
+        $nights ??= $this->nights;
+        if ($nights > 0) {
+            return $nights.' night'.($nights === 1 ? '' : 's').' × '.self::naira($this->rate);
+        }
+        if (! (float) $this->day_share) {
+            return 'Day trip'.($this->distance_km ? ', '.number_format($this->distance_km).' km' : '').': no allowance';
+        }
+
+        return 'Day trip, '.number_format((int) $this->distance_km).' km: '.rtrim(rtrim(number_format((float) $this->day_share, 2), '0'), '.').'% of '.self::naira($this->rate);
     }
 
     public function stateLabel(): string

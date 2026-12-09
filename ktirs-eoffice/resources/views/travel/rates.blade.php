@@ -2,7 +2,7 @@
     <x-slot name="header">Travel allowance rates</x-slot>
     @include('travel.partials.nav')
 
-    <p class="mb-4 text-sm text-gray-600">Allowance per night by grade level band. A request takes the rate in force when it is made.
+    <p class="mb-4 text-sm text-gray-600">Allowance per night by grade level band; day trips are below. A request takes the rate in force when it is made.
         @if($canEdit) Set these to the rates in the current circular; changes apply to requests made from now on.@endif</p>
 
     <section class="card">
@@ -52,4 +52,84 @@
             <button class="btn-primary">Add</button>
         </form>
     @endif
+
+    <h2 class="mb-2 mt-8 text-base font-semibold text-gray-900">Day trips</h2>
+    <p class="mb-4 text-sm text-gray-600">A trip out and back the same day has no nights. It gets a share of the night rate for the officer's grade level,
+        by the kilometres covered there and back, times the share the reason for the trip carries. For example, 50% for 150–299 km on a reason that carries 100%
+        gives half the night rate.</p>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+        <section class="card">
+            <div class="card-header"><h3 class="font-semibold text-gray-900">By kilometres covered</h3></div>
+            <div class="overflow-x-auto"><table class="table">
+                <thead><tr><th>Kilometres, there and back</th><th class="text-right">Share of the night rate</th>@if($canEdit)<th></th>@endif</tr></thead>
+                <tbody>
+                @forelse($dayBands as $b)
+                    @if($canEdit)
+                        <tr><td colspan="3" class="p-0">
+                            <form method="POST" action="{{ route('travel.day-bands.update', $b) }}" class="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2 px-4 py-2">@csrf @method('PUT')
+                                <input name="km_from" type="number" min="0" value="{{ $b->km_from }}" required aria-label="From km" class="form-input">
+                                <input name="km_to" type="number" min="0" value="{{ $b->km_to }}" aria-label="To km (blank: and over)" placeholder="and over" class="form-input">
+                                <span class="flex items-center gap-1"><input name="share" type="number" min="0" max="100" value="{{ $b->share }}" required aria-label="Share (%)" class="form-input text-right">%</span>
+                                <span class="flex gap-1"><button class="btn-secondary btn-sm">Save</button>
+                                    <button form="del-band-{{ $b->id }}" class="btn-secondary btn-sm text-red-700" aria-label="Remove {{ $b->rangeLabel() }}">Remove</button></span>
+                            </form>
+                            <form id="del-band-{{ $b->id }}" method="POST" action="{{ route('travel.day-bands.destroy', $b) }}" onsubmit="return confirm('Remove this band?')">@csrf @method('DELETE')</form>
+                        </td></tr>
+                    @else
+                        <tr><td>{{ $b->rangeLabel() }}</td><td class="text-right tabular-nums">{{ $b->share }}%</td></tr>
+                    @endif
+                @empty
+                    <tr><td colspan="3" class="py-6 text-center text-gray-500">No bands yet. Without them, day trips carry no allowance.</td></tr>
+                @endforelse
+                </tbody>
+            </table></div>
+            @error('km_from')<p class="form-error px-4 pb-2">{{ $message }}</p>@enderror
+            @error('km_to')<p class="form-error px-4 pb-2">{{ $message }}</p>@enderror
+            @error('share')<p class="form-error px-4 pb-2">{{ $message }}</p>@enderror
+            @if($canEdit)
+                <form method="POST" action="{{ route('travel.day-bands.store') }}" class="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2 border-t border-gray-100 px-4 py-3">@csrf
+                    <div><label for="km_from" class="form-label">From km</label><input id="km_from" name="km_from" type="number" min="0" required class="form-input"></div>
+                    <div><label for="km_to" class="form-label">To km</label><input id="km_to" name="km_to" type="number" min="0" placeholder="and over" class="form-input"></div>
+                    <div><label for="share" class="form-label">Share (%)</label><input id="share" name="share" type="number" min="0" max="100" required class="form-input"></div>
+                    <button class="btn-primary">Add</button>
+                </form>
+            @endif
+        </section>
+
+        <section class="card">
+            <div class="card-header"><h3 class="font-semibold text-gray-900">Reasons for the trip</h3></div>
+            <div class="overflow-x-auto"><table class="table">
+                <thead><tr><th>Reason</th><th class="text-right">Day trip share</th>@if($canEdit)<th>In use</th><th></th>@endif</tr></thead>
+                <tbody>
+                @forelse($reasons as $r)
+                    @if($canEdit)
+                        <tr><td colspan="4" class="p-0">
+                            <form method="POST" action="{{ route('travel.reasons.update', $r) }}" class="grid grid-cols-[1fr_6rem_auto_auto] items-center gap-2 px-4 py-2">@csrf @method('PUT')
+                                <input name="name" value="{{ $r->name }}" required maxlength="80" aria-label="Reason" class="form-input">
+                                <span class="flex items-center gap-1"><input name="day_share" type="number" min="0" max="100" value="{{ $r->day_share }}" required aria-label="Day trip share (%)" class="form-input text-right">%</span>
+                                <label class="flex items-center gap-1 text-sm"><input type="checkbox" name="active" value="1" @checked($r->active) class="rounded border-gray-300"> In use</label>
+                                <button class="btn-secondary btn-sm">Save</button>
+                            </form>
+                        </td></tr>
+                    @else
+                        <tr @class(['text-gray-400' => ! $r->active])><td>{{ $r->name }}@unless($r->active) (no longer used)@endunless</td><td class="text-right tabular-nums">{{ $r->day_share }}%</td></tr>
+                    @endif
+                @empty
+                    <tr><td colspan="4" class="py-6 text-center text-gray-500">No reasons yet.</td></tr>
+                @endforelse
+                </tbody>
+            </table></div>
+            @error('name')<p class="form-error px-4 pb-2">{{ $message }}</p>@enderror
+            @error('day_share')<p class="form-error px-4 pb-2">{{ $message }}</p>@enderror
+            @if($canEdit)
+                <form method="POST" action="{{ route('travel.reasons.store') }}" class="grid grid-cols-[1fr_6rem_auto] items-end gap-2 border-t border-gray-100 px-4 py-3">@csrf
+                    <div><label for="name" class="form-label">New reason</label><input id="name" name="name" required maxlength="80" class="form-input"></div>
+                    <div><label for="day_share" class="form-label">Share (%)</label><input id="day_share" name="day_share" type="number" min="0" max="100" value="100" required class="form-input"></div>
+                    <button class="btn-primary">Add</button>
+                </form>
+                <p class="px-4 pb-3 text-xs text-gray-500">A reason no longer in use stays on past requests but is not offered on new ones. 0% means a day trip for that reason carries no allowance.</p>
+            @endif
+        </section>
+    </div>
 </x-app-layout>

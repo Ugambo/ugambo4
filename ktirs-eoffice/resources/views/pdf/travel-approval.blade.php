@@ -15,14 +15,15 @@
     <tr><td class="k">Officer</td><td>{{ $t->traveller->name }}@if($t->traveller->staff_id) ({{ $t->traveller->staff_id }})@endif @if($t->traveller->designation)<br>{{ $t->traveller->designation }}@endif
         <br>{{ $t->department?->name ?? $t->directorate?->name }}</td></tr>
     <tr><td class="k">Grade level</td><td>GL {{ str_pad((string) $t->grade_level, 2, '0', STR_PAD_LEFT) }}</td></tr>
+    @if($t->reason)<tr><td class="k">Reason</td><td>{{ $t->reason->name }}</td></tr>@endif
     <tr><td class="k">Purpose</td><td>{{ $t->purpose }}</td></tr>
-    <tr><td class="k">Destination</td><td>{{ $t->destination }} ({{ $t->scopeLabel() }})</td></tr>
-    <tr><td class="k">Period</td><td>{{ $t->departs_on->format('l j F Y') }} to {{ $t->returns_on->format('l j F Y') }} ({{ $t->nights }} night{{ $t->nights === 1 ? '' : 's' }})</td></tr>
+    <tr><td class="k">Destination</td><td>{{ $t->destination }} ({{ $t->scopeLabel() }}@if($t->distance_km){{ ', '.number_format($t->distance_km).' km there and back' }}@endif)</td></tr>
+    <tr><td class="k">Period</td><td>{{ $t->departs_on->isSameDay($t->returns_on) ? $t->departs_on->format('l j F Y') : $t->departs_on->format('l j F Y').' to '.$t->returns_on->format('l j F Y') }} ({{ $t::nightsLabel($t->nights) }})</td></tr>
     <tr><td class="k">Means of travel</td><td>{{ $t->modeLabel() }}</td></tr>
     @if($t->document)<tr><td class="k">Invitation</td><td>{{ $t->document->reference }}: {{ $t->document->subject }}</td></tr>@endif
 </table>
 <table class="kv">
-    <tr><td class="k">Allowance</td><td>{{ $t->nights }} × {{ \App\Models\TravelRequest::naira($t->rate) }}</td><td class="r">{{ \App\Models\TravelRequest::naira($t->allowance) }}</td></tr>
+    <tr><td class="k">Allowance</td><td>{{ $t->allowanceBasis() }}</td><td class="r">{{ \App\Models\TravelRequest::naira($t->allowance) }}</td></tr>
     <tr><td class="k">Fare</td><td></td><td class="r">{{ \App\Models\TravelRequest::naira($t->fare) }}</td></tr>
     <tr><td class="k">Other costs</td><td>{{ $t->other_note }}</td><td class="r">{{ \App\Models\TravelRequest::naira($t->other_costs) }}</td></tr>
     <tr><td class="k"><strong>Estimate</strong></td><td></td><td class="r"><strong>{{ \App\Models\TravelRequest::naira($t->estimate) }}</strong></td></tr>

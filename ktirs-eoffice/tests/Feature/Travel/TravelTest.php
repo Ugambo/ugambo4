@@ -5,7 +5,9 @@ namespace Tests\Feature\Travel;
 use App\Enums\Rank;
 use App\Enums\TravelStatus;
 use App\Models\DiaryEntry;
+use App\Models\TravelDayBand;
 use App\Models\TravelRate;
+use App\Models\TravelReason;
 use App\Models\TravelRequest;
 use App\Models\User;
 use App\Notifications\OfficeNotice;
@@ -44,11 +46,17 @@ class TravelTest extends DocumentTestCase
         Notification::assertSentTo($user, OfficeNotice::class, fn (OfficeNotice $n) => str_contains($n->headline, $headline));
     }
 
+    private function reason(string $name): int
+    {
+        return TravelReason::where('name', $name)->value('id');
+    }
+
     private function ask(User $by, array $data = []): TravelRequest
     {
         $this->actingAs($by)->post(route('travel.store'), $data + [
             'purpose' => 'Joint Tax Board workshop on PAYE', 'destination' => 'Kaduna', 'scope' => 'outside_state',
             'departs_on' => '2026-12-14', 'returns_on' => '2026-12-17', 'mode' => 'road', 'fare' => 12000, 'other_costs' => 3000,
+            'travel_reason_id' => $this->reason('Meeting or official assignment'), 'distance_km' => 520,
         ])->assertSessionHasNoErrors()->assertRedirect();
 
         return TravelRequest::latest('id')->first();
@@ -166,7 +174,8 @@ class TravelTest extends DocumentTestCase
 
         // Someone else cannot ask for the ED
         $this->actingAs($this->staffA)->post(route('travel.store'), ['traveller_id' => $this->ed->id, 'purpose' => 'x', 'destination' => 'Abuja',
-            'scope' => 'outside_state', 'departs_on' => '2026-12-21', 'returns_on' => '2026-12-22', 'mode' => 'road'])->assertForbidden();
+            'scope' => 'outside_state', 'departs_on' => '2026-12-21', 'returns_on' => '2026-12-22', 'mode' => 'road',
+            'travel_reason_id' => $this->reason('Court appearance'), 'distance_km' => 1000])->assertForbidden();
 
         // A Director abroad goes to the EC; so does a large estimate within the country
         $abroad = $this->ask($this->dirA, ['scope' => 'abroad', 'destination' => 'Accra', 'departs_on' => '2026-12-21', 'returns_on' => '2026-12-23']);
@@ -178,7 +187,8 @@ class TravelTest extends DocumentTestCase
 
         // Overlapping trips for the same person are refused
         $this->actingAs($this->dirA)->post(route('travel.store'), ['purpose' => 'x', 'destination' => 'Kano', 'scope' => 'outside_state',
-            'departs_on' => '2026-12-22', 'returns_on' => '2026-12-22', 'mode' => 'road'])->assertSessionHasErrors('departs_on');
+            'departs_on' => '2026-12-22', 'returns_on' => '2026-12-22', 'mode' => 'road', 'travel_reason_id' => $this->reason('Court appearance'),
+            'distance_km' => 340])->assertSessionHasErrors('departs_on');
 
         // The EC's own travel needs no approval; cancelling takes it out of the diary
         $own = $this->ask($this->ec, ['advance_requested' => 0]);
@@ -186,6 +196,67 @@ class TravelTest extends DocumentTestCase
         $this->actingAs($this->ec)->post(route('travel.cancel', $own), ['reason' => 'Meeting postponed.'])->assertRedirect();
         $this->assertSame(TravelStatus::Cancelled, $own->fresh()->status);
         $this->assertTrue($own->fresh()->diaryEntry->isCancelled());
+    }
+
+    public function test_day_trips_get_a_share_of_the_night_rate_by_kilometres_and_reason(): void
+    {
+        Notification::fake();
+        $field = $this->reason('Field work, monitoring or enforcement');
+
+        // GL 8 within the State: ₦12,000 a night. 320 km there and back is 75%; field work carries all of it: ₦9,000
+        $t = $this->ask($this->staffA, ['scope' => 'within_state', 'destination' => 'Funtua', 'departs_on' => '2026-12-10', 'returns_on' => '2026-12-10',
+            'travel_reason_id' => $field, 'distance_km' => 320, 'fare' => 0, 'other_costs' => 0, 'advance_requested' => 0]);
+        $this->assertSame(0, $t->nights);
+        $this->assertEquals(75, (float) $t->day_share);
+        $this->assertEquals(9000, (float) $t->allowance);
+        $this->actingAs($this->staffA)->get(route('travel.show', $t))->assertOk()->assertSee('Day trip, 320 km: 75% of ₦12,000.00')
+            ->assertSee('Field work, monitoring or enforcement');
+
+        // Training carries half: 75% × 50% = 37.5%, ₦4,500. Under 50 km carries nothing.
+        $training = $this->ask($this->staffA, ['scope' => 'within_state', 'departs_on' => '2026-12-11', 'returns_on' => '2026-12-11',
+            'travel_reason_id' => $this->reason('Training or workshop'), 'distance_km' => 320]);
+        $this->assertEquals(37.5, (float) $training->day_share);
+        $this->assertEquals(4500, (float) $training->allowance);
+        $near = $this->ask($this->staffA, ['scope' => 'within_state', 'departs_on' => '2026-12-21', 'returns_on' => '2026-12-21', 'travel_reason_id' => $field, 'distance_km' => 30]);
+        $this->assertEquals(0, (float) $near->allowance);
+
+        // The kilometres are needed within Nigeria, not abroad; the reason always
+        $base = ['purpose' => 'x', 'destination' => 'Kano', 'scope' => 'outside_state', 'departs_on' => '2026-12-28', 'returns_on' => '2026-12-28', 'mode' => 'road'];
+        $this->actingAs($this->staffA)->post(route('travel.store'), $base + ['travel_reason_id' => $field])->assertSessionHasErrors('distance_km');
+        $this->actingAs($this->staffA)->post(route('travel.store'), $base + ['distance_km' => 340])->assertSessionHasErrors('travel_reason_id');
+        $abroad = $this->ask($this->dirA, ['scope' => 'abroad', 'destination' => 'Maradi', 'departs_on' => '2026-12-28', 'returns_on' => '2026-12-28', 'distance_km' => '']);
+        $this->assertNull($abroad->day_share);
+        $this->assertEquals(0, (float) $abroad->allowance);
+
+        // Retiring: the day trip keeps its day allowance; an overnight trip that came back the same day gets the day share instead of nights
+        $this->actingAs($this->hodA)->post(route('travel.recommend', $t));
+        $this->actingAs($this->ed)->post(route('travel.approve', $t));
+        $this->actingAs($this->staffA)->get(route('travel.approval', $t))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $kaduna = $this->ask($this->staffA, ['advance_requested' => 0]); // 14–17 Dec, 520 km, a meeting: 3 nights at ₦25,000
+        $this->actingAs($this->hodA)->post(route('travel.recommend', $kaduna));
+        $this->actingAs($this->ed)->post(route('travel.approve', $kaduna));
+        Carbon::setTestNow(Carbon::parse('2026-12-18 10:00'));
+        $this->actingAs($this->staffA)->post(route('travel.retire', $t), ['report' => 'Done.', 'returned_on' => '2026-12-10'])->assertSessionHasNoErrors();
+        $this->assertEquals(9000, (float) $t->fresh()->actual_allowance);
+        $this->actingAs($this->staffA)->post(route('travel.retire', $kaduna), ['report' => 'Meeting ended early.', 'returned_on' => '2026-12-14'])->assertSessionHasNoErrors();
+        $this->assertSame(0, $kaduna->fresh()->actual_nights);
+        $this->assertEquals(18750, (float) $kaduna->fresh()->actual_allowance); // 75% of ₦25,000
+        $this->actingAs($this->staffA)->get(route('travel.statement', $kaduna))->assertOk();
+
+        // The rules: everyone reads them; Accounts change them; bands may not overlap; a reason out of use is not offered
+        $this->actingAs($this->staffA)->get(route('travel.rates.index'))->assertOk()->assertSee('300 km and over')->assertSee('Training or workshop');
+        $band = TravelDayBand::forDistance(320);
+        $this->actingAs($this->staffA)->put(route('travel.day-bands.update', $band), ['km_from' => 300, 'share' => 100])->assertForbidden();
+        $this->actingAs($this->accounts)->put(route('travel.day-bands.update', $band), ['km_from' => 250, 'share' => 100])->assertSessionHasErrors('km_from');
+        $this->actingAs($this->accounts)->put(route('travel.day-bands.update', $band), ['km_from' => 300, 'share' => 100])->assertSessionHasNoErrors();
+        $this->assertSame(100, TravelDayBand::forDistance(5000)->share);
+        $this->actingAs($this->accounts)->post(route('travel.day-bands.store'), ['km_from' => 10, 'km_to' => 20, 'share' => 5])->assertSessionHasErrors('km_from');
+        $this->actingAs($this->accounts)->post(route('travel.reasons.store'), ['name' => 'Revenue drive', 'day_share' => 80])->assertSessionHasNoErrors();
+        $drive = TravelReason::where('name', 'Revenue drive')->sole();
+        $this->actingAs($this->accounts)->put(route('travel.reasons.update', $drive), ['name' => 'Revenue drive', 'day_share' => 80])->assertSessionHasNoErrors();
+        $this->assertFalse($drive->fresh()->active);
+        $this->actingAs($this->staffB)->post(route('travel.store'), $base + ['distance_km' => 340, 'travel_reason_id' => $drive->id])->assertSessionHasErrors('travel_reason_id');
+        $this->actingAs($this->staffB)->get(route('travel.create'))->assertOk()->assertDontSee('Revenue drive');
     }
 
     public function test_reminders_rates_and_reports(): void

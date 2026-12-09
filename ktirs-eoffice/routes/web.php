@@ -98,6 +98,7 @@ use App\Http\Controllers\Transport\JobController as TransportJobController;
 use App\Http\Controllers\Transport\TransportReportController;
 use App\Http\Controllers\Transport\TripController;
 use App\Http\Controllers\Travel\TravelController;
+use App\Http\Controllers\Travel\TravelDayRuleController;
 use App\Http\Controllers\Travel\TravelRateController;
 use App\Http\Controllers\Travel\TravelReportController;
 use App\Http\Controllers\TwoFactorController;
@@ -706,6 +707,11 @@ Route::middleware('auth')->group(function () {
         Route::post('rates', [TravelRateController::class, 'store'])->name('rates.store');
         Route::put('rates/{rate}', [TravelRateController::class, 'update'])->name('rates.update');
         Route::delete('rates/{rate}', [TravelRateController::class, 'destroy'])->name('rates.destroy');
+        Route::post('day-bands', [TravelDayRuleController::class, 'storeBand'])->name('day-bands.store');
+        Route::put('day-bands/{band}', [TravelDayRuleController::class, 'updateBand'])->name('day-bands.update');
+        Route::delete('day-bands/{band}', [TravelDayRuleController::class, 'destroyBand'])->name('day-bands.destroy');
+        Route::post('reasons', [TravelDayRuleController::class, 'storeReason'])->name('reasons.store');
+        Route::put('reasons/{reason}', [TravelDayRuleController::class, 'updateReason'])->name('reasons.update');
         Route::get('reports/{report?}', [TravelReportController::class, 'show'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(TravelReportService::REPORTS))->name('reports');
         Route::get('{travel}', [TravelController::class, 'show'])->whereNumber('travel')->name('show');
