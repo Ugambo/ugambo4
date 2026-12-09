@@ -3,11 +3,11 @@
      (the positions below are measured from that content box). Pass $logo and $band. --}}
 @php $lh = \App\Support\Letterhead::org(); @endphp
 <style>
-    .lf-head { position: fixed; top: -63mm; left: -24mm; width: 210mm; text-align: center; }
-    .lf-head img { height: 23mm; }
-    .lf-name { font-family: 'DejaVu Sans', sans-serif; font-weight: bold; color: #1f5c47; font-size: 19pt; line-height: 1.12; letter-spacing: 0.4pt; margin-top: 1mm; }
-    .lf-addr { font-size: 7.6pt; font-weight: bold; color: #333; margin-top: 1mm; }
-    .lf-contact { font-size: 7pt; color: #666; }
+    .lf-head { position: fixed; top: -65mm; left: -24mm; width: 210mm; text-align: center; }
+    .lf-head img { height: 20mm; }
+    .lf-name { font-family: 'DejaVu Sans', sans-serif; font-weight: bold; color: #1f5c47; font-size: 18pt; line-height: 1.1; letter-spacing: 0.4pt; margin-top: 1mm; }
+    .lf-addr { font-size: 7.6pt; font-weight: bold; color: #333; margin-top: 0.6mm; }
+    .lf-contact { font-size: 7.2pt; color: #333; }
     .lf-frame { position: fixed; top: -9mm; left: -14mm; width: 190mm; height: 223mm; border: 1.6pt solid #3a3a3a; border-radius: 6mm; }
     .lf-frame-in { position: fixed; top: -7.8mm; left: -12.8mm; width: 187.6mm; height: 220.6mm; border: 0.6pt solid #3a3a3a; border-radius: 5mm; }
     .lf-band { position: fixed; top: -12.4mm; left: -24mm; width: 210mm; text-align: center; }
