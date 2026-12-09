@@ -96,6 +96,9 @@ use App\Http\Controllers\Transport\FuelController;
 use App\Http\Controllers\Transport\JobController as TransportJobController;
 use App\Http\Controllers\Transport\TransportReportController;
 use App\Http\Controllers\Transport\TripController;
+use App\Http\Controllers\Travel\TravelController;
+use App\Http\Controllers\Travel\TravelRateController;
+use App\Http\Controllers\Travel\TravelReportController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\VerifyController;
 use App\Services\Diary\DiaryReportService;
@@ -109,6 +112,7 @@ use App\Services\TaxAdmin\TaxAdminReportService;
 use App\Services\TaxAudit\TaxAuditReportService;
 use App\Services\TaxpayerServices\TaxpayerServiceReportService;
 use App\Services\Transport\TransportReportService;
+use App\Services\Travel\TravelReportService;
 use App\Support\Roles;
 use Illuminate\Support\Facades\Route;
 
@@ -689,6 +693,30 @@ Route::middleware('auth')->group(function () {
         Route::post('visitors', [VisitorController::class, 'store'])->name('visitors.store');
         Route::post('visitors/{visitor}/outcome', [VisitorController::class, 'outcome'])->name('visitors.outcome');
         Route::post('visitors/{visitor}/out', [VisitorController::class, 'signOut'])->name('visitors.out');
+    });
+
+    Route::prefix('travel')->name('travel.')->group(function () {
+        Route::get('/', [TravelController::class, 'index'])->name('index');
+        Route::get('new', [TravelController::class, 'create'])->name('create');
+        Route::post('/', [TravelController::class, 'store'])->middleware('throttle:20,1')->name('store');
+        Route::get('rates', [TravelRateController::class, 'index'])->name('rates.index');
+        Route::post('rates', [TravelRateController::class, 'store'])->name('rates.store');
+        Route::put('rates/{rate}', [TravelRateController::class, 'update'])->name('rates.update');
+        Route::delete('rates/{rate}', [TravelRateController::class, 'destroy'])->name('rates.destroy');
+        Route::get('reports/{report?}', [TravelReportController::class, 'show'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(TravelReportService::REPORTS))->name('reports');
+        Route::get('{travel}', [TravelController::class, 'show'])->whereNumber('travel')->name('show');
+        Route::post('{travel}/recommend', [TravelController::class, 'recommend'])->name('recommend');
+        Route::post('{travel}/approve', [TravelController::class, 'approve'])->name('approve');
+        Route::post('{travel}/reject', [TravelController::class, 'reject'])->name('reject');
+        Route::post('{travel}/cancel', [TravelController::class, 'cancel'])->name('cancel');
+        Route::post('{travel}/advance', [TravelController::class, 'advance'])->name('advance');
+        Route::post('{travel}/retire', [TravelController::class, 'retire'])->middleware('throttle:20,1')->name('retire');
+        Route::post('{travel}/query', [TravelController::class, 'query'])->name('query');
+        Route::post('{travel}/settle', [TravelController::class, 'settle'])->name('settle');
+        Route::get('{travel}/approval', [TravelController::class, 'approval'])->middleware('throttle:60,1')->name('approval');
+        Route::get('{travel}/statement', [TravelController::class, 'statement'])->middleware('throttle:60,1')->name('statement');
+        Route::get('{travel}/papers/{attachment}', [TravelController::class, 'attachment'])->middleware('throttle:60,1')->name('attachment');
     });
 
     Route::prefix('meetings')->name('meetings.')->group(function () {

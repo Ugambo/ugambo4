@@ -33,6 +33,7 @@ use App\Models\Setting;
 use App\Models\StockVoucher;
 use App\Models\TccApplication;
 use App\Models\TinRegistration;
+use App\Models\TravelRequest;
 use App\Models\TripRequest;
 use Illuminate\Support\Facades\DB;
 
@@ -134,6 +135,12 @@ final class ReferenceNumber
     }
 
     /** Fleet number, trip request or maintenance job, e.g. KTIRS/AGSD/TRP/2027/0001. */
+    /** Official travel: KTIRS/FAD/TRV/2026/0001. */
+    public static function travel(): string
+    {
+        return self::make((string) config('eoffice.finance_department', 'FAD'), 'TRV', fn (string $ref) => TravelRequest::where('number', $ref)->exists());
+    }
+
     public static function transport(string $type): string
     {
         $taken = match ($type) {

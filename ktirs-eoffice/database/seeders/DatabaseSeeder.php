@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             RevenueSeeder::class,
             AdminSeeder::class,
             LeaveTypeSeeder::class,
+            TravelRateSeeder::class,
         ]);
 
         if (! app()->isProduction() || filter_var(env('EOFFICE_SEED_DEMO', false), FILTER_VALIDATE_BOOL)) {

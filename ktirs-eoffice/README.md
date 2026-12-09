@@ -34,6 +34,7 @@ files and approvals moving online between directorates.
 | 11 | Management meetings: committees (chair, secretary, members, a file for the minutes); meetings called with a notice and agenda (members propose items), papers, attendance, minutes item by item approved by whoever chaired and filed; action points with an owner and a due date, followed up until done; reports | **Done** |
 | 12 | Correspondence tracking for the EC's and the EDs' offices: replies we owe to letters received (due date, officer, chasers; done when the reply is dispatched) and replies we await to letters sent (a reminder; done when Registry logs their letter quoting our reference); reminders and reports | **Done** |
 | 13 | Office diary for the EC's and the EDs' offices, kept by their P.A.s: appointments, meetings, events and time away, with staff invited and clashes caught; committee meetings shown by themselves; appointment requests from staff, booked or declined; the visitors register; the day's programme (PDF) and a morning notice; reports | **Done** |
+| 14 | Travel on duty and imprest: requests with the invitation, the allowance worked out from editable rates by grade level, recommended by the head of unit and approved by the ED (the EC for EDs, travel abroad and large estimates); the advance paid by Finance & Accounts; the report and retirement with receipts, the balance refunded or reimbursed; an approval to travel and a retirement statement (PDF); the EC's and EDs' trips in their diary; reminders and reports | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -74,6 +75,7 @@ Sign in with an **email or staff ID**:
 | Meetings: chair and secretary of the Executive Management Committee · chair and secretary of the AGSD management meeting | `DEMO-0001`, `DEMO-0032` · `DEMO-0016`, `DEMO-0017` |
 | Correspondence: P.A. to the EC (replies of the EC's office) · Director, Field Operations (has a reply overdue) · P.A. to the ED, Revenue Operations (waiting for a reply) | `DEMO-0032` · `DEMO-0010` · `DEMO-0033` |
 | Diary: P.A. to the EC (the EC's diary, requests, visitors) · P.A. to the ED, Revenue Operations · Director, Personal Income Tax (an appointment request waiting) | `DEMO-0032` · `DEMO-0033` · `DEMO-0013` |
+| Travel: Director, Field Operations and Director, Personal Income Tax (requests to recommend) · ED, Revenue Operations (to approve) · Accounts officer (advances and retirements) · Funtua officer (a retirement overdue) | `DEMO-0010`, `DEMO-0013` · `DEMO-0002` · `DEMO-0037` · `DEMO-0041` |
 | Transport: Director of Administration (manager) · Head of Transport (manager) · transport officer · drivers | `DEMO-0016` · `DEMO-0054` · `DEMO-0055` · `DEMO-0056` to `DEMO-0058` |
 
 All `DEMO-` users share the demo password printed by the seeder. Demo users are only seeded outside
@@ -1339,6 +1341,59 @@ php artisan optimize
 
 No roles to add: the EC, the EDs and their P.A.s keep their office's diary; everyone else can ask for an appointment.
 
+## What Phase 14 contains: travel and imprest
+
+**Travel** (sidebar → *Staff → Travel*, for everyone) takes a trip on duty from the request to the retired advance.
+
+- **Asking:** the purpose, destination (within Katsina State, elsewhere in Nigeria, or abroad), the dates, the means
+  of travel, the fare and other costs, and the invitation: a letter in the e-Office (on an incoming letter's page,
+  *Ask to travel* starts the request from it) or papers attached. A P.A. may ask for their principal. A second trip
+  for the same person over the same days is refused.
+- **The allowance** is worked out as the request is typed: the nights away times the rate per night for the
+  traveller's grade level (from their HR record; by rank where there is none) and where they are going. The
+  **allowance rates** (*Travel → Allowance rates*) are bands of grade levels with a rate within the State, elsewhere in
+  Nigeria and abroad. Everyone reads them; Finance & Accounts (and the EC) change them. A request keeps the rate it was
+  made at. The rates seeded are **samples**: set them to the rates in force.
+- **Recommendation and approval:** the head of the traveller's unit recommends (staff below Director); the ED over
+  the directorate approves. The **EC** approves for the EDs, for travel abroad, and when the estimate reaches the
+  threshold (*Admin → Settings → Travel*, ₦1,000,000 to start). The EC's own travel needs no approval. Each is told
+  in turn; either may turn it down with a reason. The traveller may cancel until an advance is paid.
+- **The advance** (imprest): the traveller says how much they need (by default the estimate, or nothing). Finance &
+  Accounts are told when it is approved and record the amount paid, the date and the voucher or transfer reference.
+- **The report and the retirement:** once back, the traveller writes the report of the trip, gives the day they came
+  back and what the fare and other costs came to, and attaches the receipts. The allowance is worked out again from
+  the nights actually away; the balance is the advance less what was spent. Finance & Accounts **accept** it with the
+  refund receipt or reimbursement reference, or **return it** for correction. A trip with no advance and nothing
+  spent closes when the report is sent.
+- **Papers:** the **approval to travel** (PDF, on the letterhead, with the allowance worked out and the date by which to
+  retire) and the **retirement statement** (approved against spent, the balance, the report).
+- **The diary:** an EC's or ED's approved trip is put in their office diary as time away, and taken out if cancelled.
+- **Reminders** (weekdays): requests waiting more than a working day to be recommended or approved; Finance &
+  Accounts, of advances to pay for trips leaving within three working days, retirements to check, and (Mondays)
+  advances not retired in time; travellers, the first working day after they are back, two working days before the
+  retirement is due (*Admin → Settings → Travel*: 10 working days after return to start), on the day, and weekly once
+  overdue.
+- **Reports** (Finance & Accounts, auditors and the EC: all; Directors and EDs: their directorates): the travel
+  register, advances not retired (overdue, with Finance, not yet due), and travel spending by directorate (trips,
+  nights, estimates, advances, spent, refunded, reimbursed); CSV and PDF.
+
+The demo has requests waiting for the Director, Field Operations to recommend and for the ED, Revenue Operations to
+approve; the Director, Field Operations' trip to Kano approved with the advance to pay; the ED, Revenue Operations'
+trip to the Joint Tax Board in Abuja (asked by her P.A., approved by the EC, advance paid, in her diary); an advance
+not retired in time (Funtua); a retirement with Finance to check (a refund due); one retired and reimbursed; one not
+approved and one cancelled.
+
+### Upgrading an existing install to Phase 14
+
+```bash
+php artisan migrate                              # travel requests, their history, the allowance rates
+php artisan db:seed --class=TravelRateSeeder --force   # sample rate bands, only if there are none yet
+php artisan optimize
+```
+
+No roles to add: Finance & Accounts (the *accounts* role) pay advances and accept retirements; auditors read
+everything. Set the rates under *Travel → Allowance rates* and the two settings under *Admin → Settings → Travel*.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -1360,7 +1415,8 @@ vehicle papers, services and drivers' licences due) and `legal:reminders` (weekd
 recorded, advice due, referrals waiting, agreements ending) and `meetings:reminders` (weekdays, 07:45: meetings tomorrow,
 action points due and overdue, proposals waiting, minutes late or waiting for the chair) and `correspondence:reminders` (weekdays, 07:35:
 replies due and overdue, replies awaited past their date) and `diary:programme` (weekdays, 07:10: the day's programme
-for each office, engagements for those invited, appointment requests waiting). `eoffice:backup` runs nightly at 01:30 (and within a minute of
+for each office, engagements for those invited, appointment requests waiting) and `travel:reminders` (weekdays, 08:35: travel to recommend or approve, advances to pay,
+retirements to check, due and overdue). `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -1525,6 +1581,12 @@ app/Services/Diary/DiaryService.php    book, move, cancel (clashes, those invite
 app/Services/Diary/{DiaryPdf,DiaryReportService}.php   the day's programme (PDF), the three diary reports
 app/Http/Controllers/Diary/            the week, engagements, requests, visitors, reports
 app/Console/Commands/DiaryProgramme.php
+app/Models/{TravelRequest,TravelEvent,TravelRate}.php   Travel: requests and their imprest, history, allowance rates
+app/Support/TravelAccess.php           who recommends and approves, who pays and accepts, who sees which travel
+app/Services/Travel/TravelService.php  ask (allowance from the rates), recommend, approve, reject, cancel, advance, retire, query, settle; the diary
+app/Services/Travel/{TravelPdf,TravelReportService}.php   approval to travel and retirement statement (PDF), the three travel reports
+app/Http/Controllers/Travel/           requests, rates, reports
+app/Console/Commands/TravelReminders.php
 app/Support/TwoFactor.php              two-step sign-in: secrets, QR code, codes without replay, recovery codes
 app/Http/Controllers/TwoFactorController.php, Auth/TwoFactorChallengeController.php   set-up and the code at sign-in
 app/Http/Middleware/RequireTwoFactor.php   sends those who must use it to the set-up page

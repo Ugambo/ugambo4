@@ -268,6 +268,35 @@
         </section>
     @endif
 
+    @if($travelPanel)
+        @php $tp = $travelPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Travel</h3><a href="{{ route('travel.index') }}" class="text-sm text-brand-700 hover:underline">Travel requests</a></div>
+            <div class="grid grid-cols-1 gap-4 p-4 text-sm lg:grid-cols-3">
+                <div class="lg:col-span-2">
+                    <ul class="space-y-2">
+                        @forelse($tp['mine'] as $t)
+                            <li><a href="{{ route('travel.show', $t) }}" class="font-medium text-brand-700 hover:underline">{{ $t->destination }}</a>
+                                <span class="badge {{ $t->stateClasses() }}">{{ $t->stateLabel() }}</span>
+                                <span class="block text-xs text-gray-500">{{ $t->period() }} · {{ $t->number }}</span></li>
+                        @empty
+                            <li class="text-gray-500">No travel of your own to report or retire.</li>
+                        @endforelse
+                    </ul>
+                </div>
+                <dl class="grid grid-cols-2 gap-4">
+                    @if($tp['decide'])<div><dt class="text-gray-500">To recommend or approve</dt><dd class="text-2xl font-bold"><a href="{{ route('travel.index', ['status' => 'decide']) }}" class="hover:underline">{{ $tp['decide'] }}</a></dd></div>@endif
+                    @if($tp['overdue'])<div><dt class="text-gray-500">Your retirements overdue</dt><dd class="text-2xl font-bold text-red-700"><a href="{{ route('travel.index', ['status' => 'mine']) }}" class="hover:underline">{{ $tp['overdue'] }}</a></dd></div>@endif
+                    @if($tp['finance'])
+                        <div><dt class="text-gray-500">Advances to pay</dt><dd class="text-2xl font-bold"><a href="{{ route('travel.index', ['status' => 'advance']) }}" class="hover:underline">{{ $tp['advance'] }}</a></dd></div>
+                        <div><dt class="text-gray-500">Retirements to check</dt><dd class="text-2xl font-bold"><a href="{{ route('travel.index', ['status' => 'retiring']) }}" class="hover:underline">{{ $tp['check'] }}</a></dd></div>
+                        <div><dt class="text-gray-500">Advances overdue</dt><dd class="text-2xl font-bold {{ $tp['outstanding'] ? 'text-red-700' : '' }}"><a href="{{ route('travel.index', ['status' => 'overdue']) }}" class="hover:underline">{{ $tp['outstanding'] }}</a></dd></div>
+                    @endif
+                </dl>
+            </div>
+        </section>
+    @endif
+
     @if($correspondencePanel)
         @php $cp = $correspondencePanel; @endphp
         <section class="card mt-6">

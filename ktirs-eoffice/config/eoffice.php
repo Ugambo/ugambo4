@@ -106,6 +106,11 @@ return [
     'reply_owed_urgent_days' => 3,
     'reply_awaited_days' => 15,
 
+    // Official travel and imprest
+    'finance_department' => env('EOFFICE_FINANCE_DEPARTMENT', 'FAD'),
+    'travel_retire_days' => 10,
+    'travel_ec_threshold' => 1000000,
+
     /*
     | Directorate registers: besides the people in a document's trail, these may
     | read (not act on) a directorate's non-confidential activities:

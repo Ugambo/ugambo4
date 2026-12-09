@@ -128,6 +128,10 @@ class Setting extends Model
                 'The same, for letters logged as urgent.'],
             'reply_awaited_days' => ['Working days to wait for a reply to our letter', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Correspondence',
                 'Suggested as the date by which a reply is expected, counted from the day our letter was dispatched.'],
+            'travel_retire_days' => ['Working days to report and retire after a trip', 'int', ['required', 'integer', 'min:1', 'max:60'], 'Travel',
+                'Counted from the day the traveller returns. After it, the traveller and their head are reminded and Accounts sees it as overdue.'],
+            'travel_ec_threshold' => ['Estimated cost that needs the EC (₦)', 'int', ['required', 'integer', 'min:0', 'max:1000000000'], 'Travel',
+                'A trip estimated at this or more is approved by the EC, as is all travel abroad and travel by the EDs.'],
 
             'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
             'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',

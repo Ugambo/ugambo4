@@ -9,6 +9,7 @@ use App\Models\AgendaItem;
 use App\Models\AgentCommission;
 use App\Models\AppointmentRequest;
 use App\Models\Assessment;
+use App\Models\Attachment;
 use App\Models\AuditCase;
 use App\Models\AuditCaseEvent;
 use App\Models\AuditPlan;
@@ -70,6 +71,8 @@ use App\Models\TaxHead;
 use App\Models\Taxpayer;
 use App\Models\TccApplication;
 use App\Models\TinRegistration;
+use App\Models\TravelRate;
+use App\Models\TravelRequest;
 use App\Models\TripRequest;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -317,11 +320,19 @@ class SeederTest extends TestCase
         // The office diaries: the EC's and the ED Revenue Operations'
         $ecId = User::where('staff_id', 'DEMO-0001')->value('id');
         $this->assertSame(7, DiaryEntry::where('office_id', $ecId)->count());
-        $this->assertSame(1, DiaryEntry::where('office_id', User::where('staff_id', 'DEMO-0002')->value('id'))->count());
-        $this->assertEquals(['cancelled' => 1, 'held' => 1, 'scheduled' => 6], DiaryEntry::get()->countBy('status')->sortKeys()->all());
+        $this->assertSame(2, DiaryEntry::where('office_id', User::where('staff_id', 'DEMO-0002')->value('id'))->count()); // with the travel to Abuja
+        $this->assertEquals(['cancelled' => 1, 'held' => 1, 'scheduled' => 7], DiaryEntry::get()->countBy('status')->sortKeys()->all());
         $this->assertEquals(['booked' => 1, 'declined' => 1, 'pending' => 2], AppointmentRequest::get()->countBy('status')->sortKeys()->all());
         $this->assertSame(AppointmentRequest::BOOKED, AppointmentRequest::whereNotNull('diary_entry_id')->sole()->status);
         $this->assertEquals(['left' => 1, 'referred' => 1, 'seen' => 3, 'waiting' => 1], Visitor::get()->countBy('outcome')->sortKeys()->all());
+
+        // Travel at every stage, at the sample rates
+        $this->assertSame(4, TravelRate::count());
+        $this->assertEquals(['advanced' => 2, 'approval' => 1, 'approved' => 1, 'cancelled' => 1, 'recommendation' => 1, 'rejected' => 1, 'retired' => 1, 'retiring' => 1],
+            TravelRequest::get()->countBy(fn ($t) => $t->status->value)->sortKeys()->all());
+        $this->assertSame(1, TravelRequest::get()->filter->retirementOverdue()->count());
+        $this->assertSame(3, Attachment::where('attachable_type', (new TravelRequest)->getMorphClass())->where('category', 'receipt')->count());
+        $this->assertNotNull(TravelRequest::whereHas('traveller', fn ($q) => $q->where('staff_id', 'DEMO-0002'))->value('diary_entry_id'));
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -334,7 +345,9 @@ class SeederTest extends TestCase
         $this->assertSame($users, User::count());
         $this->assertSame(1, LeaveRecord::count());
         $this->assertSame(5, Dispatch::count());
-        $this->assertSame(8, DiaryEntry::count());
+        $this->assertSame(9, DiaryEntry::count());
+        $this->assertSame(9, TravelRequest::count());
+        $this->assertSame(4, TravelRate::count());
         $this->assertSame(6, Visitor::count());
         $this->assertSame(9, OfficeFile::count());
         $this->assertSame(17, Directorate::count());

@@ -25,6 +25,7 @@
                     @if(\App\Support\DiaryAccess::runsAny(auth()->user()))
                         <a href="{{ route('diary.create', ['reference' => $document->reference]) }}" class="btn-secondary btn-sm">Add to the diary</a>
                     @endif
+                    <a href="{{ route('travel.create', ['reference' => $document->reference]) }}" class="btn-secondary btn-sm">Ask to travel</a>
                 @endif
                 <a href="{{ route('documents.create', ['related' => $document->reference, 'type' => 'memo']) }}" class="btn-secondary btn-sm">New memo referring to this</a>
             </span>

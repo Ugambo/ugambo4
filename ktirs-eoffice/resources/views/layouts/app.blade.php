@@ -95,6 +95,12 @@
                     + \App\Models\AgendaItem::where('status', 'proposed')->whereHas('meeting.committee', fn ($c) => $c->where('secretary_id', $user->id))->count();
             @endphp
             <x-sidebar-link route="meetings.index" match="meetings.*" icon="calendar" label="Meetings" :count="$meetingCount ?: null" />
+            @php
+                $travelCount = \App\Support\TravelAccess::awaiting(\App\Models\TravelRequest::query(), $user)->count()
+                    + (\App\Support\TravelAccess::isFinance($user) ? \App\Models\TravelRequest::where(fn ($q) => $q->where('status', 'retiring')->orWhere(fn ($w) => $w->where('status', 'approved')->where('advance_requested', '>', 0)))->count() : 0)
+                    + \App\Models\TravelRequest::toRetire()->where('traveller_id', $user->id)->count();
+            @endphp
+            <x-sidebar-link route="travel.index" match="travel.*" icon="briefcase" label="Travel" :count="$travelCount ?: null" />
             @if(\App\Support\ReportScope::for($user))
                 <x-sidebar-link route="reports.index" match="reports.*" icon="chart" label="Reports" />
             @endif

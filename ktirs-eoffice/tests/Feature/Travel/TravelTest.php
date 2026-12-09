@@ -1,0 +1,232 @@
+<?php
+
+namespace Tests\Feature\Travel;
+
+use App\Enums\Rank;
+use App\Enums\TravelStatus;
+use App\Models\DiaryEntry;
+use App\Models\TravelRate;
+use App\Models\TravelRequest;
+use App\Models\User;
+use App\Notifications\OfficeNotice;
+use App\Support\Roles;
+use Database\Seeders\TravelRateSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
+use Tests\Feature\Documents\DocumentTestCase;
+
+/**
+ * Staff ask to travel; the head of unit recommends; the ED (or the EC, for EDs, trips abroad and large
+ * estimates) approves; Finance & Accounts pays the advance; the traveller reports and retires it with
+ * receipts; Finance accepts it or returns it.
+ */
+class TravelTest extends DocumentTestCase
+{
+    private User $accounts;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Carbon::setTestNow(Carbon::parse('2026-12-08 09:00')); // a Tuesday
+        $this->seed(TravelRateSeeder::class);
+        $this->accounts = $this->userOfRank(Rank::Staff, ['name' => 'Accounts Officer', 'directorate_id' => $this->b->id])->assignRole(Roles::ACCOUNTS);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    private function told(User $user, string $headline): void
+    {
+        Notification::assertSentTo($user, OfficeNotice::class, fn (OfficeNotice $n) => str_contains($n->headline, $headline));
+    }
+
+    private function ask(User $by, array $data = []): TravelRequest
+    {
+        $this->actingAs($by)->post(route('travel.store'), $data + [
+            'purpose' => 'Joint Tax Board workshop on PAYE', 'destination' => 'Kaduna', 'scope' => 'outside_state',
+            'departs_on' => '2026-12-14', 'returns_on' => '2026-12-17', 'mode' => 'road', 'fare' => 12000, 'other_costs' => 3000,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        return TravelRequest::latest('id')->first();
+    }
+
+    public function test_staff_ask_the_head_recommends_the_ed_approves_and_accounts_pay_the_advance(): void
+    {
+        Notification::fake();
+        $this->actingAs($this->staffA)->get(route('travel.create'))->assertOk()->assertSee('HOD A to recommend', false);
+        $t = $this->ask($this->staffA);
+
+        // GL 8 by rank (no staff record): 3 nights at the sample senior staff rate elsewhere in Nigeria
+        $this->assertSame(8, $t->grade_level);
+        $this->assertSame(3, $t->nights);
+        $this->assertEquals(75000, (float) $t->allowance);
+        $this->assertEquals(90000, (float) $t->estimate);
+        $this->assertEquals(90000, (float) $t->advance_requested);
+        $this->assertSame(TravelStatus::Recommendation, $t->status);
+        $this->assertSame($this->hodA->id, $t->recommender_id);
+        $this->assertSame($this->ed->id, $t->approver_id);
+        $this->assertStringStartsWith('KTIRS/FAD/TRV/2026/', $t->number);
+        $this->told($this->hodA, 'To recommend');
+
+        // Only the head recommends; others in the directorate cannot see it
+        $this->actingAs($this->staffB)->get(route('travel.show', $t))->assertForbidden();
+        $this->actingAs($this->ed)->post(route('travel.approve', $t))->assertForbidden();
+        $this->actingAs($this->hodA)->post(route('travel.recommend', $t), ['note' => 'Needed for the PAYE review.'])->assertRedirect();
+        $this->assertSame(TravelStatus::Approval, $t->fresh()->status);
+        $this->told($this->ed, 'To approve');
+
+        // The traveller cannot pay their own advance; the ED approves; Accounts are told
+        $this->actingAs($this->ed)->post(route('travel.approve', $t))->assertRedirect();
+        $t->refresh();
+        $this->assertSame(TravelStatus::Approved, $t->status);
+        $this->assertTrue($t->waitingForAdvance());
+        $this->told($this->staffA, 'Travel approved');
+        $this->told($this->accounts, 'Advance to pay');
+        $this->actingAs($this->staffA)->post(route('travel.advance', $t), ['amount' => 90000, 'paid_on' => '2026-12-08', 'reference' => 'PV/1'])->assertForbidden();
+
+        $this->actingAs($this->accounts)->post(route('travel.advance', $t), ['amount' => 95000, 'paid_on' => '2026-12-08', 'reference' => 'PV/1'])->assertSessionHasErrors('amount');
+        $this->actingAs($this->accounts)->post(route('travel.advance', $t), ['amount' => 90000, 'paid_on' => '2026-12-08', 'reference' => 'PV/FAD/2026/0001'])->assertRedirect();
+        $t->refresh();
+        $this->assertSame(TravelStatus::Advanced, $t->status);
+        $this->told($this->staffA, 'Advance paid');
+
+        // Not before the trip: no retirement, and no cancelling once the advance is paid
+        $this->actingAs($this->staffA)->post(route('travel.retire', $t), ['report' => 'x', 'returned_on' => '2026-12-08'])->assertForbidden();
+        $this->actingAs($this->staffA)->post(route('travel.cancel', $t), ['reason' => 'x'])->assertForbidden();
+
+        $this->actingAs($this->staffA)->get(route('travel.show', $t))->assertOk()->assertSee('₦90,000.00')->assertSee('Advance paid');
+        $this->actingAs($this->staffA)->get(route('travel.approval', $t))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->actingAs($this->dirA)->get(route('travel.show', $t))->assertOk(); // the Director of the directorate reads it
+    }
+
+    public function test_the_traveller_retires_with_receipts_and_accounts_query_then_accept_the_refund(): void
+    {
+        Notification::fake();
+        $t = $this->ask($this->staffA);
+        $this->actingAs($this->hodA)->post(route('travel.recommend', $t));
+        $this->actingAs($this->ed)->post(route('travel.approve', $t));
+        $this->actingAs($this->accounts)->post(route('travel.advance', $t), ['amount' => 90000, 'paid_on' => '2026-12-08', 'reference' => 'PV/1']);
+
+        // Back a night early, with a cheaper fare: 2 nights, ₦50,000 + ₦10,000 + ₦3,000 = ₦63,000; ₦27,000 to refund
+        Carbon::setTestNow(Carbon::parse('2026-12-18 10:00'));
+        $this->actingAs($this->staffA)->post(route('travel.retire', $t), [
+            'report' => 'Attended the workshop. Notes filed.', 'returned_on' => '2026-12-16', 'actual_fare' => 10000, 'actual_other' => 3000,
+            'attachments' => [UploadedFile::fake()->create('ticket.pdf', 20, 'application/pdf')],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+        $t->refresh();
+        $this->assertSame(TravelStatus::Retiring, $t->status);
+        $this->assertSame(2, $t->actual_nights);
+        $this->assertEquals(63000, (float) $t->actual_total);
+        $this->assertEquals(27000, (float) $t->balance);
+        $this->assertSame(1, $t->attachments()->where('category', 'receipt')->count());
+        $this->told($this->accounts, 'Retirement to check');
+
+        // Returned for correction, sent again, accepted with the refund receipt
+        $this->actingAs($this->accounts)->post(route('travel.query', $t), ['reason' => 'Attach the hotel bill.'])->assertRedirect();
+        $this->assertSame(TravelStatus::Advanced, $t->fresh()->status);
+        $this->told($this->staffA, 'Retirement returned');
+        $this->actingAs($this->staffA)->post(route('travel.retire', $t), [
+            'report' => 'Attended the workshop. Notes filed.', 'returned_on' => '2026-12-16', 'actual_fare' => 10000, 'actual_other' => 3000,
+            'attachments' => [UploadedFile::fake()->create('hotel.pdf', 20, 'application/pdf')],
+        ])->assertRedirect();
+        $this->actingAs($this->accounts)->post(route('travel.settle', $t), [])->assertSessionHasErrors('settled_reference');
+        $this->actingAs($this->accounts)->post(route('travel.settle', $t), ['settled_reference' => 'RCT/2026/88', 'settled_on' => '2026-12-18'])->assertRedirect();
+        $t->refresh();
+        $this->assertSame(TravelStatus::Retired, $t->status);
+        $this->assertSame('Retired: refunded', $t->stateLabel());
+        $this->told($this->staffA, 'Retired');
+
+        $this->actingAs($this->staffA)->get(route('travel.statement', $t))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $receipt = $t->attachments()->first();
+        $this->actingAs($this->staffA)->get(route('travel.attachment', [$t, $receipt]))->assertOk();
+        $this->actingAs($this->staffB)->get(route('travel.attachment', [$t, $receipt]))->assertForbidden();
+    }
+
+    public function test_eds_and_trips_abroad_go_to_the_ec_and_an_eds_approved_travel_goes_into_their_diary(): void
+    {
+        Notification::fake();
+        $pa = $this->userOfRank(Rank::Staff, ['name' => 'PA to ED', 'pa_to_id' => $this->ed->id]);
+
+        // The P.A. asks for the ED; the EC approves; the ED's diary shows the time away
+        $t = $this->ask($pa, ['traveller_id' => $this->ed->id, 'destination' => 'Abuja', 'mode' => 'air', 'fare' => 185000]);
+        $this->assertSame($this->ed->id, $t->traveller_id);
+        $this->assertSame($pa->id, $t->created_by);
+        $this->assertSame(TravelStatus::Approval, $t->status);
+        $this->assertSame($this->ec->id, $t->approver_id);
+        $this->actingAs($this->ec)->post(route('travel.approve', $t))->assertRedirect();
+        $entry = DiaryEntry::find($t->fresh()->diary_entry_id);
+        $this->assertNotNull($entry);
+        $this->assertSame($this->ed->id, $entry->office_id);
+        $this->assertSame('away', $entry->kind);
+        $this->assertSame('Mon 14 Dec – Thu 17 Dec 2026', $entry->timeRange());
+
+        // Someone else cannot ask for the ED
+        $this->actingAs($this->staffA)->post(route('travel.store'), ['traveller_id' => $this->ed->id, 'purpose' => 'x', 'destination' => 'Abuja',
+            'scope' => 'outside_state', 'departs_on' => '2026-12-21', 'returns_on' => '2026-12-22', 'mode' => 'road'])->assertForbidden();
+
+        // A Director abroad goes to the EC; so does a large estimate within the country
+        $abroad = $this->ask($this->dirA, ['scope' => 'abroad', 'destination' => 'Accra', 'departs_on' => '2026-12-21', 'returns_on' => '2026-12-23']);
+        $this->assertNull($abroad->recommender_id);
+        $this->assertSame($this->ec->id, $abroad->approver_id);
+        $large = $this->ask($this->dirB, ['fare' => 990000]);
+        $this->assertSame($this->ec->id, $large->approver_id);
+        $this->assertSame($this->ed->id, $this->ask($this->staffB, ['departs_on' => '2026-12-21', 'returns_on' => '2026-12-21'])->approver_id);
+
+        // Overlapping trips for the same person are refused
+        $this->actingAs($this->dirA)->post(route('travel.store'), ['purpose' => 'x', 'destination' => 'Kano', 'scope' => 'outside_state',
+            'departs_on' => '2026-12-22', 'returns_on' => '2026-12-22', 'mode' => 'road'])->assertSessionHasErrors('departs_on');
+
+        // The EC's own travel needs no approval; cancelling takes it out of the diary
+        $own = $this->ask($this->ec, ['advance_requested' => 0]);
+        $this->assertSame(TravelStatus::Approved, $own->status);
+        $this->actingAs($this->ec)->post(route('travel.cancel', $own), ['reason' => 'Meeting postponed.'])->assertRedirect();
+        $this->assertSame(TravelStatus::Cancelled, $own->fresh()->status);
+        $this->assertTrue($own->fresh()->diaryEntry->isCancelled());
+    }
+
+    public function test_reminders_rates_and_reports(): void
+    {
+        Notification::fake();
+        $t = $this->ask($this->staffA);
+        $this->actingAs($this->hodA)->post(route('travel.recommend', $t));
+        $this->actingAs($this->ed)->post(route('travel.approve', $t));
+        $this->actingAs($this->accounts)->post(route('travel.advance', $t), ['amount' => 90000, 'paid_on' => '2026-12-08', 'reference' => 'PV/1']);
+        $waiting = $this->ask($this->staffB, ['departs_on' => '2026-12-21', 'returns_on' => '2026-12-22']);
+
+        // Back on 17 Dec; ten working days to retire: due Thursday 31 Dec (with the default holidays, maybe later). Reminded once overdue, on a Monday
+        $due = $t->retireBy();
+        Carbon::setTestNow($due->copy()->next(Carbon::MONDAY)->setTime(8, 35));
+        Notification::fake();
+        $this->artisan('travel:reminders')->assertSuccessful();
+        Notification::assertSentTo($this->staffA, OfficeNotice::class, fn (OfficeNotice $n) => str_contains($n->detail, 'retirement overdue since'));
+        Notification::assertSentTo($this->accounts, OfficeNotice::class, fn (OfficeNotice $n) => str_contains($n->detail, 'not retired in time'));
+        Notification::assertSentTo($this->dirB, OfficeNotice::class, fn (OfficeNotice $n) => str_contains($n->detail, 'waiting for you to recommend'));
+        $this->assertTrue($t->fresh()->retirementOverdue());
+        $this->assertSame(TravelStatus::Recommendation, $waiting->fresh()->status);
+
+        // Rates: everyone reads them; Accounts change them; bands may not overlap
+        $band = TravelRate::forGrade(8);
+        $this->actingAs($this->staffA)->get(route('travel.rates.index'))->assertOk()->assertSee('Senior staff');
+        $this->actingAs($this->staffA)->put(route('travel.rates.update', $band), ['label' => 'x', 'gl_from' => 7, 'gl_to' => 12, 'within_state' => 1, 'outside_state' => 1, 'abroad' => 1])->assertForbidden();
+        $this->actingAs($this->accounts)->put(route('travel.rates.update', $band), ['label' => 'Senior staff', 'gl_from' => 7, 'gl_to' => 13,
+            'within_state' => 15000, 'outside_state' => 30000, 'abroad' => 200000])->assertSessionHasErrors('gl_from');
+        $this->actingAs($this->accounts)->put(route('travel.rates.update', $band), ['label' => 'Senior staff', 'gl_from' => 7, 'gl_to' => 12,
+            'within_state' => 15000, 'outside_state' => 30000, 'abroad' => 200000])->assertSessionHasNoErrors();
+        $this->assertEquals(30000, TravelRate::forGrade(8)->perNight('outside_state'));
+        $this->assertEquals(25000, (float) $t->fresh()->rate); // a request keeps the rate it was made at
+
+        // Reports: Accounts see everything; a member of staff none
+        foreach (['register', 'outstanding', 'spending'] as $report) {
+            $this->actingAs($this->accounts)->get(route('travel.reports', ['report' => $report, 'from' => '2026-12-01', 'to' => '2026-12-31']))->assertOk();
+        }
+        $this->actingAs($this->accounts)->get(route('travel.reports', ['report' => 'outstanding']))->assertSee($t->number);
+        $this->actingAs($this->accounts)->get(route('travel.reports', ['report' => 'register', 'from' => '2026-12-01', 'to' => '2026-12-31', 'export' => 'csv']))->assertOk();
+        $this->actingAs($this->staffA)->get(route('travel.reports'))->assertForbidden();
+        $this->actingAs($this->accounts)->get(route('travel.index', ['status' => 'overdue']))->assertOk()->assertSee($t->number);
+        $this->actingAs($this->accounts)->get(route('dashboard'))->assertOk()->assertSee('Advances overdue');
+    }
+}

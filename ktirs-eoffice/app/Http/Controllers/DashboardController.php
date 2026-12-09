@@ -13,6 +13,7 @@ use App\Enums\MeetingStatus;
 use App\Enums\ReturnStatus;
 use App\Enums\RoadPaperKind;
 use App\Enums\ServiceCategory;
+use App\Enums\TravelStatus;
 use App\Enums\TripStatus;
 use App\Models\AgendaItem;
 use App\Models\AppointmentRequest;
@@ -56,6 +57,7 @@ use App\Models\StockVoucher;
 use App\Models\Store;
 use App\Models\TccApplication;
 use App\Models\TinRegistration;
+use App\Models\TravelRequest;
 use App\Models\TripRequest;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -78,6 +80,7 @@ use App\Support\TaxAdminAccess;
 use App\Support\TaxAuditAccess;
 use App\Support\TaxpayerServiceAccess;
 use App\Support\TransportAccess;
+use App\Support\TravelAccess;
 use App\Support\WorkingDays;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -333,6 +336,20 @@ class DashboardController extends Controller
             ];
         }
 
+        // Travel: requests to recommend or approve; the person's own travel still to retire; Finance's queue
+        $myTravel = TravelRequest::live()->where('traveller_id', $user->id)->orderBy('departs_on')->get();
+        $travelPanel = [
+            'decide' => TravelAccess::awaiting(TravelRequest::query(), $user)->count(),
+            'mine' => $myTravel->take(4), 'overdue' => $myTravel->filter->retirementOverdue()->count(),
+            'finance' => TravelAccess::isFinance($user),
+            'advance' => TravelAccess::isFinance($user) ? TravelRequest::where('status', TravelStatus::Approved->value)->where('advance_requested', '>', 0)->count() : 0,
+            'check' => TravelAccess::isFinance($user) ? TravelRequest::where('status', TravelStatus::Retiring->value)->count() : 0,
+            'outstanding' => TravelAccess::isFinance($user) ? TravelRequest::toRetire()->where('status', TravelStatus::Advanced->value)->get()->filter->retirementOverdue()->count() : 0,
+        ];
+        if ($myTravel->isEmpty() && ! $travelPanel['decide'] && ! $travelPanel['advance'] && ! $travelPanel['check'] && ! $travelPanel['outstanding']) {
+            $travelPanel = null;
+        }
+
         // Correspondence: replies the person owes, and their office's replies owed and awaited
         $runsOffice = CorrespondenceAccess::runsAny($user);
         $mineOwed = ReplyTracker::owed()->open()->where('officer_id', $user->id);
@@ -373,6 +390,7 @@ class DashboardController extends Controller
             'meetingsPanel' => $meetingsPanel,
             'correspondencePanel' => $correspondencePanel,
             'diaryPanel' => $diaryPanel,
+            'travelPanel' => $travelPanel,
             'legalPanel' => $legalPanel,
             'transportPanel' => $transportPanel,
             'servicePanel' => $servicePanel,
