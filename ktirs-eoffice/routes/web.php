@@ -705,6 +705,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [TravelController::class, 'store'])->middleware('throttle:20,1')->name('store');
         Route::get('rates', [TravelRateController::class, 'index'])->name('rates.index');
         Route::post('rates', [TravelRateController::class, 'store'])->name('rates.store');
+        Route::put('settings', [TravelRateController::class, 'settings'])->name('settings.update');
         Route::put('rates/{rate}', [TravelRateController::class, 'update'])->name('rates.update');
         Route::delete('rates/{rate}', [TravelRateController::class, 'destroy'])->name('rates.destroy');
         Route::post('day-bands', [TravelDayRuleController::class, 'storeBand'])->name('day-bands.store');

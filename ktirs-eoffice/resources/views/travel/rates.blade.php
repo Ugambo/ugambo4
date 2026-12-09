@@ -1,10 +1,33 @@
-<x-app-layout title="Allowance rates">
-    <x-slot name="header">Travel allowance rates</x-slot>
+<x-app-layout title="Travel rates and settings">
+    <x-slot name="header">Travel rates and settings</x-slot>
     @include('travel.partials.nav')
 
-    <p class="mb-4 text-sm text-gray-600">Allowance per night by grade level band; day trips are below. A request takes the rate in force when it is made.
-        @if($canEdit) Set these to the rates in the current circular; changes apply to requests made from now on.@else Set by Administration &amp; General Services.@endif</p>
+    <p class="mb-4 text-sm text-gray-600">The travel settings, the allowance per night by grade level band, and the day trip rules. A request takes the rates in force when it is made.
+        @if($canEdit) Set these to the current circular; rate changes apply to requests made from now on.@else Set by Administration &amp; General Services.@endif</p>
 
+    <section class="card mb-6" aria-labelledby="travel-settings-h">
+        <div class="card-header"><h2 id="travel-settings-h" class="font-semibold text-gray-900">Travel settings</h2></div>
+        @if($canEdit)
+            <form method="POST" action="{{ route('travel.settings.update') }}" class="grid grid-cols-1 items-end gap-4 px-4 py-3 sm:grid-cols-[1fr_1fr_auto]">@csrf @method('PUT')
+                <div><label for="travel_retire_days" class="form-label">Working days to report and retire after a trip</label>
+                    <input id="travel_retire_days" name="travel_retire_days" type="number" min="1" max="60" required value="{{ old('travel_retire_days', $retireDays) }}" class="form-input">
+                    @error('travel_retire_days')<p class="form-error">{{ $message }}</p>@enderror
+                    <p class="mt-1 text-xs text-gray-500">Counted from the day the traveller returns. After it, the traveller is reminded and Accounts sees it as overdue.</p></div>
+                <div><label for="travel_ec_threshold" class="form-label">Estimated cost that needs the EC (₦)</label>
+                    <input id="travel_ec_threshold" name="travel_ec_threshold" type="number" min="0" step="1" required value="{{ old('travel_ec_threshold', (int) $threshold) }}" class="form-input">
+                    @error('travel_ec_threshold')<p class="form-error">{{ $message }}</p>@enderror
+                    <p class="mt-1 text-xs text-gray-500">A trip estimated at this or more goes to the EC, as does all travel abroad and travel by the EDs.</p></div>
+                <button class="btn-primary">Save</button>
+            </form>
+        @else
+            <dl class="grid grid-cols-1 gap-3 px-4 py-3 text-sm sm:grid-cols-2">
+                <div><dt class="text-gray-500">Report and retire within</dt><dd>{{ $retireDays }} working days of return</dd></div>
+                <div><dt class="text-gray-500">The EC approves trips estimated at</dt><dd>{{ \App\Models\TravelRequest::naira($threshold) }} or more, all travel abroad and the EDs' travel</dd></div>
+            </dl>
+        @endif
+    </section>
+
+    <h2 class="mb-2 text-base font-semibold text-gray-900">Rates per night</h2>
     <section class="card">
         <div class="overflow-x-auto"><table class="table">
             <thead><tr><th>Band</th><th>Grade levels</th><th class="text-right">Within Katsina State</th><th class="text-right">Elsewhere in Nigeria</th><th class="text-right">Abroad</th>@if($canEdit)<th></th>@endif</tr></thead>

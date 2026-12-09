@@ -3,22 +3,25 @@
 namespace App\Http\Controllers\Travel;
 
 use App\Http\Controllers\Controller;
+use App\Models\Setting;
 use App\Models\TravelDayBand;
 use App\Models\TravelRate;
 use App\Models\TravelReason;
+use App\Models\TravelRequest;
 use App\Support\TravelAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-/** Allowance rates per night by grade level band. Everyone reads them; Administration & General Services and Super Admins change them. */
+/** Travel rates and settings: the allowance per night by grade level band, days to retire, the EC threshold. Everyone reads them; Administration & General Services and Super Admins change them. */
 class TravelRateController extends Controller
 {
     public function index(Request $request): View
     {
         return view('travel.rates', ['rates' => TravelRate::orderBy('gl_from')->get(), 'dayBands' => TravelDayBand::orderBy('km_from')->get(),
-            'reasons' => TravelReason::orderByDesc('active')->orderBy('name')->get(), 'canEdit' => self::canEdit($request)]);
+            'reasons' => TravelReason::orderByDesc('active')->orderBy('name')->get(), 'canEdit' => self::canEdit($request),
+            'retireDays' => (int) Setting::get('travel_retire_days', 10), 'threshold' => (float) Setting::get('travel_ec_threshold', 1000000)]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -47,6 +50,24 @@ class TravelRateController extends Controller
         $rate->delete();
 
         return back()->with('status', 'Band removed.');
+    }
+
+    /** The two travel settings: working days to retire after return, and the estimate that needs the EC. */
+    public function settings(Request $request): RedirectResponse
+    {
+        abort_unless(self::canEdit($request), 403);
+        $data = $request->validate([
+            'travel_retire_days' => ['required', 'integer', 'min:1', 'max:60'],
+            'travel_ec_threshold' => ['required', 'integer', 'min:0', 'max:1000000000'],
+        ]);
+        $before = ['travel_retire_days' => (int) Setting::get('travel_retire_days', 10), 'travel_ec_threshold' => (int) Setting::get('travel_ec_threshold', 1000000)];
+        foreach ($data as $key => $value) {
+            Setting::put($key, (string) $value);
+        }
+        activity('travel')->causedBy($request->user())->event('travel_settings_changed')->withProperties(['old' => $before, 'new' => $data])
+            ->log('Set travel: retire within '.$data['travel_retire_days'].' working days; the EC approves from '.TravelRequest::naira($data['travel_ec_threshold']));
+
+        return back()->with('status', 'Travel settings saved. The EC threshold applies to requests made from now on; the days to retire to every trip not yet retired.');
     }
 
     private static function canEdit(Request $request): bool

@@ -6,6 +6,7 @@ use App\Enums\Rank;
 use App\Enums\TravelStatus;
 use App\Models\DiaryEntry;
 use App\Models\Directorate;
+use App\Models\Setting;
 use App\Models\TravelDayBand;
 use App\Models\TravelRate;
 use App\Models\TravelReason;
@@ -302,6 +303,17 @@ class TravelTest extends DocumentTestCase
             'within_state' => 15000, 'outside_state' => 30000, 'abroad' => 200000])->assertSessionHasNoErrors();
         $this->assertEquals(30000, TravelRate::forGrade(8)->perNight('outside_state'));
         $this->assertEquals(25000, (float) $t->fresh()->rate); // a request keeps the rate it was made at
+
+        // The two travel settings are kept here too, by the same people
+        $this->actingAs($this->accounts)->get(route('travel.rates.index'))->assertSee('10 working days of return');
+        $this->actingAs($this->accounts)->put(route('travel.settings.update'), ['travel_retire_days' => 5, 'travel_ec_threshold' => 500000])->assertForbidden();
+        $this->actingAs($this->agsClerk)->put(route('travel.settings.update'), ['travel_retire_days' => 5, 'travel_ec_threshold' => 500000])->assertForbidden();
+        $this->actingAs($this->ags)->put(route('travel.settings.update'), ['travel_retire_days' => 0, 'travel_ec_threshold' => 500000])->assertSessionHasErrors('travel_retire_days');
+        $this->actingAs($this->ags)->put(route('travel.settings.update'), ['travel_retire_days' => 5, 'travel_ec_threshold' => 500000])->assertSessionHasNoErrors();
+        $this->assertSame(5, (int) Setting::get('travel_retire_days'));
+        $this->actingAs($this->admin())->put(route('travel.settings.update'), ['travel_retire_days' => 10, 'travel_ec_threshold' => 1000000])->assertSessionHasNoErrors();
+        $this->assertEquals(1000000, (float) Setting::get('travel_ec_threshold'));
+        $this->actingAs($this->admin())->get(route('admin.settings.edit'))->assertOk()->assertDontSee('Estimated cost that needs the EC');
 
         // Reports: Accounts see everything; a member of staff none
         foreach (['register', 'outstanding', 'spending'] as $report) {

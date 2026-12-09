@@ -1356,7 +1356,7 @@ No roles to add: the EC, the EDs and their P.A.s keep their office's diary; ever
   for the same person over the same days is refused.
 - **The allowance** is worked out as the request is typed: the nights away times the rate per night for the
   traveller's grade level (from their HR record; by rank where there is none) and where they are going. The
-  **allowance rates** (*Travel → Allowance rates*) are bands of grade levels with a rate within the State, elsewhere in
+  **allowance rates** (*Travel → Rates and settings*) are bands of grade levels with a rate within the State, elsewhere in
   Nigeria and abroad. Everyone reads them; the Director of Administration & General Services and the heads of its
   units, and Super Admins, change them. A request keeps the rate it was
   made at. The rates seeded are **samples**: set them to the rates in force.
@@ -1368,7 +1368,7 @@ No roles to add: the EC, the EDs and their P.A.s keep their office's diary; ever
   out of use; past requests keep it. A trip planned for nights that comes back the same day is retired at the day rate.
 - **Recommendation and approval:** the head of the traveller's unit recommends (staff below Director); the ED over
   the directorate approves. The **EC** approves for the EDs, for travel abroad, and when the estimate reaches the
-  threshold (*Admin → Settings → Travel*, ₦1,000,000 to start). The EC's own travel needs no approval. Each is told
+  threshold (*Travel → Rates and settings*, ₦1,000,000 to start). The EC's own travel needs no approval. Each is told
   in turn; either may turn it down with a reason. The traveller may cancel until an advance is paid.
 - **The advance** (imprest): the traveller says how much they need (by default the estimate, or nothing). Finance &
   Accounts are told when it is approved and record the amount paid, the date and the voucher or transfer reference.
@@ -1383,7 +1383,7 @@ No roles to add: the EC, the EDs and their P.A.s keep their office's diary; ever
 - **Reminders** (weekdays): requests waiting more than a working day to be recommended or approved; Finance &
   Accounts, of advances to pay for trips leaving within three working days, retirements to check, and (Mondays)
   advances not retired in time; travellers, the first working day after they are back, two working days before the
-  retirement is due (*Admin → Settings → Travel*: 10 working days after return to start), on the day, and weekly once
+  retirement is due (*Travel → Rates and settings*: 10 working days after return to start), on the day, and weekly once
   overdue.
 - **Reports** (Finance & Accounts, auditors and the EC: all; Directors and EDs: their directorates): the travel
   register, advances not retired (overdue, with Finance, not yet due), and travel spending by directorate (trips,
@@ -1405,8 +1405,8 @@ php artisan optimize
 
 No roles to add: Finance & Accounts (the *accounts* role) pay advances and accept retirements; auditors read
 everything. The Director of Administration & General Services, the heads of its units and Super Admins set the
-rates and day trip rules under *Travel → Allowance rates* (the directorate is `EOFFICE_TRAVEL_RATES_DIRECTORATE`, `AGSD` by default);
-Super Admins set the two settings under *Admin → Settings → Travel* (days to retire, the EC threshold).
+rates, the day trip rules and the two travel settings (days to retire, the EC threshold) under *Travel → Rates and
+settings* (the directorate is `EOFFICE_TRAVEL_RATES_DIRECTORATE`, `AGSD` by default).
 
 ## Scheduler (cron)
 
