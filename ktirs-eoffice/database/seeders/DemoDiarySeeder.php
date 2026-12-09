@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  *    two days away in Abuja next week, a cancelled meeting; requests waiting, booked and declined;
  *    visitors seen, waiting and sent to a Director;
  *  - the ED Revenue Operations' office (P.A. DEMO-0033): the Area Revenue Controllers' review, a
- *    request waiting, a visitor seen.
+ *    request waiting, a visitor seen, and one signed in at Registry's front desk (DEMO-0031), waiting.
  * The EC's committee meetings show in the diary by themselves. All visitors are fictitious.
  */
 class DemoDiarySeeder extends Seeder
@@ -29,7 +29,7 @@ class DemoDiarySeeder extends Seeder
             return;
         }
         config(['queue.default' => 'sync', 'mail.default' => 'log']);
-        $ids = ['DEMO-0001', 'DEMO-0002', 'DEMO-0003', 'DEMO-0004', 'DEMO-0005', 'DEMO-0010', 'DEMO-0011', 'DEMO-0013', 'DEMO-0016', 'DEMO-0032', 'DEMO-0033', 'DEMO-0040'];
+        $ids = ['DEMO-0001', 'DEMO-0002', 'DEMO-0003', 'DEMO-0004', 'DEMO-0005', 'DEMO-0010', 'DEMO-0011', 'DEMO-0013', 'DEMO-0016', 'DEMO-0031', 'DEMO-0032', 'DEMO-0033', 'DEMO-0040'];
         $p = User::whereIn('staff_id', $ids)->get()->keyBy('staff_id');
         if ($p->count() < count($ids)) {
             return;
@@ -119,6 +119,9 @@ class DemoDiarySeeder extends Seeder
             'purpose' => 'To agree the dates and the vehicles for the enforcement drive in Funtua market.', 'preferred_on' => $d1->toDateString(), 'minutes' => 30], $p['DEMO-0040']);
         $log($edRo, $paRo, ['name' => 'Garba Yusuf', 'organisation' => 'Sample Transporters Union', 'purpose' => 'Road tax for union buses',
             'arrived_at' => $at($d0, '09:15'), 'outcome' => 'seen', 'left_at' => $at($d0, '09:40')]);
+        // Signed in at Registry's front desk, waiting for the ED's office
+        $log($edRo, $p['DEMO-0031'], ['name' => 'Hassan Abdu', 'organisation' => 'Sample Construction Ltd', 'phone' => '0800 000 0013',
+            'purpose' => 'Delivery of the company\'s reply to the assessment', 'arrived_at' => $at($d0, '10:30'), 'outcome' => 'waiting', 'tag_no' => 'F-07']);
 
         AppointmentRequest::query()->where('status', AppointmentRequest::PENDING)->update(['created_at' => $past->copy()->setTime(15, 0)]);
     }

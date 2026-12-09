@@ -19,6 +19,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Diary\AppointmentRequestController;
 use App\Http\Controllers\Diary\DiaryController;
 use App\Http\Controllers\Diary\DiaryReportController;
+use App\Http\Controllers\Diary\FrontDeskController;
 use App\Http\Controllers\Diary\VisitorController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentPdfController;
@@ -693,6 +694,8 @@ Route::middleware('auth')->group(function () {
         Route::post('visitors', [VisitorController::class, 'store'])->name('visitors.store');
         Route::post('visitors/{visitor}/outcome', [VisitorController::class, 'outcome'])->name('visitors.outcome');
         Route::post('visitors/{visitor}/out', [VisitorController::class, 'signOut'])->name('visitors.out');
+        Route::get('front-desk', [FrontDeskController::class, 'index'])->name('front-desk');
+        Route::post('front-desk', [FrontDeskController::class, 'store'])->middleware('throttle:60,1')->name('front-desk.store');
     });
 
     Route::prefix('travel')->name('travel.')->group(function () {

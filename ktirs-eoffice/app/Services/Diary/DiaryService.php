@@ -15,6 +15,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -32,7 +33,7 @@ class DiaryService
      */
     public function schedule(int $officeId, array $data, User $by, ?AppointmentRequest $request = null): DiaryEntry
     {
-        if (! DiaryAccess::runsOffice($by, $officeId)) {
+        if (! DiaryAccess::keepsDiary($by, $officeId)) {
             throw new AuthorizationException('Only the office keeps its diary.');
         }
         [$from, $to] = $this->period($data);
@@ -62,6 +63,8 @@ class DiaryService
                     'You are expected at '.$entry->title.' ('.$office.'), '.$entry->when().($entry->location ? ', '.$entry->location : '').'.',
                     'diary.entries.show', ['entry' => $entry->id], 'Diary'));
             }
+
+            $this->tellOffice($entry, 'Added to the diary', 'added', $by);
 
             return $entry;
         });
@@ -101,6 +104,7 @@ class DiaryService
                         $entry->title.' is now '.$entry->when().$where.' (was '.$wasWhen.').', 'diary.entries.show', ['entry' => $entry->id], 'Diary'));
                 }
             }
+            $this->tellOffice($entry, 'Changed in the diary', 'changed', $by);
             foreach (User::whereIn('id', array_diff($before, $attendees->pluck('id')->all()))->get() as $u) {
                 $u->notify(new OfficeNotice('No longer needed: '.Str::limit($entry->title, 60),
                     'You are no longer expected at '.$entry->title.', '.$wasWhen.'.', 'dashboard', [], 'Diary'));
@@ -134,6 +138,7 @@ class DiaryService
             if ($entry->request) {
                 $people = $people->push($entry->request->requester)->unique('id');
             }
+            $this->tellOffice($entry, 'Cancelled in the diary', 'cancelled', $by);
             foreach ($people as $u) {
                 $u->notify(new OfficeNotice('Cancelled: '.Str::limit($entry->title, 60),
                     $entry->title.', '.$entry->when().', is cancelled. '.$reason, 'diary.entries.show', ['entry' => $entry->id], 'Diary'));
@@ -197,8 +202,8 @@ class DiaryService
     /** @param  array{name: string, organisation?: ?string, phone?: ?string, purpose: string, tag_no?: ?string, diary_entry_id?: ?int}  $data */
     public function signIn(int $officeId, array $data, User $by): Visitor
     {
-        if (! DiaryAccess::runsOffice($by, $officeId)) {
-            throw new AuthorizationException('Only the office keeps its visitors register.');
+        if (! DiaryAccess::canSignIn($by, $officeId)) {
+            throw new AuthorizationException('Only the office or Registry\'s front desk signs visitors in.');
         }
         $entryId = ! empty($data['diary_entry_id']) ? DiaryEntry::where('office_id', $officeId)->whereKey($data['diary_entry_id'])->value('id') : null;
         $visitor = Visitor::create([
@@ -208,10 +213,16 @@ class DiaryService
         ]);
         activity('diary')->causedBy($by)->performedOn($visitor)->event('signed_in')->log('Signed in a visitor: '.$visitor->name);
         $principal = User::find($officeId);
+        $who = $visitor->name.($visitor->organisation ? ' ('.$visitor->organisation.')' : '');
+        $where = DiaryAccess::runsOffice($by, $officeId) ? '' : ' at the front desk';
         if ($principal && $principal->id !== $by->id) {
             $principal->notify(new OfficeNotice('Visitor waiting: '.$visitor->name,
-                $visitor->name.($visitor->organisation ? ' ('.$visitor->organisation.')' : '').' is waiting to see you: '.Str::limit($visitor->purpose, 80).'.',
-                'diary.visitors.index', [], 'Diary'));
+                $who.' is waiting'.$where.' to see you: '.Str::limit($visitor->purpose, 80).'.', 'diary.visitors.index', [], 'Diary'));
+        }
+        if ($where) {
+            Notification::send(Office::pas($principal)->reject(fn ($u) => $u->id === $by->id), new OfficeNotice('Visitor at the front desk: '.$visitor->name,
+                $who.' is at the front desk to see '.($principal?->name ?? 'your principal').': '.Str::limit($visitor->purpose, 80).'. Signed in by '.$by->name.'.',
+                'diary.visitors.index', ['office' => $officeId], 'Diary'));
         }
 
         return $visitor;
@@ -242,8 +253,8 @@ class DiaryService
 
     public function signOut(Visitor $visitor, User $by): void
     {
-        if (! DiaryAccess::canLogVisitor($by, $visitor)) {
-            throw new AuthorizationException('Only the office keeps its visitors register.');
+        if (! DiaryAccess::canSignOut($by, $visitor)) {
+            throw new AuthorizationException('Only the office or Registry\'s front desk signs visitors out.');
         }
         if ($visitor->left_at) {
             throw ValidationException::withMessages(['visitor' => 'Already signed out.']);
@@ -312,6 +323,19 @@ class DiaryService
         $ids = collect($ids)->map(fn ($id) => (int) $id)->push($alsoId)->filter()->reject(fn ($id) => $id === $officeId)->unique();
 
         return User::active()->whereIn('id', $ids)->get();
+    }
+
+    /** When the EC changes an ED's diary, the ED and their P.A.s are told. */
+    private function tellOffice(DiaryEntry $entry, string $headline, string $what, User $by): void
+    {
+        if (DiaryAccess::runsOffice($by, $entry->office_id)) {
+            return;
+        }
+        $office = User::find($entry->office_id);
+        $people = collect([$office])->merge(Office::pas($office))->filter()->reject(fn ($u) => $u->id === $by->id);
+        Notification::send($people, new OfficeNotice($headline.': '.Str::limit($entry->title, 60),
+            $by->name.' '.$what.' '.$entry->title.', '.$entry->when().' in the diary of the '.Office::label($office).'.',
+            'diary.entries.show', ['entry' => $entry->id], 'Diary'));
     }
 
     private function mustManage(DiaryEntry $entry, User $by): void

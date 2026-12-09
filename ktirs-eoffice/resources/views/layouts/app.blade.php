@@ -71,6 +71,10 @@
                 <x-sidebar-link route="correspondence.index" match="correspondence.*" icon="clock" label="Correspondence"
                                 :count="((clone $repliesMine)->count() + ($runsOffice ? \App\Support\CorrespondenceAccess::scopeRun(\App\Models\ReplyTracker::overdue(), $user)->where('officer_id', '!=', $user->id)->count() : 0)) ?: null" />
             @endif
+            @if(\App\Support\DiaryAccess::isFrontDesk($user))
+                <x-sidebar-link route="diary.front-desk" match="diary.front-desk*" icon="users" label="Visitors (front desk)"
+                                :count="\App\Models\Visitor::whereNull('left_at')->whereDate('arrived_at', today())->count() ?: null" />
+            @endif
             @if(\App\Support\DiaryAccess::runsAny($user))
                 @php $diaryOffice = \App\Support\DiaryAccess::offices($user)[0]; @endphp
                 <x-sidebar-link route="diary.index" match="diary.*" icon="calendar" label="Diary"

@@ -67,7 +67,7 @@ class DiaryController extends Controller
 
         return view('diary.index', [
             'office' => $office, 'offices' => DiaryAccess::viewableOffices($user), 'days' => $days, 'monday' => $monday,
-            'manages' => DiaryAccess::runsOffice($user, $office->id),
+            'manages' => DiaryAccess::keepsDiary($user, $office->id),
             'pending' => AppointmentRequest::where('office_id', $office->id)->pending()->count(),
             'waiting' => Visitor::where('office_id', $office->id)->waiting()->whereDate('arrived_at', today())->count(),
         ]);
@@ -92,7 +92,7 @@ class DiaryController extends Controller
     public function create(Request $request): View
     {
         $office = self::office($request);
-        abort_unless(DiaryAccess::runsOffice($request->user(), $office->id), 403);
+        abort_unless(DiaryAccess::keepsDiary($request->user(), $office->id), 403);
         $date = $request->date('date') ?? today();
         $entry = new DiaryEntry(['kind' => 'appointment']);
         // From a letter's page (an invitation, say): its subject, sender and reference

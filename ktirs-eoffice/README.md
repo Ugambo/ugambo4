@@ -74,7 +74,7 @@ Sign in with an **email or staff ID**:
 | ICT: Director (manager) · ICT officers (technicians) | `DEMO-0051` · `DEMO-0052`, `DEMO-0053` |
 | Meetings: chair and secretary of the Executive Management Committee · chair and secretary of the AGSD management meeting | `DEMO-0001`, `DEMO-0032` · `DEMO-0016`, `DEMO-0017` |
 | Correspondence: P.A. to the EC (replies of the EC's office) · Director, Field Operations (has a reply overdue) · P.A. to the ED, Revenue Operations (waiting for a reply) | `DEMO-0032` · `DEMO-0010` · `DEMO-0033` |
-| Diary: P.A. to the EC (the EC's diary, requests, visitors) · P.A. to the ED, Revenue Operations · Director, Personal Income Tax (an appointment request waiting) | `DEMO-0032` · `DEMO-0033` · `DEMO-0013` |
+| Diary: P.A. to the EC (the EC's diary, requests, visitors) · P.A. to the ED, Revenue Operations · Director, Personal Income Tax (an appointment request waiting) · Registry (visitors at the front desk) | `DEMO-0032` · `DEMO-0033` · `DEMO-0013` · `DEMO-0031` |
 | Travel: Director, Field Operations and Director, Personal Income Tax (requests to recommend) · ED, Revenue Operations (to approve) · Accounts officer (advances and retirements) · Funtua officer (a retirement overdue) | `DEMO-0010`, `DEMO-0013` · `DEMO-0002` · `DEMO-0037` · `DEMO-0041` |
 | Transport: Director of Administration (manager) · Head of Transport (manager) · transport officer · drivers | `DEMO-0016` · `DEMO-0054` · `DEMO-0055` · `DEMO-0056` to `DEMO-0058` |
 
@@ -1312,13 +1312,16 @@ No roles to add: the EC, the EDs and their P.A.s run their office's follow-up; o
 - **Committee meetings** (Phase 11) the principal chairs or is called to appear in the diary by themselves once their
   notice is sent.
 - **The week** of the office, with today marked, and the **day's programme** as a PDF on the letterhead for the
-  principal's desk. The EC can look at the EDs' diaries but not change them.
+  principal's desk. The EC can also book, change and cancel in the EDs' diaries; the ED and their P.A.s are told.
 - **Appointment requests:** any member of staff asks the EC or an ED for an appointment (subject, purpose, a day and a
   time of day they prefer, how long). The P.A. **books** it (the person is told the time, with a message) or
   **declines** it with a reason; the person can withdraw it until it is answered.
 - **Visitors register:** the P.A. signs a visitor in (name, organisation, phone, purpose, visitor tag, the appointment
   they came for); the principal is told someone is waiting. Then **seen**, **sent to another officer** (who is told), or
   **left without being seen**, and signed out. Search by name, organisation or purpose, or look at any day.
+- **Registry's front desk** (sidebar → *Records → Visitors (front desk)*) signs visitors in for any office (the EC's or
+  an ED's), choosing the office or an appointment expected today; the principal and their P.A.s are told someone is
+  waiting at the front desk. The office records whether they were seen; the front desk signs them out as they leave.
 - **Morning notice** (weekdays): each EC and ED, and their P.A.s, get the day's programme; staff invited to something
   today are told; the P.A.s are reminded of requests waiting two working days or more.
 - **Reports** (the offices; the EC: all): the visitors register, engagements by office (appointments, meetings,
@@ -1330,7 +1333,8 @@ The demo has, for the EC's office: a briefing with the EDs (held), today a court
 Director of Administration the next working day, a meeting cancelled, two days away in Abuja the week after, and the
 Executive Management Committee meeting; requests from the Director of Personal Income Tax (waiting), and from an officer
 (declined); visitors seen, sent to a Director, left, and one waiting. For the ED, Revenue Operations' office: the Area
-Revenue Controllers' review, a request from the Funtua controller, and a visitor.
+Revenue Controllers' review, a request from the Funtua controller, a visitor seen, and one signed in at Registry's
+front desk and waiting.
 
 ### Upgrading an existing install to Phase 13
 
@@ -1579,7 +1583,7 @@ app/Models/{DiaryEntry,AppointmentRequest,Visitor}.php   Diary: engagements, req
 app/Support/DiaryAccess.php            who keeps and sees each office's diary
 app/Services/Diary/DiaryService.php    book, move, cancel (clashes, those invited told), requests, visitors; the week with committee meetings
 app/Services/Diary/{DiaryPdf,DiaryReportService}.php   the day's programme (PDF), the three diary reports
-app/Http/Controllers/Diary/            the week, engagements, requests, visitors, reports
+app/Http/Controllers/Diary/            the week, engagements, requests, visitors, Registry's front desk, reports
 app/Console/Commands/DiaryProgramme.php
 app/Models/{TravelRequest,TravelEvent,TravelRate}.php   Travel: requests and their imprest, history, allowance rates
 app/Support/TravelAccess.php           who recommends and approves, who pays and accepts, who sees which travel

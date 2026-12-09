@@ -10,6 +10,7 @@ use App\Models\Meeting;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Notifications\OfficeNotice;
+use App\Support\Roles;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Tests\Feature\Documents\DocumentTestCase;
@@ -106,10 +107,18 @@ class DiaryTest extends DocumentTestCase
         $this->actingAs($this->paEc)->post(route('diary.store'), ['kind' => 'meeting', 'title' => 'Clashes with the EMC', 'date' => '2026-12-15', 'from' => '10:30', 'to' => '11:00'])
             ->assertSessionHasErrors('starts_at');
 
-        // The EC may look at the ED's diary, not change it
-        $this->actingAs($this->ec)->get(route('diary.index', ['office' => $this->ed->id]))->assertOk()->assertSee('Directorate review')->assertDontSee('Add to the diary');
+        // The EC may change the ED's diary as well; the ED and their P.A. are told. The EC's P.A. and the ED may not cross over
+        $this->actingAs($this->ec)->get(route('diary.index', ['office' => $this->ed->id]))->assertOk()->assertSee('Directorate review')->assertSee('Add to the diary');
         $this->actingAs($this->ec)->post(route('diary.store', ['office' => $this->ed->id]), ['kind' => 'meeting', 'title' => 'Into the ED diary', 'date' => '2026-12-09', 'from' => '16:00', 'to' => '17:00'])
-            ->assertForbidden();
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $intoEd = DiaryEntry::where('title', 'Into the ED diary')->sole();
+        $this->assertSame($this->ed->id, $intoEd->office_id);
+        $this->told($this->ed, 'Added to the diary: Into the ED diary');
+        $this->told($this->paEd, 'Added to the diary: Into the ED diary');
+        $this->actingAs($this->ec)->post(route('diary.entries.cancel', $intoEd), ['reason' => 'Not needed.'])->assertSessionHasNoErrors();
+        $this->told($this->paEd, 'Cancelled in the diary: Into the ED diary');
+        $this->actingAs($this->paEc)->post(route('diary.store', ['office' => $this->ed->id]), ['kind' => 'meeting', 'title' => 'P.A. crossing over', 'date' => '2026-12-09', 'from' => '16:00', 'to' => '17:00']);
+        $this->assertFalse(DiaryEntry::where('office_id', $this->ed->id)->where('title', 'P.A. crossing over')->exists());
         $this->actingAs($this->ed)->get(route('diary.index', ['office' => $this->ec->id]))->assertOk()->assertDontSee('Review of the IGR returns');
 
         // The day's programme; held only once it has started; cancelled with a reason, and they are told
@@ -180,6 +189,24 @@ class DiaryTest extends DocumentTestCase
         $this->actingAs($this->paEc)->post(route('diary.visitors.out', $visitor))->assertSessionHasNoErrors();
         $this->assertNotNull($visitor->fresh()->left_at);
         $this->actingAs($this->paEc)->post(route('diary.visitors.out', $visitor))->assertSessionHasErrors('visitor');
+
+        // Registry's front desk signs visitors in for any office (the principal and the P.A.s are told) and out; the office records what happened
+        $registry = $this->userOfRank(Rank::Staff, ['name' => 'Front Desk'])->assignRole(Roles::REGISTRY);
+        $this->actingAs($this->staffB)->get(route('diary.front-desk'))->assertForbidden();
+        $this->actingAs($registry)->get(route('diary.front-desk'))->assertOk()->assertSee('Alhaji Sule');
+        $this->actingAs($registry)->post(route('diary.front-desk.store'), ['name' => 'Mallam Bello', 'purpose' => 'Delivery'])->assertSessionHasErrors('office_id');
+        $this->actingAs($registry)->post(route('diary.front-desk.store'), ['office_id' => $this->ed->id, 'name' => 'Mallam Bello', 'organisation' => 'Sample Ltd', 'purpose' => 'Delivery of documents'])
+            ->assertSessionHasNoErrors();
+        $atDesk = Visitor::where('name', 'Mallam Bello')->sole();
+        $this->assertSame($this->ed->id, $atDesk->office_id);
+        Notification::assertSentTo($this->ed, OfficeNotice::class, fn ($n) => str_contains($n->detail, 'waiting at the front desk'));
+        $this->told($this->paEd, 'Visitor at the front desk: Mallam Bello');
+        $this->actingAs($registry)->post(route('diary.visitors.outcome', $atDesk), ['outcome' => 'seen'])->assertForbidden();
+        $this->actingAs($this->paEd)->get(route('diary.visitors.index'))->assertOk()->assertSee('Mallam Bello')->assertSee('front desk');
+        $this->actingAs($this->paEd)->post(route('diary.visitors.outcome', $atDesk), ['outcome' => 'seen'])->assertSessionHasNoErrors();
+        $this->actingAs($registry)->post(route('diary.visitors.out', $atDesk))->assertSessionHasNoErrors();
+        $this->assertNotNull($atDesk->fresh()->left_at);
+        $this->actingAs($registry)->get(route('diary.visitors.index'))->assertForbidden(); // the office's own register stays the office's
 
         // The register by day and by search
         $this->actingAs($this->paEc)->get(route('diary.visitors.index', ['date' => '2026-12-07']))->assertOk()->assertDontSee('Alhaji Sule');

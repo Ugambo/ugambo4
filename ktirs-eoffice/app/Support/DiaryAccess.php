@@ -11,8 +11,10 @@ use Illuminate\Support\Collection;
 
 /**
  * Who keeps and sees the office diaries. Each EC's and ED's office keeps its own diary and visitors
- * register: the principal and their P.A.s. The Executive Chairman can look at the EDs' diaries but
- * not change them. Staff invited to an engagement see it; anyone may ask an office for an appointment.
+ * register: the principal and their P.A.s. The Executive Chairman can also book, change and cancel in
+ * the EDs' diaries (the ED's office is told). Registry's front desk signs visitors in for any office and
+ * signs them out; the office records what happened. Staff invited to an engagement see it; anyone may
+ * ask an office for an appointment.
  */
 final class DiaryAccess
 {
@@ -30,6 +32,30 @@ final class DiaryAccess
     public static function runsOffice(User $user, ?int $officeId): bool
     {
         return $officeId !== null && in_array($officeId, self::offices($user), true);
+    }
+
+    /** May book, change and cancel in this office's diary: the office itself, or the EC in any office. */
+    public static function keepsDiary(User $user, ?int $officeId): bool
+    {
+        return self::runsOffice($user, $officeId)
+            || ($officeId !== null && $user->isEc() && self::principals()->contains('id', $officeId));
+    }
+
+    /** Registry's front desk: signs visitors in for every office, and out. */
+    public static function isFrontDesk(User $user): bool
+    {
+        return $user->isRegistry();
+    }
+
+    public static function canSignIn(User $user, ?int $officeId): bool
+    {
+        return self::runsOffice($user, $officeId)
+            || ($officeId !== null && self::isFrontDesk($user) && self::principals()->contains('id', $officeId));
+    }
+
+    public static function canSignOut(User $user, Visitor $visitor): bool
+    {
+        return self::canLogVisitor($user, $visitor) || self::isFrontDesk($user);
     }
 
     public static function canView(User $user, ?int $officeId): bool
@@ -60,7 +86,7 @@ final class DiaryAccess
 
     public static function canManageEntry(User $user, DiaryEntry $entry): bool
     {
-        return self::runsOffice($user, $entry->office_id);
+        return self::keepsDiary($user, $entry->office_id);
     }
 
     public static function canAnswer(User $user, AppointmentRequest $request): bool

@@ -205,8 +205,11 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
 - *Visitors*: *Sign in* each visitor (your principal is told someone is waiting), then record whether they were
   seen, sent to another officer (who is told), or left without being seen, and *Sign out*. Search any day or any
   name.
+- Visitors signed in at Registry's front desk appear in your register marked *front desk*; you and your principal are
+  told they are waiting. Record whether they were seen; the front desk signs them out.
 - *Reports*: the visitors register, engagements by office and appointment requests, in Excel (CSV) or PDF. The EC
-  sees every office's diary and reports; changes are made only by the office itself.
+  sees every office's diary and reports, and can also book, change and cancel in the EDs' diaries: the ED and their
+  P.A.s are told each time.
 
 ## Travel: recommending, approving, and Finance & Accounts
 
@@ -220,6 +223,12 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
   rates* holds the rate per night by grade level band; change it when a new circular comes. *Travel → Reports*: the
   travel register, advances not retired, and spending by directorate.
 - Each trip has an **approval to travel** (PDF) and, once retired, a **retirement statement** (PDF).
+
+## Registry: visitors at the front desk
+
+*Records → Visitors (front desk)*: sign in each visitor for the EC or an ED (pick the office, or an appointment expected
+today), with their name, organisation, phone, visitor tag and purpose. The principal and their P.A.s are told someone is
+waiting. The list shows where each visitor is (waiting, seen, sent to another officer); *Sign out* as they leave.
 
 ## Registry: replies to our letters
 

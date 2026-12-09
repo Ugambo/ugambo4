@@ -21,7 +21,8 @@
                 <tbody>
                 @forelse($visitors as $v)
                     <tr>
-                        <td class="whitespace-nowrap">{{ $v->arrived_at->format($q ? 'j M, H:i' : 'H:i') }}@if($v->left_at)<div class="text-xs text-gray-500">left {{ $v->left_at->format('H:i') }}</div>@endif</td>
+                        <td class="whitespace-nowrap">{{ $v->arrived_at->format($q ? 'j M, H:i' : 'H:i') }}@if($v->left_at)<div class="text-xs text-gray-500">left {{ $v->left_at->format('H:i') }}</div>@endif
+                            @if($v->logger && ! \App\Support\DiaryAccess::runsOffice($v->logger, $v->office_id))<div class="text-xs text-gray-500">front desk</div>@endif</td>
                         <td class="min-w-40"><span class="font-medium">{{ $v->name }}</span>
                             <div class="text-xs text-gray-500">{{ collect([$v->organisation, $v->phone, $v->tag_no ? 'tag '.$v->tag_no : null])->filter()->implode(' · ') }}</div></td>
                         <td class="min-w-48">{{ $v->purpose }}@if($v->entry)<div class="text-xs"><a href="{{ route('diary.entries.show', $v->entry) }}" class="text-brand-700 hover:underline">Appointment {{ $v->entry->starts_at->format('H:i') }}</a></div>@endif

@@ -324,7 +324,8 @@ class SeederTest extends TestCase
         $this->assertEquals(['cancelled' => 1, 'held' => 1, 'scheduled' => 7], DiaryEntry::get()->countBy('status')->sortKeys()->all());
         $this->assertEquals(['booked' => 1, 'declined' => 1, 'pending' => 2], AppointmentRequest::get()->countBy('status')->sortKeys()->all());
         $this->assertSame(AppointmentRequest::BOOKED, AppointmentRequest::whereNotNull('diary_entry_id')->sole()->status);
-        $this->assertEquals(['left' => 1, 'referred' => 1, 'seen' => 3, 'waiting' => 1], Visitor::get()->countBy('outcome')->sortKeys()->all());
+        $this->assertEquals(['left' => 1, 'referred' => 1, 'seen' => 3, 'waiting' => 2], Visitor::get()->countBy('outcome')->sortKeys()->all());
+        $this->assertSame('DEMO-0031', Visitor::where('name', 'Hassan Abdu')->sole()->logger->staff_id); // signed in at the front desk
 
         // Travel at every stage, at the sample rates
         $this->assertSame(4, TravelRate::count());
@@ -348,7 +349,7 @@ class SeederTest extends TestCase
         $this->assertSame(9, DiaryEntry::count());
         $this->assertSame(9, TravelRequest::count());
         $this->assertSame(4, TravelRate::count());
-        $this->assertSame(6, Visitor::count());
+        $this->assertSame(7, Visitor::count());
         $this->assertSame(9, OfficeFile::count());
         $this->assertSame(17, Directorate::count());
         $this->assertSame(109, Department::count());
