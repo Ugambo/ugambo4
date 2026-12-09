@@ -7,7 +7,7 @@
 </head>
 <body>
 <div class="foot">{{ $org['short'] }} · {{ $label }} · Confidential · printed {{ now()->format('j M Y, H:i') }}</div>
-@include('pdf.partials.tps-letterhead')
+@include('pdf.partials.tps-letterhead', ['band' => \App\Support\Letterhead::band(null, $office)])
 <h1>PROGRAMME FOR {{ strtoupper($day->format('l j F Y')) }}</h1>
 <p style="text-align: center; margin-top: -2mm">{{ $label }} · {{ $office->name }}</p>
 @if($rows->isEmpty())

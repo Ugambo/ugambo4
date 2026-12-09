@@ -26,11 +26,7 @@
 </style>
 </head>
 <body>
-<div class="letterhead">
-    @if($logo)<img src="{{ $logo }}" alt="">@endif
-    <div class="org">{{ strtoupper($org['name']) }}</div>
-    @if($org['address'])<div class="small">{{ $org['address'] }}</div>@endif
-</div>
+@include('pdf.partials.ktirs-head', ['logo' => $logo, 'band' => null])
 
 <div class="jacket">
     <span class="class {{ $file->classification->value }}">{{ strtoupper($file->classification->label()) }}</span>

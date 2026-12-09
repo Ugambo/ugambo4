@@ -13,9 +13,18 @@ return [
     // Organisation details used on screens and the PDF letterhead
     'org_name' => env('EOFFICE_ORG_NAME', 'Katsina State Internal Revenue Service'),
     'org_short_name' => 'KTIRS',
-    'org_address' => 'Revenue House, Katsina, Katsina State, Nigeria',
-    'org_phone' => '',
-    'org_email' => '',
+    'org_address' => 'No. 1 Abba Musa Rimi Way, off Kano Road, by Liyafa Roundabout, P.M.B. 2029, Katsina, Nigeria',
+    'org_phone' => '080 350 48671',
+    'org_email' => 'info@irs.kt.gov.ng',
+    'org_slogan' => 'Home of Heritage and Hospitality',
+    'letterhead_band' => 'department',
+    'voucher_admin_code' => '02200080010',
+    'voucher_social_code' => '',
+    'voucher_law_code' => '',
+    'voucher_fund_code' => '',
+    'voucher_functional_code' => '',
+    'voucher_program_code' => '',
+    'voucher_program_code_2' => '',
     'org_website' => 'irs.kt.gov.ng',
 
     // Workflow

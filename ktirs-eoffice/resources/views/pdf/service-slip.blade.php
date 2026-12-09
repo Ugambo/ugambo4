@@ -7,7 +7,7 @@
 </head>
 <body>
 <div class="foot">{{ $org['short'] }} · {{ $number }} · printed {{ now()->format('j M Y, H:i') }}</div>
-@include('pdf.partials.tps-letterhead')
+@include('pdf.partials.tps-letterhead', ['band' => \App\Support\Letterhead::bandFor(config('eoffice.taxpayer_service_department', 'TSD'))])
 <h1>ACKNOWLEDGMENT</h1>
 <p>Thank you for contacting the {{ $org['short'] }} Taxpayer Service. Your {{ $what }} has been received. Please quote this number whenever you contact us about it.</p>
 <div class="box"><span class="small">Reference number</span><br><span class="big">{{ $number }}</span></div>

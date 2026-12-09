@@ -7,7 +7,7 @@
 </head>
 <body>
 <div class="foot">{{ $org['short'] }} · {{ $reg->number }} · printed {{ now()->format('j M Y, H:i') }}</div>
-@include('pdf.partials.tps-letterhead')
+@include('pdf.partials.tps-letterhead', ['band' => \App\Support\Letterhead::bandFor(config('eoffice.taxpayer_service_department', 'TSD'))])
 <table style="width:100%; margin-bottom: 4mm"><tr>
     <td><strong>{{ $reg->name }}</strong><br>@if($reg->address){!! nl2br(e($reg->address)) !!}@endif</td>
     <td style="text-align:right">Our ref.: {{ $reg->number }}<br>Date: {{ $reg->issued_on->format('j F Y') }}</td>

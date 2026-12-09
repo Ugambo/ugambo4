@@ -158,8 +158,28 @@ department of the person it is written for, and carries a reference such as `KTI
   or the password; five wrong tries block signing for 15 minutes and are logged.
 - **Approval = signature**: approving needs a signature on file and the PIN/password. A delegate cannot approve for
   their principal (they can still minute, forward and return). The author may also sign when sending.
-- **Signed PDFs** (`app/Services/DocumentPdfService.php`, `resources/views/pdf/document.blade.php`): letterhead, document
-  details, voucher/requisition lines, body, author and approver signatures, the office stamp on the EC's final approval
+- **Official papers** (`app/Support/Letterhead.php`, `resources/views/pdf/{letter,memo,voucher}.blade.php`): documents
+  print on the Service's own papers, as on its samples.
+  - *Letters* (internal letters and outgoing letters) on the letter paper: the seal, KATSINA STATE / INTERNAL REVENUE
+    SERVICE, the address, email and GSM, a rounded double frame with a maroon band naming the office the letter comes
+    from, Our Ref / Your Ref / Date, the addressee (with *u.f.s.* for the officer it goes through), the underlined
+    subject, the signature ("For: Executive Director …" style designation) and the slogan under the frame.
+  - *Memos* as an INTERNAL MEMO: the seal, the Service's name, the directorate and department under it, To / Through /
+    From / Subject / Date, the body, the signature (name in capitals, designation in bold italic) and the minutes
+    officers wrote on it as it passed.
+  - *Payment vouchers* on the KTT 44 form: the payee, Date / Detailed description of service / Rate / Amount (₦ and k),
+    the amount in words, the two certificates, the officers who prepared and checked it, the accounting officer in
+    charge (the head of Finance & Accounts) and the accounting officer (the final approver), the cheque, account and
+    bank, and the boxes for the voucher number, date and classification codes. The economic code is the voucher's
+    budget line; the other codes are set in *Admin → Settings → Finance*. Page 2 is the voucher's record in the
+    e-Office (approvals, minute trail, payments).
+  - The band names the department (e.g. ADMINISTRATION & GENERAL SERVICES DEPARTMENT); *Admin → Settings →
+    Organisation → Letterhead band* can name the ED's directorate instead. The EC's and EDs' own offices print
+    OFFICE OF THE EXECUTIVE CHAIRMAN / OFFICE OF THE EXECUTIVE DIRECTOR, …. The address, email, GSM and slogan are
+    settings too. Notices and slips (assessment notices, tax audit letters, payment records, travel papers …) carry
+    the same head with their department's band.
+- **Signed PDFs** (`app/Services/DocumentPdfService.php`, `resources/views/pdf/document.blade.php` for the other
+  types): letterhead, document details, voucher/requisition lines, body, author and approver signatures, the office stamp on the EC's final approval
   (the uploaded stamp image, or a printed "APPROVED" box when none is uploaded), the minute trail, and a footer on every
   page with the verification code and QR code. Each signature creates a new stored version with its own code and a
   SHA-256 fingerprint; earlier versions remain downloadable. Unsigned documents print as a watermarked working copy.
@@ -242,8 +262,8 @@ Registry is anyone holding the *Registry/Records Officer* role (permission *mana
   Subjects of confidential letters are hidden from Registry; the envelope goes to the addressee.
 - **Outgoing letters** (New document → Outgoing letter, or *Reply by letter* on an incoming letter, which fills in
   the addressee and their reference): drafted by staff, sent to the Director, ED or EC to sign. The PDF is a formal
-  letter on the letterhead (Our Ref, addressee, salutation, subject, signature and stamp, QR verification) with no
-  internal minute trail.
+  letter on the framed letter paper with the office's band (Our Ref, Your Ref, addressee, salutation, subject,
+  signature and stamp, QR verification) with no internal minute trail.
 - **Send for dispatch**: once signed, the holder sends it to Registry with an instruction. The signed PDF is copied to
   the dispatch record and Registry is notified.
 - **Dispatch register** (Records → Dispatch): each letter gets a dispatch number `KTIRS/REG/DSP/2026/0001`. Registry
@@ -1602,6 +1622,8 @@ app/Services/Travel/TravelService.php  ask (allowance from the rates), recommend
 app/Services/Travel/{TravelPdf,TravelReportService}.php   approval to travel and retirement statement (PDF), the three travel reports
 app/Http/Controllers/Travel/           requests, rates, day trip rules, reports
 app/Console/Commands/TravelReminders.php
+app/Support/{Letterhead,AmountInWords}.php   the official papers' head and band; sums in words for vouchers
+resources/views/pdf/{letter,memo,voucher}.blade.php   letter paper, internal memo, KTT 44 payment voucher
 app/Support/TwoFactor.php              two-step sign-in: secrets, QR code, codes without replay, recovery codes
 app/Http/Controllers/TwoFactorController.php, Auth/TwoFactorChallengeController.php   set-up and the code at sign-in
 app/Http/Middleware/RequireTwoFactor.php   sends those who must use it to the set-up page

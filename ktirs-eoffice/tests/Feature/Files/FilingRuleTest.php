@@ -51,11 +51,11 @@ class FilingRuleTest extends FileTestCase
         $doc = Document::sole();
 
         $captured = null;
-        view()->composer('pdf.document', function ($view) use (&$captured) {
+        view()->composer('pdf.memo', function ($view) use (&$captured) {
             $captured ??= $view;
         });
         app(DocumentPdfService::class)->render($doc->fresh());
-        $this->assertStringContainsString('File</td><td>'.$file->file_number, $captured->render());
+        $this->assertStringContainsString('File: '.$file->file_number, $captured->render());
     }
 
     public function test_confidential_documents_go_only_into_confidential_files(): void

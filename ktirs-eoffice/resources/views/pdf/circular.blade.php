@@ -28,12 +28,7 @@
 </div>
 @unless($circular->verification_code)<div class="watermark">DRAFT</div>@endunless
 
-<div class="letterhead">
-    @if($logo)<img src="{{ $logo }}" alt="">@endif
-    <div class="org">{{ strtoupper($org['name']) }}</div>
-    @if($org['address'])<div class="small">{{ $org['address'] }}</div>@endif
-    <div class="small">{{ collect([$org['phone'], $org['email'], $org['website']])->filter()->join(' · ') }}</div>
-</div>
+@include('pdf.partials.ktirs-head', ['logo' => $logo, 'band' => null])
 
 <div class="title">CIRCULAR</div>
 

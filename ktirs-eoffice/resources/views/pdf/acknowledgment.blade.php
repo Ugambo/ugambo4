@@ -27,12 +27,7 @@
 </style>
 </head>
 <body>
-<div class="letterhead">
-    @if($logo)<img src="{{ $logo }}" alt="">@endif
-    <div class="org">{{ strtoupper($org['name']) }}</div>
-    @if($org['address'])<div class="small">{{ $org['address'] }}</div>@endif
-    <div class="small">{{ collect(['Registry', $org['phone'], $org['email']])->filter()->join(' · ') }}</div>
-</div>
+@include('pdf.partials.ktirs-head', ['logo' => $logo, 'band' => 'REGISTRY'])
 
 <div class="title">ACKNOWLEDGMENT OF RECEIPT</div>
 

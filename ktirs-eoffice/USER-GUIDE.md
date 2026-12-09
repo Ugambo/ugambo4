@@ -121,6 +121,18 @@ of every page, a **verification code and QR code**. Anyone (a bank, a taxpayer, 
 code or enter the code on the e-Office's *Verify* page to check the document is genuine and has not been changed.
 A document not yet signed prints as a watermarked working copy.
 
+Each kind prints on the Service's own paper:
+
+- **Letters** on the letter paper, with your department's name in the band at the top (e.g. ADMINISTRATION &
+  GENERAL SERVICES DEPARTMENT), Our Ref, Your Ref and Date, and the slogan under the frame.
+- **Memos** as an INTERNAL MEMO, with your directorate and department under the Service's name, To / From / Subject
+  / Date, your signature, and the minutes officers wrote on it.
+- **Payment vouchers** on the KTT 44 form, with the amount in words, the officers who prepared, checked and approved
+  it, and the code boxes. Finance keeps the classification codes in *Admin → Settings → Finance*.
+
+The Super Admin sets the address, email, GSM, slogan and whether the band names the department or the directorate
+in *Admin → Settings → Organisation*.
+
 ## Things everyone can do
 
 | What | Where |

@@ -7,7 +7,7 @@
 <style>
     @page { margin: 14mm 14mm 16mm 14mm; }
     body { font-family: "DejaVu Sans", sans-serif; font-size: 9pt; color: #111; line-height: 1.35; }
-    .head { text-align: center; border-bottom: 1.5pt solid #14532d; padding-bottom: 3mm; margin-bottom: 4mm; }
+    .head { text-align: center; margin-bottom: 4mm; }
     .head img { height: 16mm; }
     .org { font-size: 12pt; font-weight: bold; color: #14532d; }
     h1 { font-size: 12pt; margin: 2mm 0 0; letter-spacing: 0.5pt; }
@@ -27,8 +27,7 @@
 <body>
 <div class="foot">{{ $org['short'] }} e-Office · {{ $payment->number }} · printed {{ now()->format('j M Y, H:i') }}</div>
 <div class="head">
-    @if($logo)<img src="{{ $logo }}" alt=""><br>@endif
-    <div class="org">{{ strtoupper($org['name']) }}</div>
+    @include('pdf.partials.ktirs-head', ['logo' => $logo, 'band' => \App\Support\Letterhead::bandFor(config('eoffice.finance_department', 'FAD'))])
     <h1>PAYMENT RECORD</h1>
     <div>Finance &amp; Accounts · <strong>{{ $payment->number }}</strong></div>
 </div>

@@ -7,7 +7,7 @@
 </head>
 <body>
 <div class="foot">{{ $org['short'] }} · {{ $trip->number }} · printed {{ now()->format('j M Y, H:i') }}</div>
-@include('pdf.partials.tps-letterhead')
+@include('pdf.partials.tps-letterhead', ['band' => \App\Support\Letterhead::bandFor(config('eoffice.transport_department', 'AGSD'))])
 <h1>TRIP AUTHORITY (MOVEMENT ORDER)</h1>
 <div class="box"><span class="small">Request number</span><br><span class="big">{{ $trip->number }}</span></div>
 <table class="kv">

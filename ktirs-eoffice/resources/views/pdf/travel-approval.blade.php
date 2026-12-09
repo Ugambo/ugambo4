@@ -8,7 +8,7 @@
 </head>
 <body>
 <div class="foot">{{ $org['short'] }} · {{ $t->number }} · printed {{ now()->format('j M Y, H:i') }}</div>
-@include('pdf.partials.tps-letterhead')
+@include('pdf.partials.tps-letterhead', ['band' => \App\Support\Letterhead::bandFor(config('eoffice.finance_department', 'FAD'))])
 <h1>APPROVAL TO TRAVEL ON DUTY</h1>
 <div class="box"><span class="small">Reference</span><br><span class="big">{{ $t->number }}</span></div>
 <table class="kv">

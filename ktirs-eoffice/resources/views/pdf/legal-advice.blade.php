@@ -7,7 +7,7 @@
 </head>
 <body>
 <div class="foot">{{ $org['short'] }} · {{ $advice->number }} · Privileged and confidential: legal advice · printed {{ now()->format('j M Y, H:i') }}</div>
-@include('pdf.partials.tps-letterhead')
+@include('pdf.partials.tps-letterhead', ['band' => \App\Support\Letterhead::bandFor(config('eoffice.legal_department', 'LSD'))])
 <h1>LEGAL ADVICE</h1>
 <p class="small" style="text-align: center">Privileged and confidential. For the use of the Service only; not to be shown to any other party.</p>
 <table class="kv">

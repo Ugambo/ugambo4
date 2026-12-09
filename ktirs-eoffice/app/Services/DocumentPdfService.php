@@ -50,14 +50,20 @@ class DocumentPdfService
     public function render(Document $document, ?string $code = null, ?int $version = null): string
     {
         $document->loadMissing([
-            'creator', 'composer', 'addressedTo', 'directorate', 'department', 'items', 'related', 'file',
+            'creator', 'composer', 'addressedTo', 'directorate.executiveDirectorate', 'department', 'budgetLine', 'payments', 'items', 'related', 'file',
             'movements.from', 'movements.to', 'movements.actedBy', 'signatures', 'ccUsers', 'attachments',
         ]);
 
         $verifyUrl = $code ? route('verify.show', $code) : null;
 
-        // Letters to outside bodies are laid out as formal letters, without the internal minute trail
-        $view = $document->type === DocumentType::Outgoing ? 'pdf.outgoing' : 'pdf.document';
+        // Letters (to outside bodies and to officers) on the letter paper, without the internal minute trail;
+        // memos and payment vouchers on their own forms; everything else on the general layout
+        $view = match ($document->type) {
+            DocumentType::Outgoing, DocumentType::Letter => 'pdf.letter',
+            DocumentType::Memo => 'pdf.memo',
+            DocumentType::Voucher => 'pdf.voucher',
+            default => 'pdf.document',
+        };
 
         $html = view($view, [
             'document' => $document,

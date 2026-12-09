@@ -6,7 +6,7 @@
 <style>
     @page { margin: 14mm 18mm 18mm 18mm; }
     body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; color: #111; line-height: 1.45; }
-    .head { text-align: center; border-bottom: 1.5pt solid #14532d; padding-bottom: 3mm; margin-bottom: 5mm; }
+    .head { text-align: center; margin-bottom: 5mm; }
     .head img { height: 16mm; }
     .org { font-size: 12.5pt; font-weight: bold; color: #14532d; }
     .contact { font-size: 8pt; color: #444; }
@@ -32,9 +32,7 @@
 @foreach($letters as $l)
     <div class="page">
         <div class="head">
-            @if($logo)<img src="{{ $logo }}" alt=""><br>@endif
-            <div class="org">{{ strtoupper($org['name']) }}</div>
-            <div class="contact">{{ $org['address'] }}@if($org['phone']) · {{ $org['phone'] }}@endif @if($org['email']) · {{ $org['email'] }}@endif</div>
+            @include('pdf.partials.ktirs-head', ['logo' => $logo, 'band' => \App\Support\Letterhead::bandFor(config('eoffice.tax_audit_department', 'TACD'))])
         </div>
         <table class="meta"><tr><td>Ref: <strong>{{ $l['reference'] }}</strong></td><td style="text-align:right">{{ $l['date']?->format('j F Y') }}</td></tr></table>
         <div>

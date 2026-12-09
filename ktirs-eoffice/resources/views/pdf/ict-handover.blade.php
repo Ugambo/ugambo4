@@ -7,7 +7,7 @@
 </head>
 <body>
 <div class="foot">{{ $org['short'] }} · {{ $asset->tag }} · printed {{ now()->format('j M Y, H:i') }}</div>
-@include('pdf.partials.tps-letterhead')
+@include('pdf.partials.tps-letterhead', ['band' => \App\Support\Letterhead::bandFor(config('eoffice.ict_department', 'ICTD'))])
 <h1>ICT EQUIPMENT HANDOVER FORM</h1>
 <div class="box"><span class="small">Asset tag</span><br><span class="big">{{ $asset->tag }}</span></div>
 <table class="kv">
