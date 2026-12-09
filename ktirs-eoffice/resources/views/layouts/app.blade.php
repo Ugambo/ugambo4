@@ -170,6 +170,37 @@
             @endif
         </div>
 
+        @if(\App\Support\InternalAuditAccess::seesMenu($user))
+            @php
+                $iaAuditor = \App\Support\InternalAuditAccess::isAuditor($user);
+                $iaAll = \App\Support\InternalAuditAccess::seesAll($user);
+                $iaHeaded = \App\Support\InternalAuditAccess::headedIds($user) ?: [0];
+                $iaQueries = $iaAuditor
+                    ? \App\Models\AuditQuery::where('status', 'replied')->where('raised_by', $user->id)->count()
+                    : \App\Models\AuditQuery::where('status', 'issued')->where(fn ($q) => $q->where('addressed_to', $user->id)->orWhereIn('directorate_id', $iaHeaded))->count();
+                $iaFindings = $iaAuditor
+                    ? \App\Models\InternalAuditFinding::where('status', 'implemented')->count()
+                    : \App\Models\InternalAuditFinding::where(fn ($q) => $q->where('status', 'open')->whereIn('directorate_id', $iaHeaded))
+                        ->orWhere(fn ($q) => $q->where('status', 'responded')->where('owner_id', $user->id))->count();
+                $iaVouchers = $iaAuditor ? \App\Models\VoucherAuditCheck::where('status', 'pending')->count() : 0;
+            @endphp
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Internal audit</p>
+                @if($iaAll)
+                    <x-sidebar-link route="internal-audit.programmes.index" match="internal-audit.programmes.*" icon="calendar" label="Audit programme" />
+                @endif
+                <x-sidebar-link route="internal-audit.engagements.index" match="internal-audit.engagements.*" icon="shield" label="Audits" />
+                <x-sidebar-link route="internal-audit.queries.index" match="internal-audit.queries.*" icon="inbox" label="Audit queries" :count="$iaQueries ?: null" />
+                <x-sidebar-link route="internal-audit.findings.index" match="internal-audit.findings.*" icon="check" label="Audit findings" :count="$iaFindings ?: null" />
+                @if($iaAll && ($iaVouchers || \App\Services\InternalAudit\VoucherCheckService::enabled()))
+                    <x-sidebar-link route="internal-audit.vouchers.index" match="internal-audit.vouchers.*" icon="banknotes" label="Voucher checks" :count="$iaVouchers ?: null" />
+                @endif
+                @if($iaAll || \App\Support\InternalAuditAccess::unitIds($user) !== [])
+                    <x-sidebar-link route="internal-audit.reports" match="internal-audit.reports" icon="chart" label="Audit reports" />
+                @endif
+            </div>
+        @endif
+
         @if($user->canSeeRevenue())
             @php $revenueWaiting = app(\App\Services\Revenue\ReturnService::class)->waitingFor($user)->count(); @endphp
             <div class="space-y-1">

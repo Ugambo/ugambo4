@@ -10,8 +10,10 @@ use App\Enums\PaymentStatus;
 use App\Models\Document;
 use App\Models\Payment;
 use App\Models\User;
+use App\Models\VoucherAuditCheck;
 use App\Notifications\OfficeNotice;
 use App\Services\DocumentWorkflow;
+use App\Services\InternalAudit\VoucherCheckService;
 use App\Support\Attachments;
 use App\Support\ReferenceNumber;
 use App\Support\Roles;
@@ -32,8 +34,18 @@ class PaymentService
 {
     public function __construct(private DocumentWorkflow $workflow) {}
 
-    /** Called when a payment voucher is finally approved: Finance is told to pay it. */
+    /**
+     * Called when a payment voucher is finally approved: Finance is told to pay it, unless Internal
+     * Audit checks vouchers before payment, in which case Finance is told once Audit passes it.
+     */
     public function voucherApproved(Document $voucher): void
+    {
+        if (! app(VoucherCheckService::class)->onApproved($voucher)) {
+            $this->tellFinance($voucher);
+        }
+    }
+
+    public function tellFinance(Document $voucher): void
     {
         $to = $this->accountants()->reject(fn (User $u) => $u->id === $voucher->created_by);
         if ($to->isNotEmpty()) {
@@ -53,7 +65,7 @@ class PaymentService
     {
         return $user->can(Roles::MANAGE_FINANCE) && $voucher->type === DocumentType::Voucher
             && $voucher->status === DocumentStatus::Approved && (bool) $voucher->pay_status?->isOpen()
-            && $voucher->created_by !== $user->id;
+            && $voucher->created_by !== $user->id && ! VoucherCheckService::holds($voucher);
     }
 
     /**
@@ -64,9 +76,11 @@ class PaymentService
     public function record(Document $voucher, array $data, User $by, ?array $files = null): Payment
     {
         if (! $this->mayRecord($by, $voucher)) {
-            throw new AuthorizationException($voucher->created_by === $by->id
-                ? 'You raised this voucher, so another Finance officer records its payment.'
-                : 'This voucher is not waiting for payment.');
+            throw new AuthorizationException(match (true) {
+                $voucher->created_by === $by->id => 'You raised this voucher, so another Finance officer records its payment.',
+                VoucherCheckService::holds($voucher) => 'Internal Audit has not yet passed this voucher for payment.',
+                default => 'This voucher is not waiting for payment.',
+            });
         }
         $gross = round((float) $data['gross_amount'], 2);
         $deductions = ['wht' => 0.0, 'vat' => 0.0, 'stamp_duty' => 0.0, 'other_deductions' => 0.0];
@@ -156,10 +170,11 @@ class PaymentService
         $this->tell($voucher, 'Voucher closed for payment: '.$voucher->subject, $reason);
     }
 
-    /** Approved vouchers waiting for payment (oldest first). */
+    /** Approved vouchers waiting for payment (oldest first), less those Internal Audit still holds. */
     public function queue(): Collection
     {
         return Document::where('type', DocumentType::Voucher->value)->whereIn('pay_status', [PaymentStatus::Awaiting->value, PaymentStatus::PartPaid->value])
+            ->whereNotIn('id', VoucherAuditCheck::where('status', '!=', 'passed')->select('document_id'))
             ->with('directorate', 'creator', 'budgetLine')->withSum(['payments as paid_sum' => fn ($q) => $q->whereNull('reversed_at')], 'gross_amount')
             ->orderBy('approved_at')->get();
     }

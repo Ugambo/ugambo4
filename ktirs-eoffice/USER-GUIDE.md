@@ -239,6 +239,26 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
   reasons for travel with the share each carries; change them when a new circular comes. Everyone else can read them.
 - Each trip has an **approval to travel** (PDF) and, once retired, a **retirement statement** (PDF).
 
+## Internal audit
+
+- **Heads of department and officers:** an audit query to you or your department is under *Internal audit → Audit
+  queries* (and on your dashboard). Read it, then *Send the reply* with the supporting papers by the date shown; you can
+  print the query. If Internal Audit queries again, reply again. A **finding** on your department needs your
+  *management's response*: say whether you accept it, the action agreed, who will do it and by when. The officer named
+  (or you) *Report done* with evidence when it is done; Internal Audit checks it and closes it or sends it back.
+  Reminders come when a reply or an action is due or late.
+- **Internal auditors:** *Audits* lists the audits; on yours, *Start fieldwork*, raise queries and record findings, then
+  *Issue the report* (a summary, with the full report attached). Close a replied query as satisfactory or
+  unsatisfactory (say why), or query again. Verify actions reported done. *Voucher checks* (when switched on) lists
+  approved vouchers waiting: *Pass* it, or *Query* it to hold it until the query is closed. You cannot check a voucher you
+  raised.
+- **Head of Internal Audit:** *Programme*: draft the year's programme, add the audits planned (lead, team, quarter,
+  dates, objectives), and submit it to the EC. Refer a query to the EC, close an unreplied query, record a risk
+  management accepted, and close an audit once its findings are closed. *Reports*: coverage of the programme, queries,
+  findings and voucher checks.
+- **The EC:** approve the programme or return it with a note; read any audit, query or finding; write on a query
+  referred to you.
+
 ## Registry: visitors at the front desk
 
 *Records → Visitors (front desk)*: sign in each visitor for the EC or an ED (pick the office, or an appointment expected

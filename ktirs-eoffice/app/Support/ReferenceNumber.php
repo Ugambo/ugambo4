@@ -8,6 +8,8 @@ use App\Enums\RoadPaperKind;
 use App\Enums\StockVoucherKind;
 use App\Models\Assessment;
 use App\Models\AuditCase;
+use App\Models\AuditEngagement;
+use App\Models\AuditQuery;
 use App\Models\Circular;
 use App\Models\Dispatch;
 use App\Models\Document;
@@ -17,6 +19,7 @@ use App\Models\FleetJob;
 use App\Models\FleetVehicle;
 use App\Models\IctAsset;
 use App\Models\IctTicket;
+use App\Models\InternalAuditFinding;
 use App\Models\LegalAdviceRequest;
 use App\Models\LegalAgreement;
 use App\Models\LegalMatter;
@@ -162,6 +165,18 @@ final class ReferenceNumber
         };
 
         return self::make((string) config('eoffice.legal_department', 'LSD'), $type, $taken);
+    }
+
+    /** Internal audit (ENG), audit query (AQ) or finding (FND), e.g. KTIRS/IAU/AQ/2027/0001. */
+    public static function internalAudit(string $type): string
+    {
+        $taken = match ($type) {
+            'ENG' => fn (string $ref) => AuditEngagement::where('number', $ref)->exists(),
+            'AQ' => fn (string $ref) => AuditQuery::where('number', $ref)->exists(),
+            'FND' => fn (string $ref) => InternalAuditFinding::where('number', $ref)->exists(),
+        };
+
+        return self::make((string) config('eoffice.internal_audit_department', 'IAU'), $type, $taken);
     }
 
     /** Meeting number, in the committee's series, e.g. KTIRS/EXCOM/MTG/2027/0001. */

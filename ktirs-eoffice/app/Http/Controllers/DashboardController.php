@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditQueryStatus;
 use App\Enums\AuditStatus;
 use App\Enums\CircularStatus;
 use App\Enums\DispatchStatus;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
+use App\Enums\EngagementStatus;
 use App\Enums\FileRequestStatus;
+use App\Enums\FindingStatus;
 use App\Enums\FleetStatus;
 use App\Enums\MeetingStatus;
 use App\Enums\ReturnStatus;
@@ -19,6 +22,8 @@ use App\Models\AgendaItem;
 use App\Models\AppointmentRequest;
 use App\Models\Assessment;
 use App\Models\AuditCase;
+use App\Models\AuditEngagement;
+use App\Models\AuditQuery;
 use App\Models\BankLine;
 use App\Models\BudgetLine;
 use App\Models\Circular;
@@ -33,6 +38,7 @@ use App\Models\FleetVehicle;
 use App\Models\IctAsset;
 use App\Models\IctLicence;
 use App\Models\IctTicket;
+use App\Models\InternalAuditFinding;
 use App\Models\LegalAdviceRequest;
 use App\Models\LegalAgreement;
 use App\Models\LegalHearing;
@@ -62,6 +68,7 @@ use App\Models\TripRequest;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Visitor;
+use App\Models\VoucherAuditCheck;
 use App\Services\Diary\DiaryService;
 use App\Services\Finance\BudgetService;
 use App\Services\Finance\PaymentService;
@@ -71,6 +78,7 @@ use App\Support\CorrespondenceAccess;
 use App\Support\DiaryAccess;
 use App\Support\FinanceAccess;
 use App\Support\IctAccess;
+use App\Support\InternalAuditAccess;
 use App\Support\LegalAccess;
 use App\Support\MeetingAccess;
 use App\Support\Office;
@@ -386,12 +394,37 @@ class DashboardController extends Controller
             ];
         }
 
+        $auditPanel = null;
+        if (InternalAuditAccess::seesAll($user)) {
+            $auditPanel = [
+                'all' => true,
+                'fieldwork' => AuditEngagement::where('status', EngagementStatus::Fieldwork->value)->count(),
+                'late' => AuditEngagement::open()->get(['id', 'status', 'starts_on', 'ends_on'])->filter->isLate()->count(),
+                'queries' => AuditQuery::open()->count(), 'queriesOverdue' => AuditQuery::overdue()->count(),
+                'toReview' => AuditQuery::where('status', AuditQueryStatus::Replied->value)->count(),
+                'findings' => InternalAuditFinding::open()->count(), 'high' => InternalAuditFinding::open()->where('risk', 'high')->count(),
+                'findingsOverdue' => InternalAuditFinding::overdue()->count(), 'toVerify' => InternalAuditFinding::where('status', FindingStatus::Implemented->value)->count(),
+                'vouchers' => VoucherAuditCheck::whereIn('status', ['pending', 'queried'])->count(),
+            ];
+        } elseif ($iaUnits = InternalAuditAccess::unitIds($user)) {
+            $queries = AuditQuery::where('status', AuditQueryStatus::Issued->value)->whereIn('directorate_id', $iaUnits)->get(['id', 'status', 'due_on']);
+            $findings = InternalAuditFinding::open()->whereIn('directorate_id', $iaUnits)->get(['id', 'status', 'response_due_on', 'target_on']);
+            if ($queries->isNotEmpty() || $findings->isNotEmpty()) {
+                $auditPanel = [
+                    'all' => false, 'queries' => $queries->count(), 'queriesOverdue' => $queries->filter->isOverdue()->count(),
+                    'findings' => $findings->count(), 'findingsOverdue' => $findings->filter->isOverdue()->count(),
+                    'toRespond' => $findings->where('status', FindingStatus::Open)->count(),
+                ];
+            }
+        }
+
         return view('dashboard', [
             'meetingsPanel' => $meetingsPanel,
             'correspondencePanel' => $correspondencePanel,
             'diaryPanel' => $diaryPanel,
             'travelPanel' => $travelPanel,
             'legalPanel' => $legalPanel,
+            'auditPanel' => $auditPanel,
             'transportPanel' => $transportPanel,
             'servicePanel' => $servicePanel,
             'ictPanel' => $ictPanel,

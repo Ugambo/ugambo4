@@ -40,6 +40,12 @@ use App\Http\Controllers\Ict\AssetController as IctAssetController;
 use App\Http\Controllers\Ict\IctReportController;
 use App\Http\Controllers\Ict\LicenceController;
 use App\Http\Controllers\Ict\TicketController as IctTicketController;
+use App\Http\Controllers\InternalAudit\EngagementController as AuditEngagementController;
+use App\Http\Controllers\InternalAudit\FindingController as InternalAuditFindingController;
+use App\Http\Controllers\InternalAudit\InternalAuditReportController;
+use App\Http\Controllers\InternalAudit\ProgrammeController as AuditProgrammeController;
+use App\Http\Controllers\InternalAudit\QueryController as AuditQueryController;
+use App\Http\Controllers\InternalAudit\VoucherCheckController;
 use App\Http\Controllers\Legal\AdviceController as LegalAdviceController;
 use App\Http\Controllers\Legal\AgreementController as LegalAgreementController;
 use App\Http\Controllers\Legal\LegalReportController;
@@ -106,6 +112,7 @@ use App\Http\Controllers\VerifyController;
 use App\Services\Diary\DiaryReportService;
 use App\Services\Finance\FinanceReportService;
 use App\Services\Ict\IctReportService;
+use App\Services\InternalAudit\InternalAuditReportService;
 use App\Services\Legal\LegalReportService;
 use App\Services\Meetings\MeetingReportService;
 use App\Services\Revenue\RevenueReportService;
@@ -658,6 +665,58 @@ Route::middleware('auth')->group(function () {
 
         Route::get('reports/{report?}', [LegalReportController::class, 'show'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(LegalReportService::REPORTS))->name('reports');
+    });
+
+    Route::prefix('internal-audit')->name('internal-audit.')->group(function () {
+        Route::get('programmes', [AuditProgrammeController::class, 'index'])->name('programmes.index');
+        Route::post('programmes', [AuditProgrammeController::class, 'store'])->name('programmes.store');
+        Route::get('programmes/{programme}', [AuditProgrammeController::class, 'show'])->name('programmes.show');
+        Route::post('programmes/{programme}/submit', [AuditProgrammeController::class, 'submit'])->name('programmes.submit');
+        Route::post('programmes/{programme}/decide', [AuditProgrammeController::class, 'decide'])->name('programmes.decide');
+        Route::get('programmes/{programme}/pdf', [AuditProgrammeController::class, 'pdf'])->middleware('throttle:60,1')->name('programmes.pdf');
+
+        Route::get('audits', [AuditEngagementController::class, 'index'])->name('engagements.index');
+        Route::get('audits/new', [AuditEngagementController::class, 'create'])->name('engagements.create');
+        Route::post('audits', [AuditEngagementController::class, 'store'])->name('engagements.store');
+        Route::get('audits/{engagement}', [AuditEngagementController::class, 'show'])->name('engagements.show');
+        Route::get('audits/{engagement}/edit', [AuditEngagementController::class, 'edit'])->name('engagements.edit');
+        Route::put('audits/{engagement}', [AuditEngagementController::class, 'update'])->name('engagements.update');
+        Route::post('audits/{engagement}/start', [AuditEngagementController::class, 'start'])->name('engagements.start');
+        Route::post('audits/{engagement}/report', [AuditEngagementController::class, 'report'])->name('engagements.report');
+        Route::post('audits/{engagement}/close', [AuditEngagementController::class, 'close'])->name('engagements.close');
+        Route::post('audits/{engagement}/cancel', [AuditEngagementController::class, 'cancel'])->name('engagements.cancel');
+        Route::get('audits/{engagement}/pdf', [AuditEngagementController::class, 'pdf'])->middleware('throttle:60,1')->name('engagements.pdf');
+        Route::get('audits/{engagement}/attachments/{attachment}', [AuditEngagementController::class, 'attachment'])->name('engagements.attachment');
+
+        Route::get('queries', [AuditQueryController::class, 'index'])->name('queries.index');
+        Route::get('queries/new', [AuditQueryController::class, 'create'])->name('queries.create');
+        Route::post('queries', [AuditQueryController::class, 'store'])->middleware('throttle:30,1')->name('queries.store');
+        Route::get('queries/{query}', [AuditQueryController::class, 'show'])->name('queries.show');
+        Route::post('queries/{query}/reply', [AuditQueryController::class, 'reply'])->name('queries.reply');
+        Route::post('queries/{query}/comment', [AuditQueryController::class, 'comment'])->name('queries.comment');
+        Route::post('queries/{query}/requery', [AuditQueryController::class, 'requery'])->name('queries.requery');
+        Route::post('queries/{query}/escalate', [AuditQueryController::class, 'escalate'])->name('queries.escalate');
+        Route::post('queries/{query}/close', [AuditQueryController::class, 'close'])->name('queries.close');
+        Route::get('queries/{query}/pdf', [AuditQueryController::class, 'pdf'])->middleware('throttle:60,1')->name('queries.pdf');
+        Route::get('queries/{query}/attachments/{attachment}', [AuditQueryController::class, 'attachment'])->name('queries.attachment');
+
+        Route::get('findings', [InternalAuditFindingController::class, 'index'])->name('findings.index');
+        Route::get('findings/new', [InternalAuditFindingController::class, 'create'])->name('findings.create');
+        Route::post('findings', [InternalAuditFindingController::class, 'store'])->middleware('throttle:30,1')->name('findings.store');
+        Route::get('findings/{finding}', [InternalAuditFindingController::class, 'show'])->name('findings.show');
+        Route::post('findings/{finding}/respond', [InternalAuditFindingController::class, 'respond'])->name('findings.respond');
+        Route::post('findings/{finding}/done', [InternalAuditFindingController::class, 'done'])->name('findings.done');
+        Route::post('findings/{finding}/verify', [InternalAuditFindingController::class, 'verify'])->name('findings.verify');
+        Route::post('findings/{finding}/accept-risk', [InternalAuditFindingController::class, 'acceptRisk'])->name('findings.accept-risk');
+        Route::post('findings/{finding}/comment', [InternalAuditFindingController::class, 'comment'])->name('findings.comment');
+        Route::get('findings/{finding}/attachments/{attachment}', [InternalAuditFindingController::class, 'attachment'])->name('findings.attachment');
+
+        Route::get('vouchers', [VoucherCheckController::class, 'index'])->name('vouchers.index');
+        Route::post('vouchers/{check}/pass', [VoucherCheckController::class, 'pass'])->name('vouchers.pass');
+        Route::post('vouchers/{check}/query', [VoucherCheckController::class, 'query'])->name('vouchers.query');
+
+        Route::get('reports/{report?}', [InternalAuditReportController::class, 'show'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(InternalAuditReportService::REPORTS))->name('reports');
     });
 
     Route::prefix('correspondence')->name('correspondence.')->group(function () {

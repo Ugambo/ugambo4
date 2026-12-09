@@ -375,6 +375,33 @@
         </section>
     @endif
 
+    @if($auditPanel)
+        @php $ap = $auditPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Internal audit</h3>@if($ap['all'])<a href="{{ route('internal-audit.reports') }}" class="text-sm text-brand-700 hover:underline">Programme coverage</a>@endif</div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-5">
+                @if($ap['all'])
+                    <div><dt class="text-gray-500">Audits in fieldwork</dt><dd class="text-2xl font-bold"><a href="{{ route('internal-audit.engagements.index', ['status' => 'fieldwork']) }}" class="hover:underline">{{ $ap['fieldwork'] }}</a>
+                        @if($ap['late'])<div class="text-xs font-normal text-red-700"><a href="{{ route('internal-audit.engagements.index', ['status' => 'late']) }}" class="hover:underline">{{ $ap['late'] }} running late</a></div>@endif</dd></div>
+                    <div><dt class="text-gray-500">Queries open</dt><dd class="text-2xl font-bold"><a href="{{ route('internal-audit.queries.index', ['status' => 'open']) }}" class="hover:underline">{{ $ap['queries'] }}</a>
+                        @if($ap['toReview'])<div class="text-xs font-normal text-gray-500">{{ $ap['toReview'] }} replied, to review</div>@endif
+                        @if($ap['queriesOverdue'])<div class="text-xs font-normal text-red-700">{{ $ap['queriesOverdue'] }} reply overdue</div>@endif</dd></div>
+                    <div><dt class="text-gray-500">Findings open</dt><dd class="text-2xl font-bold"><a href="{{ route('internal-audit.findings.index', ['status' => 'open']) }}" class="hover:underline">{{ $ap['findings'] }}</a>
+                        @if($ap['high'])<div class="text-xs font-normal text-gold-800">{{ $ap['high'] }} high risk</div>@endif
+                        @if($ap['findingsOverdue'])<div class="text-xs font-normal text-red-700">{{ $ap['findingsOverdue'] }} overdue</div>@endif</dd></div>
+                    <div><dt class="text-gray-500">Reported done, to verify</dt><dd class="text-2xl font-bold {{ $ap['toVerify'] ? 'text-gold-800' : '' }}"><a href="{{ route('internal-audit.findings.index', ['status' => 'to_verify']) }}" class="hover:underline">{{ $ap['toVerify'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Vouchers waiting for a check</dt><dd class="text-2xl font-bold {{ $ap['vouchers'] ? 'text-gold-800' : '' }}"><a href="{{ route('internal-audit.vouchers.index') }}" class="hover:underline">{{ $ap['vouchers'] }}</a></dd></div>
+                @else
+                    <div><dt class="text-gray-500">Audit queries waiting for a reply</dt><dd class="text-2xl font-bold {{ $ap['queries'] ? 'text-gold-800' : '' }}"><a href="{{ route('internal-audit.queries.index', ['status' => 'to_me']) }}" class="hover:underline">{{ $ap['queries'] }}</a>
+                        @if($ap['queriesOverdue'])<div class="text-xs font-normal text-red-700">{{ $ap['queriesOverdue'] }} overdue</div>@endif</dd></div>
+                    <div><dt class="text-gray-500">Findings open</dt><dd class="text-2xl font-bold"><a href="{{ route('internal-audit.findings.index', ['status' => 'mine']) }}" class="hover:underline">{{ $ap['findings'] }}</a>
+                        @if($ap['toRespond'])<div class="text-xs font-normal text-gold-800">{{ $ap['toRespond'] }} need your response</div>@endif
+                        @if($ap['findingsOverdue'])<div class="text-xs font-normal text-red-700">{{ $ap['findingsOverdue'] }} overdue</div>@endif</dd></div>
+                @endif
+            </dl>
+        </section>
+    @endif
+
     @if($transportPanel)
         @php $tp = $transportPanel; @endphp
         <section class="card mt-6">

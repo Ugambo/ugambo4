@@ -119,7 +119,9 @@ class SeederTest extends TestCase
 
         $this->assertSame(1, User::ofRank(Rank::ExecutiveChairman)->count());
         $this->assertSame(4, User::ofRank(Rank::ExecutiveDirector)->count());
-        $this->assertSame(9, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes, Taxpayer Service and ICT');
+        $this->assertSame(10, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes, Taxpayer Service, ICT and the head of Internal Audit');
+        $this->assertSame('DEMO-0061', Directorate::where('abbreviation', 'IAU')->sole()->head->staff_id);
+        $this->assertSame(2, User::role(Roles::AUDITOR)->count());
         $this->assertSame(1, User::role(Roles::HR)->count());
         $this->assertSame(1, User::role(Roles::REGISTRY)->count());
         $this->assertSame(1, User::role(Roles::SECRETARY)->count());

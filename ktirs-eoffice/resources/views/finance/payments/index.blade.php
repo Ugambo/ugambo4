@@ -3,6 +3,11 @@
     <x-slot name="header">Payments</x-slot>
     @include('finance.partials.nav')
 
+    @php $withAudit = \App\Models\VoucherAuditCheck::whereIn('status', ['pending', 'queried'])->count(); @endphp
+    @if($withAudit)
+        <p class="mb-4 rounded-md border border-gold-200 bg-gold-50 p-3 text-sm text-gold-900">{{ $withAudit }} approved voucher(s) are with Internal Audit for the check before payment. They appear here once passed.</p>
+    @endif
+
     <section class="card mb-6">
         <div class="card-header"><h3 class="font-semibold">Approved vouchers waiting for payment</h3>
             <span class="text-sm text-gray-500">{{ $queue->count() }} voucher(s) · {{ $n($queue->sum(fn ($v) => (float) $v->total_amount - (float) $v->paid_sum)) }} still to pay</span></div>

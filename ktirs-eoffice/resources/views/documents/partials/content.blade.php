@@ -113,6 +113,22 @@
                             <a href="{{ route('finance.payments.create', $document) }}" class="btn-primary btn-sm ml-auto">Record payment</a>
                         @endif
                     </p>
+                    @php $auditCheck = \App\Models\VoucherAuditCheck::with('auditQuery', 'checker')->where('document_id', $document->id)->first(); @endphp
+                    @if($auditCheck)
+                        <p class="mt-1 text-xs">
+                            <span class="font-semibold">Internal Audit:</span>
+                            @if($auditCheck->isPassed())
+                                passed for payment by {{ $auditCheck->checker?->name }} on {{ $auditCheck->checked_at?->format('j M Y') }}.
+                            @elseif($auditCheck->status === 'queried')
+                                <span class="text-red-800">held: queried</span>
+                                @if($auditCheck->auditQuery && \App\Support\InternalAuditAccess::canSeeQuery(auth()->user(), $auditCheck->auditQuery))
+                                    (<a href="{{ route('internal-audit.queries.show', $auditCheck->auditQuery) }}" class="font-mono text-brand-700 hover:underline">{{ $auditCheck->auditQuery->number }}</a>)
+                                @endif. It is paid once the query is closed and the voucher passed.
+                            @else
+                                waiting for the check before payment.
+                            @endif
+                        </p>
+                    @endif
                     @if($voucherPayments->isNotEmpty())
                         <ul class="mt-2 space-y-1">
                             @foreach($voucherPayments as $pay)

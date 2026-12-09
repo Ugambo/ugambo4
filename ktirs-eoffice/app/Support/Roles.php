@@ -52,6 +52,8 @@ final class Roles
 
     public const LEGAL_MANAGER = 'legal_manager';
 
+    public const INTERNAL_AUDIT_MANAGER = 'internal_audit_manager';
+
     // Permissions
     public const MANAGE_USERS = 'manage users';
 
@@ -161,6 +163,15 @@ final class Roles
     /** Read every matter, request for advice and agreement, and the legal reports. */
     public const VIEW_LEGAL = 'view legal';
 
+    /** Conduct internal audits: issue audit queries, record findings, verify actions, check vouchers before payment. */
+    public const DO_INTERNAL_AUDIT = 'do internal audit';
+
+    /** Prepare the audit programme, assign audits, close audits and queries, refer queries to the EC, accept risks. */
+    public const MANAGE_INTERNAL_AUDIT = 'manage internal audit';
+
+    /** Read every audit, query and finding, and the internal audit reports. */
+    public const VIEW_INTERNAL_AUDIT = 'view internal audit';
+
     /** Read the full nominal roll (without editing). */
     public const VIEW_STAFF = 'view staff records';
 
@@ -171,7 +182,7 @@ final class Roles
             self::HR => 'HR',
             self::REGISTRY => 'Registry/Records Officer',
             self::SECRETARY => 'Secretary/PA',
-            self::AUDITOR => 'Auditor (document audit rights)',
+            self::AUDITOR => 'Internal auditor (audits, queries, findings; document audit rights)',
             self::STOREKEEPER => 'Storekeeper',
             self::REVENUE_ACCOUNTING => 'Revenue Accounting officer',
             self::ACCOUNTS => 'Accounts officer (Finance & Accounts)',
@@ -189,6 +200,7 @@ final class Roles
             self::TRANSPORT_MANAGER => 'Transport manager (drivers, grounds and disposes of vehicles)',
             self::LEGAL_OFFICER => 'Legal officer (court matters, legal advice, agreements)',
             self::LEGAL_MANAGER => 'Legal manager (assigns matters and advice, closes matters)',
+            self::INTERNAL_AUDIT_MANAGER => 'Internal audit manager (audit programme, assigns and closes audits, refers queries to the EC)',
         ];
     }
 
@@ -213,7 +225,7 @@ final class Roles
             self::SECRETARY => [],
             // Explicit audit rights over non-confidential documents. Confidential
             // access is a separate permission granted directly to a named user.
-            self::AUDITOR => [self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG, self::VIEW_STAFF, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX, self::VIEW_ICT, self::VIEW_TRANSPORT],
+            self::AUDITOR => [self::DO_INTERNAL_AUDIT, self::VIEW_INTERNAL_AUDIT, self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG, self::VIEW_STAFF, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX, self::VIEW_ICT, self::VIEW_TRANSPORT],
             self::STOREKEEPER => [self::MANAGE_STORES, self::VIEW_STORES],
             self::REVENUE_ACCOUNTING => [self::MANAGE_REVENUE, self::VIEW_REVENUE, self::VIEW_ROAD_TAX, self::VIEW_TAX_ADMIN],
             self::ACCOUNTS => [self::MANAGE_FINANCE, self::VIEW_FINANCE],
@@ -232,6 +244,8 @@ final class Roles
             // Legal matters and advice are privileged: auditors are not given VIEW_LEGAL.
             self::LEGAL_OFFICER => [self::DO_LEGAL, self::VIEW_LEGAL],
             self::LEGAL_MANAGER => [self::MANAGE_LEGAL, self::DO_LEGAL, self::VIEW_LEGAL],
+            self::INTERNAL_AUDIT_MANAGER => [self::MANAGE_INTERNAL_AUDIT, self::DO_INTERNAL_AUDIT, self::VIEW_INTERNAL_AUDIT, self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG,
+                self::VIEW_STAFF, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX, self::VIEW_ICT, self::VIEW_TRANSPORT],
         ];
     }
 

@@ -40,6 +40,7 @@ Schedule::command('taxpayerservice:reminders')->weekdays()->at('08:15');
 Schedule::command('ict:reminders')->weekdays()->at('08:20');
 Schedule::command('transport:reminders')->weekdays()->at('08:25');
 Schedule::command('legal:reminders')->weekdays()->at('08:30');
+Schedule::command('internal-audit:reminders')->weekdays()->at('08:40');
 Schedule::command('meetings:reminders')->weekdays()->at('07:45');
 Schedule::command('correspondence:reminders')->weekdays()->at('07:35');
 Schedule::command('diary:programme')->weekdays()->at('07:10');

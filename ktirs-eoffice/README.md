@@ -35,6 +35,7 @@ files and approvals moving online between directorates.
 | 12 | Correspondence tracking for the EC's and the EDs' offices: replies we owe to letters received (due date, officer, chasers; done when the reply is dispatched) and replies we await to letters sent (a reminder; done when Registry logs their letter quoting our reference); reminders and reports | **Done** |
 | 13 | Office diary for the EC's and the EDs' offices, kept by their P.A.s: appointments, meetings, events and time away, with staff invited and clashes caught; committee meetings shown by themselves; appointment requests from staff, booked or declined; the visitors register; the day's programme (PDF) and a morning notice; reports | **Done** |
 | 14 | Travel on duty and imprest: requests with the invitation, the allowance worked out from editable rates by grade level (day trips: a share by kilometres and reason), recommended by the head of unit and approved by the ED (the EC for EDs, travel abroad and large estimates); the advance paid by Finance & Accounts; the report and retirement with receipts, the balance refunded or reimbursed; an approval to travel and a retirement statement (PDF); the EC's and EDs' trips in their diary; reminders and reports | **Done** |
+| 15 | Internal Audit: the yearly audit programme approved by the EC; audits of units from plan to fieldwork, report and closing; audit queries to units with reply dates, replies, re-queries and referral to the EC; findings with management's response, the action agreed, evidence of it done, and verification until closed; an optional check of approved payment vouchers before Finance pays; the programme, audit report and query on the letterhead (PDF); reminders and reports | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -1428,6 +1429,59 @@ everything. The Director of Administration & General Services, the heads of its 
 rates, the day trip rules and the two travel settings (days to retire, the EC threshold) under *Travel → Rates and
 settings* (the directorate is `EOFFICE_TRAVEL_RATES_DIRECTORATE`, `AGSD` by default).
 
+## What Phase 15 contains: internal audit
+
+**Internal audit** (sidebar → *Internal audit*) is run by the Internal Audit unit of the EC's office (`IAU`, set by
+`EOFFICE_INTERNAL_AUDIT_DEPARTMENT`). Its head, and anyone with the *internal audit manager* role, manage it;
+*internal auditors* (the *auditor* role) carry out audits. The EC sees everything; heads of department, and EDs over
+their directorates, see their units' audits, queries and findings.
+
+- **The programme:** the head of Internal Audit drafts the year's programme and adds the audits planned (unit, kind,
+  quarter and dates, objectives, lead and team), then submits it. The **EC approves** it or returns it with a note.
+  An audit can be added after approval (it is noted on the programme's trail), or planned outside it as a special
+  audit or investigation. Internal Audit does not audit itself. The programme prints on the letterhead.
+- **An audit:** the lead (or a manager) starts fieldwork: the head of the unit and their ED are told, and from then on
+  the unit sees the audit. Queries and findings are raised on it; the lead issues the report (a summary, with the full
+  report attached); the head, the ED and the EC are told, and the **audit report** prints with every finding and the
+  responses. A manager closes the audit once every finding is closed or its risk accepted. An audit not started by its
+  planned start, or in fieldwork past its planned end, shows as **late**.
+- **Audit queries** go to the head of the unit, or to the officer named; the reply is due in 10 working days (a
+  setting; the auditor may set another number). The officer or the head replies with papers. Internal Audit closes it
+  (satisfactory, or unsatisfactory with the reason), queries again with a new date, or (managers) **refers it to the
+  EC**, who may then write on it. A query prints as a letter on the letterhead.
+- **Findings** (observation, recommendation, risk, amount involved) go to the head of the unit for **management's
+  response** within 10 working days (a setting): the action agreed, who does it and by when. The ED is told of a high
+  risk. The owner or the head **reports it done** with evidence; Internal Audit **verifies** and closes it or sends it
+  back. A manager may close a finding as a **risk management accepted**, with who accepted it and why.
+- **Vouchers before payment** (*Settings → Internal audit*, **off** to start): when on, an approved payment voucher
+  waits for Internal Audit before Finance & Accounts is told or can pay it. An auditor **passes** it (minuted on the
+  voucher; Finance is told), or **holds and queries** it to the officer who raised it; it is passed once the query is
+  closed. An auditor does not check a voucher they raised. The voucher's page shows where the check stands.
+- **Reminders** (`internal-audit:reminders`, weekdays): replies due tomorrow and overdue, responses and agreed
+  actions overdue (the unit); what is overdue, actions to verify and vouchers waiting (Internal Audit); on Mondays,
+  audits running late.
+- **Reports:** programme coverage by unit, audit queries (answered, on time, overdue, outcomes), findings and
+  follow-up (by unit and risk, amounts), and voucher checks; heads of department run the queries and findings reports
+  on their own units; CSV and PDF.
+
+The demo has this year's programme (approved) with an audit of Stores closed, one of cash advances in Finance &
+Accounts reported with findings at each stage (one waiting for the Director's response, one past its action date,
+one reported done for Internal Audit to verify, one closed in the Stores audit), an audit of the Funtua office in
+fieldwork with a query overdue and another replied, an audit of assessments not started on time, and next year's
+programme waiting for the EC. The check of vouchers is switched on in the demo: one approved voucher waits for the
+check and another is held on a query. Head of Internal Audit: DEMO-0061; auditors: DEMO-0062 and DEMO-0063.
+
+### Upgrading an existing install to Phase 15
+
+```bash
+php artisan migrate                                          # programmes, audits, queries, findings, voucher checks
+php artisan db:seed --class=RolesAndPermissionsSeeder --force   # the internal audit manager role; auditors' new rights
+php artisan optimize
+```
+
+Make sure the head of the Internal Audit unit is recorded (*Admin → Organisation*), and give the internal auditors
+the *auditor* role. The check of vouchers before payment stays off until an administrator turns it on.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -1450,7 +1504,8 @@ recorded, advice due, referrals waiting, agreements ending) and `meetings:remind
 action points due and overdue, proposals waiting, minutes late or waiting for the chair) and `correspondence:reminders` (weekdays, 07:35:
 replies due and overdue, replies awaited past their date) and `diary:programme` (weekdays, 07:10: the day's programme
 for each office, engagements for those invited, appointment requests waiting) and `travel:reminders` (weekdays, 08:35: travel to recommend or approve, advances to pay,
-retirements to check, due and overdue). `eoffice:backup` runs nightly at 01:30 (and within a minute of
+retirements to check, due and overdue) and `internal-audit:reminders` (weekdays, 08:40: audit query replies and finding
+responses due and overdue, actions to verify, vouchers waiting for the check, audits running late). `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -1622,6 +1677,11 @@ app/Services/Travel/TravelService.php  ask (allowance from the rates), recommend
 app/Services/Travel/{TravelPdf,TravelReportService}.php   approval to travel and retirement statement (PDF), the three travel reports
 app/Http/Controllers/Travel/           requests, rates, day trip rules, reports
 app/Console/Commands/TravelReminders.php
+app/Models/{AuditProgramme,AuditEngagement,AuditQuery,InternalAuditFinding,VoucherAuditCheck,InternalAuditEvent}.php   Internal Audit
+app/Support/InternalAuditAccess.php    who manages, audits and sees which audits, queries and findings; who replies and responds
+app/Services/InternalAudit/            programme and audits, queries, findings and follow-up, voucher checks, PDFs, reports
+app/Http/Controllers/InternalAudit/    programmes, audits, queries, findings, voucher checks, reports
+app/Console/Commands/InternalAuditReminders.php
 app/Support/{Letterhead,AmountInWords}.php   the official papers' head and band; sums in words for vouchers
 resources/views/pdf/{letter,memo,voucher}.blade.php   letter paper, internal memo, KTT 44 payment voucher
 app/Support/TwoFactor.php              two-step sign-in: secrets, QR code, codes without replay, recovery codes

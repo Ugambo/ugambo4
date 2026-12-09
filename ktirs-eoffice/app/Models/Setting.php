@@ -131,6 +131,13 @@ class Setting extends Model
             'legal_agreement_notice_days' => ['Days before an agreement ends to start reminding', 'int', ['required', 'integer', 'min:7', 'max:365'], 'Legal',
                 'Legal and the head of the department responsible are reminded at this many days, then 30, 14, 7 and 1 day before, and on the day.'],
 
+            'internal_audit_query_days' => ['Working days to reply to an audit query', 'int', ['required', 'integer', 'min:1', 'max:60'], 'Internal audit',
+                'Given as the reply-by date when Internal Audit issues a query; the officer queried and the head of the unit are reminded once it passes.'],
+            'internal_audit_response_days' => ['Working days to respond to an audit finding', 'int', ['required', 'integer', 'min:1', 'max:60'], 'Internal audit',
+                'The head of the unit has this long to give management\'s response and the action agreed, with who will do it and by when.'],
+            'internal_audit_voucher_check' => ['Internal Audit checks payment vouchers before payment', 'select', ['required', 'in:0,1'], 'Internal audit',
+                'When on, a finally approved voucher goes to Internal Audit first; Finance can pay it only once Audit has passed it.', ['0' => 'Off', '1' => 'On']],
+
             'meeting_action_days' => ['Working days usually given for an action point', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Meetings',
                 'Suggested as the due date when an action point is recorded; the secretary can change it.'],
             'meeting_minutes_days' => ['Working days to get minutes approved', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Meetings',
