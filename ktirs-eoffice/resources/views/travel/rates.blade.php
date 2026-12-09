@@ -3,7 +3,7 @@
     @include('travel.partials.nav')
 
     <p class="mb-4 text-sm text-gray-600">Allowance per night by grade level band; day trips are below. A request takes the rate in force when it is made.
-        @if($canEdit) Set these to the rates in the current circular; changes apply to requests made from now on.@endif</p>
+        @if($canEdit) Set these to the rates in the current circular; changes apply to requests made from now on.@else Set by Administration &amp; General Services.@endif</p>
 
     <section class="card">
         <div class="overflow-x-auto"><table class="table">

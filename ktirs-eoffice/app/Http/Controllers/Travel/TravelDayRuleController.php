@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The day trip rules, kept on the rates page by Finance & Accounts and the EC: the share of the night rate
+ * The day trip rules, kept on the rates page by Administration & General Services and Super Admins: the share of the night rate
  * paid by kilometres covered, and the reasons for travel with the share of that a day trip for each carries.
  */
 class TravelDayRuleController extends Controller
@@ -74,7 +74,7 @@ class TravelDayRuleController extends Controller
 
     private function authorizeEdit(Request $request): void
     {
-        abort_unless(TravelAccess::isFinance($request->user()) || $request->user()->isEc(), 403);
+        abort_unless(TravelAccess::canSetRates($request->user()), 403);
     }
 
     private function band(Request $request, ?TravelDayBand $band): array

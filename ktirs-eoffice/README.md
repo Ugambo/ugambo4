@@ -75,7 +75,7 @@ Sign in with an **email or staff ID**:
 | Meetings: chair and secretary of the Executive Management Committee · chair and secretary of the AGSD management meeting | `DEMO-0001`, `DEMO-0032` · `DEMO-0016`, `DEMO-0017` |
 | Correspondence: P.A. to the EC (replies of the EC's office) · Director, Field Operations (has a reply overdue) · P.A. to the ED, Revenue Operations (waiting for a reply) | `DEMO-0032` · `DEMO-0010` · `DEMO-0033` |
 | Diary: P.A. to the EC (the EC's diary, requests, visitors) · P.A. to the ED, Revenue Operations · Director, Personal Income Tax (an appointment request waiting) · Registry (visitors at the front desk) | `DEMO-0032` · `DEMO-0033` · `DEMO-0013` · `DEMO-0031` |
-| Travel: Director, Field Operations and Director, Personal Income Tax (requests to recommend) · ED, Revenue Operations (to approve) · Accounts officer (advances and retirements) · Funtua officer (a retirement overdue; a day trip) | `DEMO-0010`, `DEMO-0013` · `DEMO-0002` · `DEMO-0037` · `DEMO-0041` |
+| Travel: Director, Field Operations and Director, Personal Income Tax (requests to recommend) · ED, Revenue Operations (to approve) · Accounts officer (advances and retirements) · Funtua officer (a retirement overdue; a day trip) · Director, Administration & General Services (sets the travel rates) | `DEMO-0010`, `DEMO-0013` · `DEMO-0002` · `DEMO-0037` · `DEMO-0041` · `DEMO-0016` |
 | Transport: Director of Administration (manager) · Head of Transport (manager) · transport officer · drivers | `DEMO-0016` · `DEMO-0054` · `DEMO-0055` · `DEMO-0056` to `DEMO-0058` |
 
 All `DEMO-` users share the demo password printed by the seeder. Demo users are only seeded outside
@@ -1357,11 +1357,12 @@ No roles to add: the EC, the EDs and their P.A.s keep their office's diary; ever
 - **The allowance** is worked out as the request is typed: the nights away times the rate per night for the
   traveller's grade level (from their HR record; by rank where there is none) and where they are going. The
   **allowance rates** (*Travel → Allowance rates*) are bands of grade levels with a rate within the State, elsewhere in
-  Nigeria and abroad. Everyone reads them; Finance & Accounts (and the EC) change them. A request keeps the rate it was
+  Nigeria and abroad. Everyone reads them; the Director of Administration & General Services and the heads of its
+  units, and Super Admins, change them. A request keeps the rate it was
   made at. The rates seeded are **samples**: set them to the rates in force.
 - **Day trips** (out and back the same day) get a share of the night rate: the share for the kilometres covered there
-  and back, times the share the reason for the trip carries. Both lists are on the rates page and kept by Finance &
-  Accounts and the EC. The samples: under 50 km nothing, 50–149 km 25%, 150–299 km 50%, 300 km and over 75%; meetings,
+  and back, times the share the reason for the trip carries. Both lists are on the rates page and kept by Administration &
+  General Services (its Director and heads of units) and Super Admins. The samples: under 50 km nothing, 50–149 km 25%, 150–299 km 50%, 300 km and over 75%; meetings,
   field work and court appearances carry 100%, training and delivering or collecting documents 50%. So an officer on
   GL 08 driving 320 km to Funtua and back for an enforcement drive gets 75% of ₦12,000, ₦9,000. A reason may be taken
   out of use; past requests keep it. A trip planned for nights that comes back the same day is retired at the day rate.
@@ -1403,7 +1404,9 @@ php artisan optimize
 ```
 
 No roles to add: Finance & Accounts (the *accounts* role) pay advances and accept retirements; auditors read
-everything. Set the rates under *Travel → Allowance rates* and the two settings under *Admin → Settings → Travel*.
+everything. The Director of Administration & General Services, the heads of its units and Super Admins set the
+rates and day trip rules under *Travel → Allowance rates* (the directorate is `EOFFICE_TRAVEL_RATES_DIRECTORATE`, `AGSD` by default);
+Super Admins set the two settings under *Admin → Settings → Travel* (days to retire, the EC threshold).
 
 ## Scheduler (cron)
 

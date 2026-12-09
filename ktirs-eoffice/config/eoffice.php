@@ -89,6 +89,9 @@ return [
     'ict_autoclose_days' => 5,
     'ict_licence_notice_days' => 30,
     'transport_department' => env('EOFFICE_TRANSPORT_DEPARTMENT', 'AGSD'),
+
+    // Travel: the directorate whose staff set the allowance rates and day trip rules (with Super Admins)
+    'travel_rates_directorate' => env('EOFFICE_TRAVEL_RATES_DIRECTORATE', 'AGSD'),
     'transport_unit' => env('EOFFICE_TRANSPORT_UNIT', 'AGSD-TRN'),
     'transport_papers_notice_days' => 30,
     'transport_service_notice_days' => 14,

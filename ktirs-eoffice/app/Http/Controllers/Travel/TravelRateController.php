@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-/** Allowance rates per night by grade level band. Everyone reads them; Finance & Accounts and the EC change them. */
+/** Allowance rates per night by grade level band. Everyone reads them; Administration & General Services and Super Admins change them. */
 class TravelRateController extends Controller
 {
     public function index(Request $request): View
@@ -51,7 +51,7 @@ class TravelRateController extends Controller
 
     private static function canEdit(Request $request): bool
     {
-        return TravelAccess::isFinance($request->user()) || $request->user()->isEc();
+        return TravelAccess::canSetRates($request->user());
     }
 
     private function validated(Request $request, ?TravelRate $rate): array

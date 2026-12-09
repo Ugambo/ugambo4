@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\Rank;
 use App\Enums\TravelStatus;
 use App\Models\Directorate;
 use App\Models\Setting;
@@ -23,6 +24,21 @@ final class TravelAccess
     public static function isFinance(User $user): bool
     {
         return $user->can(Roles::MANAGE_FINANCE);
+    }
+
+    /**
+     * Who sets the travel figures (rates per night, day trip shares by kilometres, reasons): the Director of
+     * Administration & General Services and the heads of its units, and Super Admins. Everyone else reads them.
+     */
+    public static function canSetRates(User $user): bool
+    {
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+        $ags = Directorate::where('abbreviation', (string) config('eoffice.travel_rates_directorate', 'AGSD'))->value('id');
+
+        return $ags !== null && (int) $user->directorate_id === (int) $ags
+            && in_array($user->rank, [Rank::Director, Rank::HeadOfDepartment], true);
     }
 
     public static function seesAll(User $user): bool

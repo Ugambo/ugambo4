@@ -219,10 +219,11 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
   An ED's or the EC's approved trip goes into their diary as time away.
 - **Finance & Accounts:** *Travel* shows advances to pay and retirements to check. *Record the advance paid* (amount,
   date, voucher or transfer reference). On a retirement, check the report and receipts, then *Accept and close* with the
-  refund receipt or reimbursement reference, or *Return it for correction* with what is missing. *Travel → Allowance
+  refund receipt or reimbursement reference, or *Return it for correction* with what is missing. *Travel → Reports*:
+  the travel register, advances not retired, and spending by directorate.
+- **Administration & General Services (the Director and heads of units) and Super Admins:** *Travel → Allowance
   rates* holds the rate per night by grade level band, and for day trips the share by kilometres covered and the
-  reasons for travel with the share each carries; change them when a new circular comes. *Travel → Reports*: the
-  travel register, advances not retired, and spending by directorate.
+  reasons for travel with the share each carries; change them when a new circular comes. Everyone else can read them.
 - Each trip has an **approval to travel** (PDF) and, once retired, a **retirement statement** (PDF).
 
 ## Registry: visitors at the front desk

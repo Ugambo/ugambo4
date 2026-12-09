@@ -5,6 +5,7 @@ namespace Tests\Feature\Travel;
 use App\Enums\Rank;
 use App\Enums\TravelStatus;
 use App\Models\DiaryEntry;
+use App\Models\Directorate;
 use App\Models\TravelDayBand;
 use App\Models\TravelRate;
 use App\Models\TravelReason;
@@ -27,11 +28,18 @@ class TravelTest extends DocumentTestCase
 {
     private User $accounts;
 
+    private User $ags;
+
+    private User $agsClerk;
+
     protected function setUp(): void
     {
         parent::setUp();
         Carbon::setTestNow(Carbon::parse('2026-12-08 09:00')); // a Tuesday
         $this->seed(TravelRateSeeder::class);
+        $agsd = Directorate::factory()->create(['name' => 'Administration & General Services', 'abbreviation' => 'AGSD', 'supervising_ed_id' => $this->ed->id]);
+        $this->ags = $this->userOfRank(Rank::HeadOfDepartment, ['name' => 'AGS Head of Unit', 'directorate_id' => $agsd->id]);
+        $this->agsClerk = $this->userOfRank(Rank::Staff, ['name' => 'AGS Clerk', 'directorate_id' => $agsd->id]);
         $this->accounts = $this->userOfRank(Rank::Staff, ['name' => 'Accounts Officer', 'directorate_id' => $this->b->id])->assignRole(Roles::ACCOUNTS);
     }
 
@@ -243,17 +251,21 @@ class TravelTest extends DocumentTestCase
         $this->assertEquals(18750, (float) $kaduna->fresh()->actual_allowance); // 75% of ₦25,000
         $this->actingAs($this->staffA)->get(route('travel.statement', $kaduna))->assertOk();
 
-        // The rules: everyone reads them; Accounts change them; bands may not overlap; a reason out of use is not offered
+        // The rules: everyone reads them; Administration & General Services and Super Admins change them, not Accounts or the EC; bands may not overlap; a reason out of use is not offered
         $this->actingAs($this->staffA)->get(route('travel.rates.index'))->assertOk()->assertSee('300 km and over')->assertSee('Training or workshop');
         $band = TravelDayBand::forDistance(320);
-        $this->actingAs($this->staffA)->put(route('travel.day-bands.update', $band), ['km_from' => 300, 'share' => 100])->assertForbidden();
-        $this->actingAs($this->accounts)->put(route('travel.day-bands.update', $band), ['km_from' => 250, 'share' => 100])->assertSessionHasErrors('km_from');
-        $this->actingAs($this->accounts)->put(route('travel.day-bands.update', $band), ['km_from' => 300, 'share' => 100])->assertSessionHasNoErrors();
+        foreach ([$this->staffA, $this->accounts, $this->ec, $this->agsClerk] as $who) {
+            $this->actingAs($who)->put(route('travel.day-bands.update', $band), ['km_from' => 300, 'share' => 100])->assertForbidden();
+        }
+        $this->actingAs($this->ags)->get(route('travel.rates.index'))->assertSee('Remove');
+        $this->actingAs($this->accounts)->get(route('travel.rates.index'))->assertDontSee('Remove');
+        $this->actingAs($this->ags)->put(route('travel.day-bands.update', $band), ['km_from' => 250, 'share' => 100])->assertSessionHasErrors('km_from');
+        $this->actingAs($this->ags)->put(route('travel.day-bands.update', $band), ['km_from' => 300, 'share' => 100])->assertSessionHasNoErrors();
         $this->assertSame(100, TravelDayBand::forDistance(5000)->share);
-        $this->actingAs($this->accounts)->post(route('travel.day-bands.store'), ['km_from' => 10, 'km_to' => 20, 'share' => 5])->assertSessionHasErrors('km_from');
-        $this->actingAs($this->accounts)->post(route('travel.reasons.store'), ['name' => 'Revenue drive', 'day_share' => 80])->assertSessionHasNoErrors();
+        $this->actingAs($this->ags)->post(route('travel.day-bands.store'), ['km_from' => 10, 'km_to' => 20, 'share' => 5])->assertSessionHasErrors('km_from');
+        $this->actingAs($this->ags)->post(route('travel.reasons.store'), ['name' => 'Revenue drive', 'day_share' => 80])->assertSessionHasNoErrors();
         $drive = TravelReason::where('name', 'Revenue drive')->sole();
-        $this->actingAs($this->accounts)->put(route('travel.reasons.update', $drive), ['name' => 'Revenue drive', 'day_share' => 80])->assertSessionHasNoErrors();
+        $this->actingAs($this->ags)->put(route('travel.reasons.update', $drive), ['name' => 'Revenue drive', 'day_share' => 80])->assertSessionHasNoErrors();
         $this->assertFalse($drive->fresh()->active);
         $this->actingAs($this->staffB)->post(route('travel.store'), $base + ['distance_km' => 340, 'travel_reason_id' => $drive->id])->assertSessionHasErrors('travel_reason_id');
         $this->actingAs($this->staffB)->get(route('travel.create'))->assertOk()->assertDontSee('Revenue drive');
@@ -279,13 +291,14 @@ class TravelTest extends DocumentTestCase
         $this->assertTrue($t->fresh()->retirementOverdue());
         $this->assertSame(TravelStatus::Recommendation, $waiting->fresh()->status);
 
-        // Rates: everyone reads them; Accounts change them; bands may not overlap
+        // Rates: everyone reads them; AGS and Super Admins change them; bands may not overlap
         $band = TravelRate::forGrade(8);
         $this->actingAs($this->staffA)->get(route('travel.rates.index'))->assertOk()->assertSee('Senior staff');
         $this->actingAs($this->staffA)->put(route('travel.rates.update', $band), ['label' => 'x', 'gl_from' => 7, 'gl_to' => 12, 'within_state' => 1, 'outside_state' => 1, 'abroad' => 1])->assertForbidden();
-        $this->actingAs($this->accounts)->put(route('travel.rates.update', $band), ['label' => 'Senior staff', 'gl_from' => 7, 'gl_to' => 13,
+        $this->actingAs($this->accounts)->put(route('travel.rates.update', $band), ['label' => 'x', 'gl_from' => 7, 'gl_to' => 12, 'within_state' => 1, 'outside_state' => 1, 'abroad' => 1])->assertForbidden();
+        $this->actingAs($this->ags)->put(route('travel.rates.update', $band), ['label' => 'Senior staff', 'gl_from' => 7, 'gl_to' => 13,
             'within_state' => 15000, 'outside_state' => 30000, 'abroad' => 200000])->assertSessionHasErrors('gl_from');
-        $this->actingAs($this->accounts)->put(route('travel.rates.update', $band), ['label' => 'Senior staff', 'gl_from' => 7, 'gl_to' => 12,
+        $this->actingAs($this->admin())->put(route('travel.rates.update', $band), ['label' => 'Senior staff', 'gl_from' => 7, 'gl_to' => 12,
             'within_state' => 15000, 'outside_state' => 30000, 'abroad' => 200000])->assertSessionHasNoErrors();
         $this->assertEquals(30000, TravelRate::forGrade(8)->perNight('outside_state'));
         $this->assertEquals(25000, (float) $t->fresh()->rate); // a request keeps the rate it was made at
