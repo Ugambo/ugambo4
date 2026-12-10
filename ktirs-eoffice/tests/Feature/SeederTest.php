@@ -23,6 +23,7 @@ use App\Models\Delegation;
 use App\Models\Department;
 use App\Models\DiaryEntry;
 use App\Models\Directorate;
+use App\Models\DisciplinaryCase;
 use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\EmployerReturn;
@@ -75,6 +76,9 @@ use App\Models\TaxHead;
 use App\Models\Taxpayer;
 use App\Models\TccApplication;
 use App\Models\TinRegistration;
+use App\Models\TrainingNomination;
+use App\Models\TrainingPlan;
+use App\Models\TrainingProgramme;
 use App\Models\TravelDayBand;
 use App\Models\TravelRate;
 use App\Models\TravelReason;
@@ -123,7 +127,7 @@ class SeederTest extends TestCase
 
         $this->assertSame(1, User::ofRank(Rank::ExecutiveChairman)->count());
         $this->assertSame(4, User::ofRank(Rank::ExecutiveDirector)->count());
-        $this->assertSame(10, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes, Taxpayer Service, ICT and the head of Internal Audit');
+        $this->assertSame(11, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes, Taxpayer Service, ICT, the head of Internal Audit and the head of Human Capital Management');
         $this->assertSame('DEMO-0061', Directorate::where('abbreviation', 'IAU')->sole()->head->staff_id);
         $this->assertSame(2, User::role(Roles::AUDITOR)->count());
         $this->assertSame(1, User::role(Roles::HR)->count());
@@ -365,6 +369,14 @@ class SeederTest extends TestCase
         $this->assertSame(0, FixedAsset::selectRaw('tag')->groupBy('tag')->havingRaw('count(*) > 1')->count());
         $this->assertSame(24, FixedAsset::whereNotNull('purchase_order_id')->count());
         $this->assertSame(1, FixedAsset::where('status', 'disposal_requested')->count());
+
+        // Discipline and training
+        $this->assertSame('DEMO-0066', Directorate::where('abbreviation', 'HCMD')->sole()->head->staff_id);
+        $this->assertTrue(User::where('staff_id', 'DEMO-0067')->sole()->hasRole(Roles::DISCIPLINE_OFFICER));
+        $this->assertSame(12, DisciplinaryCase::count());
+        $this->assertSame(['2026' => 'approved', '2027' => 'submitted'], TrainingPlan::orderBy('year')->get()->mapWithKeys(fn ($p) => [(string) $p->year => $p->status->value])->all());
+        $this->assertSame(9, TrainingProgramme::count());
+        $this->assertSame(20, TrainingNomination::count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void

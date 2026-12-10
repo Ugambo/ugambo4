@@ -402,6 +402,29 @@
         </section>
     @endif
 
+    @if($hrCasesPanel)
+        @php $hc = $hrCasesPanel; $tile = fn ($label, $n, $url, $warn = false) => ['label' => $label, 'n' => $n, 'url' => $url, 'warn' => $warn && $n]; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Discipline and training</h3><a href="{{ route('hr.training.index') }}" class="text-sm text-brand-700 hover:underline">Training plan</a></div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-6">
+                @foreach(array_filter([
+                    $hc['myQuery'] ? $tile('Query waiting for your reply', $hc['myQuery'], route('hr.discipline.index', ['status' => 'query']), true) : null,
+                    $hc['myReports'] ? $tile('Training reports to send', $hc['myReports'], route('hr.training.nominations.index', ['status' => 'mine']), true) : null,
+                    $hc['officer'] || $hc['casesToMe'] ? $tile('Cases waiting for me', $hc['casesToMe'], route('hr.discipline.index', ['status' => 'to_me']), true) : null,
+                    $hc['officer'] ? $tile('Cases open', $hc['casesOpen'], route('hr.discipline.index', ['status' => 'open'])) : null,
+                    $hc['officer'] ? $tile('Replies overdue', $hc['repliesLate'], route('hr.discipline.index', ['status' => 'query']), true) : null,
+                    $hc['toRecommend'] ? $tile('Training requests to recommend', $hc['toRecommend'], route('hr.training.nominations.index', ['status' => 'to_me']), true) : null,
+                    $hc['manager'] ? $tile('Nominations to approve', $hc['toApprove'], route('hr.training.nominations.index', ['status' => 'nominated']), true) : null,
+                    $hc['manager'] ? $tile('Reports back to review', $hc['toReview'], route('hr.training.nominations.index', ['status' => 'reported']), true) : null,
+                    $hc['manager'] ? $tile('Reports back overdue', $hc['reportsLate'], route('hr.cases-reports', ['report' => 'reports-back']), true) : null,
+                    $hc['manager'] ? $tile('Programmes in the next 30 days', $hc['soon'], route('hr.training.index')) : null,
+                ]) as $t)
+                    <div><dt class="text-gray-500">{{ $t['label'] }}</dt><dd class="text-2xl font-bold {{ $t['warn'] ? 'text-gold-800' : '' }}"><a href="{{ $t['url'] }}" class="hover:underline">{{ $t['n'] }}</a></dd></div>
+                @endforeach
+            </dl>
+        </section>
+    @endif
+
     @if($procurementPanel)
         @php $pp = $procurementPanel; @endphp
         <section class="card mt-6">

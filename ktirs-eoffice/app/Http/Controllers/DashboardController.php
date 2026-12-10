@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\AuditQueryStatus;
 use App\Enums\AuditStatus;
 use App\Enums\CircularStatus;
+use App\Enums\DisciplineStatus;
 use App\Enums\DispatchStatus;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
@@ -13,10 +14,12 @@ use App\Enums\FileRequestStatus;
 use App\Enums\FindingStatus;
 use App\Enums\FleetStatus;
 use App\Enums\MeetingStatus;
+use App\Enums\NominationStatus;
 use App\Enums\PurchaseRequestStatus;
 use App\Enums\ReturnStatus;
 use App\Enums\RoadPaperKind;
 use App\Enums\ServiceCategory;
+use App\Enums\TrainingProgrammeStatus;
 use App\Enums\TravelStatus;
 use App\Enums\TripStatus;
 use App\Models\AgendaItem;
@@ -31,6 +34,7 @@ use App\Models\Circular;
 use App\Models\Delegation;
 use App\Models\DiaryEntry;
 use App\Models\Directorate;
+use App\Models\DisciplinaryCase;
 use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\EnforcementCase;
@@ -67,6 +71,8 @@ use App\Models\StockVoucher;
 use App\Models\Store;
 use App\Models\TccApplication;
 use App\Models\TinRegistration;
+use App\Models\TrainingNomination;
+use App\Models\TrainingProgramme;
 use App\Models\TravelRequest;
 use App\Models\TripRequest;
 use App\Models\User;
@@ -80,6 +86,7 @@ use App\Services\Revenue\ReturnService;
 use App\Services\RoadTax\CollectionService;
 use App\Support\CorrespondenceAccess;
 use App\Support\DiaryAccess;
+use App\Support\DisciplineAccess;
 use App\Support\FinanceAccess;
 use App\Support\IctAccess;
 use App\Support\InternalAuditAccess;
@@ -92,6 +99,7 @@ use App\Support\RoadTaxAccess;
 use App\Support\TaxAdminAccess;
 use App\Support\TaxAuditAccess;
 use App\Support\TaxpayerServiceAccess;
+use App\Support\TrainingAccess;
 use App\Support\TransportAccess;
 use App\Support\TravelAccess;
 use App\Support\WorkingDays;
@@ -439,7 +447,10 @@ class DashboardController extends Controller
             $procurementPanel = ['all' => false, 'decide' => $prDecide, 'mine' => $prMine];
         }
 
+        $hrCasesPanel = $this->hrCasesPanel($user);
+
         return view('dashboard', [
+            'hrCasesPanel' => $hrCasesPanel,
             'meetingsPanel' => $meetingsPanel,
             'correspondencePanel' => $correspondencePanel,
             'diaryPanel' => $diaryPanel,
@@ -469,5 +480,35 @@ class DashboardController extends Controller
             'admin' => $admin,
             'actingFor' => $user->currentPrincipals(),
         ]);
+    }
+
+    /** Discipline and training: what waits for HR, the discipline officers and heads, and for the officer themselves. */
+    private function hrCasesPanel(User $user): ?array
+    {
+        $officer = DisciplineAccess::isOfficer($user);
+        $manager = TrainingAccess::isManager($user);
+        $panel = [
+            'officer' => $officer, 'manager' => $manager,
+            'casesToMe' => DisciplineAccess::awaiting(DisciplinaryCase::query(), $user)->count(),
+            'myQuery' => DisciplinaryCase::where('user_id', $user->id)->where('status', DisciplineStatus::Query->value)->count(),
+            'toRecommend' => TrainingNomination::where('status', NominationStatus::Requested->value)->where('recommender_id', $user->id)->count(),
+            'myReports' => TrainingNomination::where('user_id', $user->id)->where('status', NominationStatus::Attended->value)->count(),
+        ];
+        if ($officer) {
+            $panel += [
+                'casesOpen' => DisciplinaryCase::open()->count(),
+                'repliesLate' => DisciplinaryCase::where('status', DisciplineStatus::Query->value)->where('reply_due_on', '<', today()->toDateString())->count(),
+            ];
+        }
+        if ($manager) {
+            $panel += [
+                'toApprove' => TrainingNomination::where('status', NominationStatus::Nominated->value)->count(),
+                'toReview' => TrainingNomination::where('status', NominationStatus::Reported->value)->count(),
+                'reportsLate' => TrainingNomination::where('status', NominationStatus::Attended->value)->where('report_due_on', '<', today()->toDateString())->count(),
+                'soon' => TrainingProgramme::where('status', TrainingProgrammeStatus::Open->value)->whereBetween('starts_on', [today()->toDateString(), today()->addDays(30)->toDateString()])->count(),
+            ];
+        }
+
+        return $officer || $manager || $panel['casesToMe'] || $panel['myQuery'] || $panel['toRecommend'] || $panel['myReports'] ? $panel : null;
     }
 }

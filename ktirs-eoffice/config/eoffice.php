@@ -124,6 +124,13 @@ return [
     'procurement_min_quotations' => 3,
     'procurement_delivery_days' => 14,
     'procurement_decision_days' => 3,
+
+    // HR discipline and training: run by Human Capital Management
+    'hr_department' => env('EOFFICE_HR_DEPARTMENT', 'HCMD'),
+    'discipline_reply_days' => 3,
+    'discipline_appeal_days' => 10,
+    'discipline_decision_days' => 5,
+    'training_report_days' => 10,
     'meeting_action_days' => 10,
     'meeting_minutes_days' => 5,
     'reply_owed_days' => 10,

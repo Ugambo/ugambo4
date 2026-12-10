@@ -28,6 +28,8 @@ use App\Http\Controllers\Files\FileController;
 use App\Http\Controllers\Finance\BudgetController;
 use App\Http\Controllers\Finance\FinanceReportController;
 use App\Http\Controllers\Finance\PaymentController;
+use App\Http\Controllers\Hr\DisciplineController;
+use App\Http\Controllers\Hr\HrCasesReportController;
 use App\Http\Controllers\Hr\HrController;
 use App\Http\Controllers\Hr\LeaveController;
 use App\Http\Controllers\Hr\LeaveTypeController;
@@ -36,6 +38,7 @@ use App\Http\Controllers\Hr\PostingController;
 use App\Http\Controllers\Hr\StaffController;
 use App\Http\Controllers\Hr\StaffDetailsController;
 use App\Http\Controllers\Hr\StaffImportController;
+use App\Http\Controllers\Hr\TrainingController;
 use App\Http\Controllers\Ict\AssetController as IctAssetController;
 use App\Http\Controllers\Ict\IctReportController;
 use App\Http\Controllers\Ict\LicenceController;
@@ -214,6 +217,49 @@ Route::middleware('auth')->group(function () {
 
         Route::get('reports/strength', [HrController::class, 'strength'])->name('reports.strength');
         Route::get('reports/retirements', [HrController::class, 'retirementsReport'])->name('reports.retirements');
+
+        // Discipline (confidential; access checked in the controller) and training
+        Route::get('discipline', [DisciplineController::class, 'index'])->name('discipline.index');
+        Route::get('discipline/create', [DisciplineController::class, 'create'])->name('discipline.create');
+        Route::post('discipline', [DisciplineController::class, 'store'])->middleware('throttle:20,1')->name('discipline.store');
+        Route::get('discipline/{case}', [DisciplineController::class, 'show'])->name('discipline.show');
+        Route::post('discipline/{case}/reply', [DisciplineController::class, 'reply'])->name('discipline.reply');
+        Route::post('discipline/{case}/consider', [DisciplineController::class, 'consider'])->name('discipline.consider');
+        Route::post('discipline/{case}/panel', [DisciplineController::class, 'panel'])->name('discipline.panel');
+        Route::post('discipline/{case}/panel-report', [DisciplineController::class, 'panelReport'])->name('discipline.panel-report');
+        Route::post('discipline/{case}/decide', [DisciplineController::class, 'decide'])->name('discipline.decide');
+        Route::post('discipline/{case}/appeal', [DisciplineController::class, 'appeal'])->name('discipline.appeal');
+        Route::post('discipline/{case}/appeal-decision', [DisciplineController::class, 'appealDecision'])->name('discipline.appeal-decision');
+        Route::post('discipline/{case}/withdraw', [DisciplineController::class, 'withdraw'])->name('discipline.withdraw');
+        Route::post('discipline/{case}/comment', [DisciplineController::class, 'comment'])->name('discipline.comment');
+        Route::get('discipline/{case}/letter/{kind}', [DisciplineController::class, 'letter'])->middleware('throttle:30,1')->name('discipline.letter');
+        Route::get('discipline/{case}/papers/{attachment}', [DisciplineController::class, 'attachment'])->name('discipline.attachment');
+
+        Route::get('training', [TrainingController::class, 'index'])->name('training.index');
+        Route::post('training/plans', [TrainingController::class, 'storePlan'])->name('training.plans.store');
+        Route::get('training/plans/{plan}', [TrainingController::class, 'plan'])->name('training.plans.show');
+        Route::post('training/plans/{plan}/submit', [TrainingController::class, 'submitPlan'])->name('training.plans.submit');
+        Route::post('training/plans/{plan}/decide', [TrainingController::class, 'decidePlan'])->name('training.plans.decide');
+        Route::get('training/programmes/create', [TrainingController::class, 'create'])->name('training.programmes.create');
+        Route::post('training/programmes', [TrainingController::class, 'store'])->name('training.programmes.store');
+        Route::get('training/programmes/{programme}', [TrainingController::class, 'show'])->name('training.programmes.show');
+        Route::get('training/programmes/{programme}/edit', [TrainingController::class, 'edit'])->name('training.programmes.edit');
+        Route::put('training/programmes/{programme}', [TrainingController::class, 'update'])->name('training.programmes.update');
+        Route::delete('training/programmes/{programme}', [TrainingController::class, 'destroy'])->name('training.programmes.destroy');
+        Route::post('training/programmes/{programme}/cancel', [TrainingController::class, 'cancel'])->name('training.programmes.cancel');
+        Route::post('training/programmes/{programme}/ask', [TrainingController::class, 'ask'])->name('training.programmes.ask');
+        Route::post('training/programmes/{programme}/nominate', [TrainingController::class, 'nominate'])->name('training.programmes.nominate');
+        Route::post('training/programmes/{programme}/attendance', [TrainingController::class, 'attendance'])->name('training.programmes.attendance');
+        Route::get('training/nominations', [TrainingController::class, 'nominations'])->name('training.nominations.index');
+        Route::get('training/nominations/{nomination}', [TrainingController::class, 'nomination'])->name('training.nominations.show');
+        Route::post('training/nominations/{nomination}/recommend', [TrainingController::class, 'recommend'])->name('training.nominations.recommend');
+        Route::post('training/nominations/{nomination}/decide', [TrainingController::class, 'decide'])->name('training.nominations.decide');
+        Route::post('training/nominations/{nomination}/withdraw', [TrainingController::class, 'withdraw'])->name('training.nominations.withdraw');
+        Route::post('training/nominations/{nomination}/report', [TrainingController::class, 'report'])->name('training.nominations.report');
+        Route::post('training/nominations/{nomination}/review', [TrainingController::class, 'review'])->name('training.nominations.review');
+        Route::get('training/nominations/{nomination}/papers/{attachment}', [TrainingController::class, 'attachment'])->name('training.nominations.attachment');
+
+        Route::get('discipline-training-reports/{report?}', [HrCasesReportController::class, 'show'])->name('cases-reports');
     });
 
     // Registry: incoming correspondence and the outgoing dispatch register (access checked in the controllers)

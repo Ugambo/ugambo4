@@ -42,6 +42,8 @@ Schedule::command('transport:reminders')->weekdays()->at('08:25');
 Schedule::command('legal:reminders')->weekdays()->at('08:30');
 Schedule::command('internal-audit:reminders')->weekdays()->at('08:40');
 Schedule::command('procurement:reminders')->weekdays()->at('08:45');
+Schedule::command('discipline:reminders')->weekdays()->at('08:50');
+Schedule::command('training:reminders')->weekdays()->at('08:55');
 Schedule::command('meetings:reminders')->weekdays()->at('07:45');
 Schedule::command('correspondence:reminders')->weekdays()->at('07:35');
 Schedule::command('diary:programme')->weekdays()->at('07:10');

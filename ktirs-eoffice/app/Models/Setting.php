@@ -149,6 +149,15 @@ class Setting extends Model
             'procurement_decision_days' => ['Working days before a waiting request is chased', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Procurement',
                 'A request waiting this long for a recommendation, an approval or Procurement\'s check is raised again with whoever holds it.'],
 
+            'discipline_reply_days' => ['Working days to reply to a query', 'int', ['required', 'integer', 'min:1', 'max:30'], 'HR discipline and training',
+                'Suggested as the reply date when a query is issued; whoever issues it can give more time.'],
+            'discipline_appeal_days' => ['Working days to appeal a decision', 'int', ['required', 'integer', 'min:1', 'max:60'], 'HR discipline and training',
+                'An officer may appeal to the EC within this many working days of the decision; after that the case is closed.'],
+            'discipline_decision_days' => ['Working days before a case waiting for action is chased', 'int', ['required', 'integer', 'min:1', 'max:30'], 'HR discipline and training',
+                'A reply not considered, a panel report or a decision outstanding this long is raised again with whoever holds it.'],
+            'training_report_days' => ['Working days to report back after training', 'int', ['required', 'integer', 'min:1', 'max:60'], 'HR discipline and training',
+                'Each participant sends a short report, with the certificate, within this many working days of the last day.'],
+
             'meeting_action_days' => ['Working days usually given for an action point', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Meetings',
                 'Suggested as the due date when an action point is recorded; the secretary can change it.'],
             'meeting_minutes_days' => ['Working days to get minutes approved', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Meetings',

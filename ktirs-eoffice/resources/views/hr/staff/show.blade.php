@@ -57,6 +57,9 @@
                         <a href="{{ route('hr.staff.edit', $staff) }}" class="btn-secondary btn-sm"><x-icon name="pencil" class="h-4 w-4" /> Edit</a>
                         <button type="button" class="btn-secondary btn-sm" @click="modal = 'status'">Change status</button>
                     @endif
+                    @if(\App\Support\DisciplineAccess::canIssue(auth()->user(), $staff))
+                        <a href="{{ route('hr.discipline.create', ['staff' => $staff->id]) }}" class="btn-secondary btn-sm"><x-icon name="shield" class="h-4 w-4" /> Issue a query</a>
+                    @endif
                     @can('manage users')
                         @if($staff->user)
                             <a href="{{ route('admin.users.show', $staff->user) }}" class="btn-secondary btn-sm">Login account</a>

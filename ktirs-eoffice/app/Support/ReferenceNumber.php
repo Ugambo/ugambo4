@@ -11,6 +11,7 @@ use App\Models\AuditCase;
 use App\Models\AuditEngagement;
 use App\Models\AuditQuery;
 use App\Models\Circular;
+use App\Models\DisciplinaryCase;
 use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\DocumentSequence;
@@ -39,6 +40,7 @@ use App\Models\Setting;
 use App\Models\StockVoucher;
 use App\Models\TccApplication;
 use App\Models\TinRegistration;
+use App\Models\TrainingProgramme;
 use App\Models\TravelRequest;
 use App\Models\TripRequest;
 use Illuminate\Support\Facades\DB;
@@ -192,6 +194,18 @@ final class ReferenceNumber
     public static function purchaseOrder(string $type): string
     {
         return self::make((string) config('eoffice.procurement_series', 'PRC'), $type, fn (string $ref) => PurchaseOrder::where('number', $ref)->exists());
+    }
+
+    /** A disciplinary case: KTIRS/HCMD/DSC/{YEAR}/{SEQ}. */
+    public static function disciplinaryCase(): string
+    {
+        return self::make((string) config('eoffice.hr_department', 'HCMD'), 'DSC', fn (string $ref) => DisciplinaryCase::where('number', $ref)->exists());
+    }
+
+    /** A training programme: KTIRS/HCMD/TRN/{YEAR}/{SEQ}. */
+    public static function trainingProgramme(): string
+    {
+        return self::make((string) config('eoffice.hr_department', 'HCMD'), 'TRN', fn (string $ref) => TrainingProgramme::where('number', $ref)->exists());
     }
 
     /** Fixed-asset tag, e.g. KTIRS/FA/GEN/0001: numbered on in each category, not by year. */

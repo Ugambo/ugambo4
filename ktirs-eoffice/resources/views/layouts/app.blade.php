@@ -87,6 +87,18 @@
         <div class="space-y-1">
             <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Staff</p>
             <x-sidebar-link route="hr.my-record" icon="id-card" label="My HR record" />
+            @php
+                $trainingManager = \App\Support\TrainingAccess::isManager($user);
+                $trainingCount = \App\Models\TrainingNomination::query()->where(fn ($q) => $q
+                    ->where(fn ($r) => $r->where('status', 'requested')->where('recommender_id', $user->id))
+                    ->orWhere(fn ($r) => $r->where('user_id', $user->id)->where('status', 'attended'))
+                    ->when($trainingManager, fn ($m) => $m->orWhereIn('status', ['nominated', 'reported'])))->count();
+            @endphp
+            <x-sidebar-link route="hr.training.index" match="hr.training.*" icon="book" label="Training" :count="$trainingCount ?: null" />
+            @if(\App\Support\DisciplineAccess::seesAny($user))
+                <x-sidebar-link route="hr.discipline.index" match="hr.discipline.*" icon="shield" label="Discipline"
+                                :count="(\App\Support\DisciplineAccess::awaiting(\App\Models\DisciplinaryCase::query(), $user)->count() + \App\Models\DisciplinaryCase::where('user_id', $user->id)->where('status', 'query')->count()) ?: null" />
+            @endif
             @unless(\App\Support\DiaryAccess::runsAny($user))
                 <x-sidebar-link route="diary.mine" match="diary.*" icon="clock" label="Appointments"
                                 :count="\App\Models\DiaryEntry::active()->onDay(today())->whereHas('attendees', fn ($a) => $a->whereKey($user->id))->count() ?: null" />
@@ -359,6 +371,9 @@
                 <x-sidebar-link route="hr.postings.index" icon="arrows" label="Postings" />
                 <x-sidebar-link route="hr.leave.index" match="hr.leave.*" icon="calendar" label="Leave" />
                 <x-sidebar-link route="hr.reports.strength" match="hr.reports.*" icon="chart" label="HR reports" />
+                @if(\App\Support\TrainingAccess::seesAll($user))
+                    <x-sidebar-link route="hr.cases-reports" match="hr.cases-reports" icon="chart" label="Training and discipline reports" />
+                @endif
                 @if($hrManage)
                     <x-sidebar-link route="hr.leave-types.index" icon="cog" label="Leave types" />
                 @endif

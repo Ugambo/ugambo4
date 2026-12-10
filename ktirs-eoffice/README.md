@@ -37,6 +37,7 @@ files and approvals moving online between directorates.
 | 14 | Travel on duty and imprest: requests with the invitation, the allowance worked out from editable rates by grade level (day trips: a share by kilometres and reason), recommended by the head of unit and approved by the ED (the EC for EDs, travel abroad and large estimates); the advance paid by Finance & Accounts; the report and retirement with receipts, the balance refunded or reimbursed; an approval to travel and a retirement statement (PDF); the EC's and EDs' trips in their diary; reminders and reports | **Done** |
 | 15 | Internal Audit: the yearly audit programme approved by the EC; audits of units from plan to fieldwork, report and closing; audit queries to units with reply dates, replies, re-queries and referral to the EC; findings with management's response, the action agreed, evidence of it done, and verification until closed; an optional check of approved payment vouchers before Finance pays; the programme, audit report and query on the letterhead (PDF); reminders and reports | **Done** |
 | 16 | Procurement and assets: purchase requests from units, recommended by the head of unit and approved within the budget line by the Director, the ED or the EC according to the sum; Procurement checks the need (supplied from Store or bought), records quotations side by side and awards (a reason if not the lowest or too few quotations; above the approved sum, back for approval); the LPO or award of contract on the letterhead (PDF); goods received by the storekeeper straight into Stores, services and works certified by the department; the payment voucher drafted for the department; the suppliers register (suspended, blacklisted); the fixed asset register (furniture, buildings, generators and more) with tags, transfers, repairs and disposal; reminders and reports | **Done** |
+| 17 | HR discipline and training: queries to officers by their heads or the discipline officers, with a date to reply; the reply considered, then closed, sent for a decision or referred to a disciplinary panel with a hearing; minor penalties decided by the Director of Human Capital Management, heavier ones and cases on Directors by the EC; appeals to the EC; the officer sees only what concerns them; query, decision and appeal letters (PDF) filed in the personal file; the yearly training plan approved by the EC; requests, nominations, approval and places; attendance; reports back, with the training put on the HR record; reminders and reports | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -1549,6 +1550,102 @@ php artisan optimize
 Record the head of the Procurement unit (*Admin → Organisation*) and give its staff the *procurement officer* role.
 The approval limits, quotations needed, delivery days and reminder days are under *Settings → Procurement*.
 
+## What Phase 17 contains: discipline and training
+
+**Discipline** (sidebar → *Staff → Discipline*) is confidential. Every opening of a case, letter or paper is logged.
+
+- **A query** is issued to an officer in service by a head over them (the head of their unit, their Director or ED),
+  by a discipline officer, by the Director of Human Capital Management or by the EC. Nobody queries themselves or the
+  EC. It states what happened and the working days to reply (3 by default). The officer is told at once, and the
+  query letter prints on the HCMD letterhead. *Issue a query* also appears on the staff record.
+- **The reply** is written by the officer. A reply given on paper is recorded by a discipline officer. When the
+  reply is in, or its date has passed without one, the issuer or a discipline officer chooses one of three courses:
+  close with no further action, send for a decision with a proposed penalty, or refer to a **disciplinary panel**.
+- **A panel** has a chair, members, and a hearing date, time and venue. The officer is invited to the hearing.
+  The chair sends the panel's report with the penalty it recommends.
+- **The decision.** The Director of Human Capital Management decides the minor penalties: none, caution, warning
+  or reprimand. The EC decides heavier penalties, any case on an officer of Director rank or above, and any query
+  the Director of Human Capital Management issued. If the Director of Human Capital Management chooses a heavier
+  penalty, the case goes to the EC with that recommendation.
+- **Appeals.** After a decision the officer may appeal to the EC within 10 working days. The EC upholds the
+  decision, varies the penalty or sets it aside. If no appeal comes by that date, the case closes on its own.
+  The decision and the appeal outcome go on the officer's HR record. The query, decision and appeal letters are
+  filed in the officer's personal file when one is open.
+- **Status changes are not automatic.** A suspension, retirement, termination or dismissal leaves an internal note
+  for HR to change the officer's status on the staff record. A suspended officer cannot sign in.
+- **Who sees what:**
+  - The officer sees their own query, their reply, the hearing, the decision and their appeal.
+  - The officer never sees internal notes, the consideration, who sits on the panel, or the panel's report.
+  - The issuer, the panel, whoever decides, the heads over the officer, discipline officers, the Director of
+    Human Capital Management and the EC see the whole case.
+
+**Training** (sidebar → *Staff → Training*):
+
+- **The plan.** HR (the HR role and the Director of Human Capital Management) draws up the year's training plan.
+  Each programme has its kind, provider, dates, venue, places and cost per head. HR sends the plan to the EC, who
+  approves it or returns it. Approval opens every programme for nominations and tells the heads of department.
+  A programme added after approval opens at once, and the EC is told.
+- **Getting a place:**
+  - Any officer may **ask to attend**. Their head of unit recommends, then HR approves.
+  - A head **nominates** their staff, and HR approves.
+  - HR's own nominations are approved at once.
+  - Places are counted. A place can be withdrawn until the programme starts. A cancelled programme withdraws
+    everyone on it.
+- **Attendance and reports back.** Once the programme starts, HR marks each officer attended or absent. Those
+  who attended send a short **report back** with the certificate within 10 working days of the end. HR accepts it,
+  and the training goes on the officer's HR record, or returns it.
+- **My training** (*Nominations and my training*) lists the officer's own places and the training on their record.
+
+- **Reminders:**
+  - `discipline:reminders` (weekdays, 08:50) does these things:
+    - closes decided cases whose time to appeal has passed;
+    - reminds officers of replies due, and tells them, the issuer and the discipline officers when a reply is
+      overdue;
+    - tells the panel and the officer about a hearing on the next working day;
+    - chases whoever holds the next step after 5 working days.
+  - `training:reminders` (weekdays, 08:55) does these things:
+    - chases heads and HR about requests, nominations and reports back waiting 3 working days;
+    - reminds officers of training that starts on the next working day, and of reports back due or overdue;
+    - tells HR about attendance not yet recorded.
+- **Reports**, in CSV and PDF:
+  - Disciplinary cases, for discipline officers, the Director of Human Capital Management and the EC: cases by
+    department and by category, how they ended, penalties decided, and cases running late.
+  - Training plan delivery, with places, attendance, reports back and cost.
+  - Training by department.
+  - Reports back outstanding.
+- **Dashboard:** a *Discipline and training* panel with what waits for each person.
+
+The demo has the following, all with fictitious names and facts:
+- **People:** the Director of Human Capital Management (DEMO-0066) and a discipline officer (DEMO-0067).
+- **Discipline:** twelve cases at every stage:
+  - a query waiting for its reply (DEMO-0056) and one overdue (DEMO-0012);
+  - a reply to consider;
+  - a panel with a hearing coming up;
+  - cases waiting for the decision of the Director of Human Capital Management and of the EC;
+  - a decision open to appeal and an appeal with the EC;
+  - cases closed in different ways, and one withdrawn.
+- **Training:** this year's approved plan, with:
+  - two programmes held (reports back accepted, one with HR, one overdue);
+  - one past with attendance to record;
+  - one cancelled;
+  - two coming up, with a request for DEMO-0016 to recommend, a nomination for HR to approve, approved places,
+    one not recommended and one withdrawn.
+
+  Next year's plan is with the EC.
+
+### Upgrading an existing install to Phase 17
+
+```bash
+php artisan migrate                                          # disciplinary cases, panels, training plans, programmes, nominations
+php artisan db:seed --class=RolesAndPermissionsSeeder --force   # the discipline officer role; HR manages training
+php artisan optimize
+```
+
+Record the Director of Human Capital Management as the head of the HCMD department (*Admin → Organisation*). Give the
+officers who handle discipline the *discipline officer* role. The days to reply, the days to appeal, the days before a
+waiting case is chased and the days for a report back are under *Settings → HR discipline and training*. If Human
+Capital Management has another abbreviation, set `EOFFICE_HR_DEPARTMENT` in `.env`.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -1573,7 +1670,7 @@ replies due and overdue, replies awaited past their date) and `diary:programme` 
 for each office, engagements for those invited, appointment requests waiting) and `travel:reminders` (weekdays, 08:35: travel to recommend or approve, advances to pay,
 retirements to check, due and overdue) and `internal-audit:reminders` (weekdays, 08:40: audit query replies and finding
 responses due and overdue, actions to verify, vouchers waiting for the check, audits running late) and `procurement:reminders` (weekdays, 08:45: requests waiting for a
-decision or the needs check, orders late or to pay, disposals waiting). `eoffice:backup` runs nightly at 01:30 (and within a minute of
+decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record). `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -1755,6 +1852,11 @@ app/Support/ProcurementAccess.php      who manages and sees what; who recommends
 app/Services/Procurement/              requests and awards, orders and deliveries (into Stores), suppliers, assets, LPO PDF, reports
 app/Http/Controllers/Procurement/      requests, orders, suppliers, fixed assets, reports
 app/Console/Commands/ProcurementReminders.php
+app/Models/{DisciplinaryCase,DisciplineEvent,TrainingPlan,TrainingProgramme,TrainingNomination,TrainingEvent}.php   discipline and training
+app/Support/{HrAccess,DisciplineAccess,TrainingAccess}.php   the HR department and heads over an officer; who sees and does what in a case or a nomination
+app/Services/Hr/{DisciplineService,DisciplinePdf,TrainingService,HrCasesReportService}.php   cases, letters, the training plan and places, reports
+app/Http/Controllers/Hr/{DisciplineController,TrainingController,HrCasesReportController}.php
+app/Console/Commands/{DisciplineReminders,TrainingReminders}.php
 app/Support/{Letterhead,AmountInWords}.php   the official papers' head and band; sums in words for vouchers
 resources/views/pdf/{letter,memo,voucher}.blade.php   letter paper, internal memo, KTT 44 payment voucher
 app/Support/TwoFactor.php              two-step sign-in: secrets, QR code, codes without replay, recovery codes

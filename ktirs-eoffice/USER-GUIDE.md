@@ -152,6 +152,8 @@ in *Admin → Settings → Organisation*.
 | See where you are expected | *Staff → Appointments* lists the engagements of the EC's and EDs' offices you are invited to; you are told when one moves or is cancelled. |
 | Ask to travel on duty | *Staff → Travel → Ask to travel*: the reason and purpose, destination, kilometres there and back, dates, fare and other costs, and the invitation. The allowance is worked out for you from the rates; a day trip gets a share of the night rate by the kilometres and the reason. Your head of unit recommends, the ED (or the EC) approves, and Finance & Accounts pay any advance. |
 | Report on a trip and retire the advance | Open the trip under *Staff → Travel* once you are back: *Report and retire* with the report, the day you came back, what you spent, and the receipts, within 10 working days of return. Finance & Accounts accept it or return it to you. |
+| Ask to attend training | *Staff → Training* shows this year's programmes. Open one and *Ask to attend*: your head of unit recommends, then HR approves. After the training, open your place under *Nominations and my training* and *Report back* with the certificate within 10 working days; once HR accepts it, the training is on your HR record. |
+| Reply to a query | If you are issued a query you are told at once and *Staff → Discipline* shows it. Write *Your reply* by the date given. You are told of any hearing and of the decision, and may appeal to the Executive Chairman within 10 working days. Only you and those handling the case can see it. |
 | Ask for something to be bought | *Procurement → Purchase requests → New request*: goods, services or works, each line with the quantity and the estimated price, the date you need it, the reason and your department's budget line. Your head of unit recommends it, then the Director, the ED or the EC approves it according to the sum. Procurement checks whether Stores holds it, gets quotations and issues the order; you are told at each step and can follow it on the request's page. |
 
 ---
@@ -281,6 +283,41 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
   outstanding orders and the asset register.
 - **Storekeepers:** on a goods order, *Record the delivery*: the store, the delivery note, and for each line the
   quantity received and the stock item it goes in as. It is entered in the store as a receipt.
+
+## Discipline and training
+
+- **Heads of unit, Directors and EDs:**
+  - Discipline:
+    - To query an officer under you, use *Discipline → Issue a query*, or *Issue a query* on their staff record.
+      Say what happened and the days to reply.
+    - When the reply comes in, open the case. Accept it (no further action), send it for a decision with the
+      penalty you propose, or refer it to a panel.
+  - Training:
+    - Use *Training* to nominate your staff for open programmes.
+    - Requests from your staff to attend come to you to *Recommend* or not.
+- **Discipline officers:**
+  - You see every case. You may query any officer, consider replies, and set up the panel (chair, members,
+    hearing).
+  - You can record a reply or an appeal given on paper.
+  - You can write internal notes, which the officer does not see.
+  - When a decision suspends, retires or dismisses an officer, change their status on the staff record yourself.
+  - *Report* gives the cases by department and category, and those running late.
+- **Panel chairs:** after the hearing, open the case and send the *Report of the panel* with the penalty it
+  recommends.
+- **Director of Human Capital Management:**
+  - Decide the minor penalties (none, caution, warning, reprimand). Choose anything heavier and the case goes to
+    the Executive Chairman with your recommendation.
+  - You also run the training plan, with HR.
+- **Executive Chairman:**
+  - Decide the heavier penalties, the cases on Directors and above, and appeals: uphold, vary or set aside.
+  - Approve or return the training plan under *Training*.
+- **HR:**
+  - Build the year's plan under *Training*: add programmes with dates, places and cost, then *Send to the
+    Executive Chairman*.
+  - Once the plan is approved, approve or decline nominations. Places are counted.
+  - When a programme has started, *Record attendance*.
+  - Accept each report back, which puts the training on the HR record, or return it.
+  - *Reports* gives plan delivery, training by department and the reports back outstanding.
 
 ## Registry: visitors at the front desk
 

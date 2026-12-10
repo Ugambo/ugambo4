@@ -58,6 +58,8 @@ final class Roles
 
     public const PROCUREMENT_MANAGER = 'procurement_manager';
 
+    public const DISCIPLINE_OFFICER = 'discipline_officer';
+
     // Permissions
     public const MANAGE_USERS = 'manage users';
 
@@ -185,6 +187,12 @@ final class Roles
     /** Read every purchase request, order, supplier and fixed asset, and the procurement reports. */
     public const VIEW_PROCUREMENT = 'view procurement';
 
+    /** Issue queries to any officer, set up disciplinary panels, record replies and appeals received on paper, read every case. */
+    public const MANAGE_DISCIPLINE = 'manage discipline';
+
+    /** Keep the training plan and programmes, approve nominations, record attendance, accept reports back. */
+    public const MANAGE_TRAINING = 'manage training';
+
     /** Read the full nominal roll (without editing). */
     public const VIEW_STAFF = 'view staff records';
 
@@ -216,6 +224,7 @@ final class Roles
             self::INTERNAL_AUDIT_MANAGER => 'Internal audit manager (audit programme, assigns and closes audits, refers queries to the EC)',
             self::PROCUREMENT_OFFICER => 'Procurement officer (needs checks, quotations, orders, suppliers, fixed-asset register)',
             self::PROCUREMENT_MANAGER => 'Procurement manager (awards, suspends suppliers, cancels orders, approves asset disposal)',
+            self::DISCIPLINE_OFFICER => 'Discipline officer (queries, disciplinary panels, case records; restricted)',
         ];
     }
 
@@ -235,7 +244,7 @@ final class Roles
                 self::MANAGE_DELEGATIONS,
                 self::VIEW_AUDIT_LOG,
             ],
-            self::HR => [self::HANDLE_HR, self::MANAGE_STAFF, self::VIEW_STAFF],
+            self::HR => [self::HANDLE_HR, self::MANAGE_STAFF, self::VIEW_STAFF, self::MANAGE_TRAINING],
             self::REGISTRY => [self::MANAGE_REGISTRY, self::MANAGE_FILES],
             self::SECRETARY => [],
             // Explicit audit rights over non-confidential documents. Confidential
@@ -263,6 +272,7 @@ final class Roles
                 self::VIEW_STAFF, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX, self::VIEW_ICT, self::VIEW_TRANSPORT, self::VIEW_PROCUREMENT],
             self::PROCUREMENT_OFFICER => [self::DO_PROCUREMENT, self::VIEW_PROCUREMENT],
             self::PROCUREMENT_MANAGER => [self::MANAGE_PROCUREMENT, self::DO_PROCUREMENT, self::VIEW_PROCUREMENT],
+            self::DISCIPLINE_OFFICER => [self::MANAGE_DISCIPLINE, self::VIEW_STAFF],
         ];
     }
 
