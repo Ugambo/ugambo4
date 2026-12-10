@@ -30,6 +30,7 @@ use App\Models\EnforcementCase;
 use App\Models\ExecutiveDirectorate;
 use App\Models\FileItem;
 use App\Models\FileRequest;
+use App\Models\FixedAsset;
 use App\Models\FleetDriver;
 use App\Models\FleetFuel;
 use App\Models\FleetJob;
@@ -53,6 +54,8 @@ use App\Models\OutreachEvent;
 use App\Models\Payment;
 use App\Models\Plate;
 use App\Models\Posting;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseRequest;
 use App\Models\Refund;
 use App\Models\ReplyTracker;
 use App\Models\RevenueCentre;
@@ -66,6 +69,7 @@ use App\Models\StockItem;
 use App\Models\StockLevel;
 use App\Models\StockVoucher;
 use App\Models\Store;
+use App\Models\Supplier;
 use App\Models\TaxCollection;
 use App\Models\TaxHead;
 use App\Models\Taxpayer;
@@ -126,7 +130,7 @@ class SeederTest extends TestCase
         $this->assertSame(1, User::role(Roles::REGISTRY)->count());
         $this->assertSame(1, User::role(Roles::SECRETARY)->count());
         $this->assertSame(14, User::where('staff_id', 'like', 'DEMO-%')->where('rank', 'staff')->whereDoesntHave('roles')->count());
-        $this->assertSame(2, User::ofRank(Rank::HeadOfDepartment)->count(), 'the Area Revenue Controller, Funtua, and the Head of Transport');
+        $this->assertSame(3, User::ofRank(Rank::HeadOfDepartment)->count(), 'the Area Revenue Controller, Funtua, the Head of Transport and the Head of Procurement');
         // A P.A. for the EC and for each ED
         $this->assertSame(3, User::whereNotNull('pa_to_id')->count());
         $this->assertSame(1, User::where('pa_to_id', User::ofRank(Rank::ExecutiveChairman)->value('id'))->count());
@@ -172,7 +176,7 @@ class SeederTest extends TestCase
         $this->assertSame(1, StockVoucher::where('kind', 'issue')->whereNotNull('acknowledged_at')->count());
         $this->assertSame(1, StockVoucher::where('status', 'pending')->count());
         $this->assertSame(0, StockLevel::where('quantity', '<', 0)->count());
-        $this->assertSame('70.00', StockLevel::whereHas('item', fn ($q) => $q->where('code', 'STN-001'))->value('quantity'), '60 + 40 received − 30 issued');
+        $this->assertSame('130.00', StockLevel::whereHas('item', fn ($q) => $q->where('code', 'STN-001'))->value('quantity'), '60 + 40 received − 30 issued, then 60 delivered on an LPO');
         $this->assertTrue(User::where('staff_id', 'DEMO-0035')->sole()->canSeeStores());
         $this->assertTrue(User::where('staff_id', 'DEMO-0016')->sole()->canSeeStores(), 'The Director of Administration & General Services approves for the Main Store');
 
@@ -199,16 +203,16 @@ class SeederTest extends TestCase
         $this->assertTrue(User::where('staff_id', 'DEMO-0010')->sole()->notifications()->where('data->headline', 'Collection return submitted: Funtua Area Revenue Office')->exists());
         $this->assertSame(0, RevenueReturn::whereColumn('total_collected', '!=', 'total_banked')->count());
 
-        // Finance: 13 budget lines for this year and last, a supplementary budget and a virement, six approved vouchers
+        // Finance: 13 budget lines for this year and last (and four more from procurement, this year only), a supplementary budget and a virement, six approved vouchers
         $this->assertSame(1, User::role(Roles::ACCOUNTS)->count());
-        $this->assertSame(13, BudgetLine::count());
-        $this->assertSame(26, BudgetAllocation::count());
+        $this->assertSame(17, BudgetLine::count());
+        $this->assertSame(30, BudgetAllocation::count());
         $this->assertSame(3, BudgetAdjustment::count());
         $payStatus = Document::where('type', 'voucher')->whereNotNull('pay_status')->get()->countBy(fn ($d) => $d->pay_status->value)->all();
         $this->assertEquals(['paid' => 2, 'part_paid' => 1, 'awaiting' => 3], $payStatus);
         $this->assertSame([4, 1], [Payment::count(), Payment::whereNotNull('reversed_at')->count()]);
         $this->assertSame(0, Document::where('type', 'voucher')->whereNull('budget_line_id')->count(), 'every demo voucher is charged to a line');
-        $agsdFurniture = BudgetLine::where('code', '23010112')->sole();
+        $agsdFurniture = BudgetLine::where('code', '23010112')->whereRelation('directorate', 'abbreviation', 'AGSD')->sole();
         $f = app(BudgetService::class)->line($agsdFurniture, 2026);
         $this->assertSame([2_250_000.0, 2_250_000.0], [$f['paid'], $f['committed']]);
 
@@ -346,6 +350,21 @@ class SeederTest extends TestCase
         $this->assertEquals(round((float) $dayTrip->rate * 0.75, 2), (float) $dayTrip->allowance);
         $this->assertGreaterThan(0, (float) $dayTrip->allowance);
         $this->assertSame(0, TravelRequest::whereNull('travel_reason_id')->count());
+
+        // Procurement and assets
+        $this->assertSame('DEMO-0064', Department::where('abbreviation', 'AGSD-PRC')->sole()->head->staff_id);
+        $this->assertTrue(User::where('staff_id', 'DEMO-0064')->sole()->hasRole(Roles::PROCUREMENT_MANAGER));
+        $this->assertTrue(User::where('staff_id', 'DEMO-0065')->sole()->hasRole(Roles::PROCUREMENT_OFFICER));
+        $this->assertSame(10, PurchaseRequest::count());
+        $this->assertSame(4, PurchaseOrder::count());
+        $this->assertSame(2, PurchaseOrder::late()->count());
+        $this->assertSame(1, PurchaseOrder::whereNotNull('voucher_document_id')->count());
+        $this->assertSame(0, PurchaseRequest::where('status', '!=', 'rejected')->whereNull('budget_line_id')->count());
+        $this->assertSame(1, Supplier::where('status', 'blacklisted')->count());
+        $this->assertSame(38, FixedAsset::count());
+        $this->assertSame(0, FixedAsset::selectRaw('tag')->groupBy('tag')->havingRaw('count(*) > 1')->count());
+        $this->assertSame(24, FixedAsset::whereNotNull('purchase_order_id')->count());
+        $this->assertSame(1, FixedAsset::where('status', 'disposal_requested')->count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -364,7 +383,10 @@ class SeederTest extends TestCase
         $this->assertSame(7, Visitor::count());
         $this->assertSame(9, OfficeFile::count());
         $this->assertSame(17, Directorate::count());
-        $this->assertSame(109, Department::count());
+        $this->assertSame(110, Department::count());
+        $this->assertSame(10, Supplier::count());
+        $this->assertSame(10, PurchaseRequest::count());
+        $this->assertSame(38, FixedAsset::count());
         $this->assertSame(21, RevenueCentre::count());
     }
 }

@@ -149,6 +149,31 @@
         </div>
 
         @php
+            $prcAll = \App\Support\ProcurementAccess::seesAll($user);
+            $prcOfficer = \App\Support\ProcurementAccess::isOfficer($user);
+            $prcCount = \App\Support\ProcurementAccess::awaiting($user)->count()
+                + ($prcOfficer ? \App\Models\PurchaseRequest::whereIn('status', ['needs_check', 'sourcing'])->count() : 0);
+            $prcOrders = $prcAll || \App\Support\ProcurementAccess::receivesGoods($user) || \App\Support\ProcurementAccess::directorateIds($user) !== [] || \App\Support\ProcurementAccess::unitIds($user) !== [];
+            $prcLate = $prcOfficer ? \App\Models\PurchaseOrder::late()->count() : 0;
+        @endphp
+        <div class="space-y-1">
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Procurement</p>
+            <x-sidebar-link route="procurement.requests.index" match="procurement.requests.*" icon="briefcase" label="Purchase requests" :count="$prcCount ?: null" />
+            @if($prcOrders)
+                <x-sidebar-link route="procurement.orders.index" match="procurement.orders.*" icon="document" label="Orders and contracts" :count="$prcLate ?: null" />
+            @endif
+            @if($prcAll)
+                <x-sidebar-link route="procurement.suppliers.index" match="procurement.suppliers.*" icon="building" label="Suppliers" />
+            @endif
+            @if(\App\Support\ProcurementAccess::seesAssets($user))
+                <x-sidebar-link route="procurement.assets.index" match="procurement.assets.*" icon="cube" label="Fixed assets" />
+            @endif
+            @if($prcAll || \App\Support\ProcurementAccess::directorateIds($user) !== [])
+                <x-sidebar-link route="procurement.reports" match="procurement.reports" icon="chart" label="Procurement reports" />
+            @endif
+        </div>
+
+        @php
             $legalOfficer = $user->isLegalOfficer();
             $adviceCount = $legalOfficer
                 ? \App\Models\LegalAdviceRequest::open()->where(fn ($q) => $q->whereNull('assigned_to')->orWhere('assigned_to', $user->id))->count()

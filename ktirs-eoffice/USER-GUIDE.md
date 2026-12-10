@@ -152,6 +152,7 @@ in *Admin → Settings → Organisation*.
 | See where you are expected | *Staff → Appointments* lists the engagements of the EC's and EDs' offices you are invited to; you are told when one moves or is cancelled. |
 | Ask to travel on duty | *Staff → Travel → Ask to travel*: the reason and purpose, destination, kilometres there and back, dates, fare and other costs, and the invitation. The allowance is worked out for you from the rates; a day trip gets a share of the night rate by the kilometres and the reason. Your head of unit recommends, the ED (or the EC) approves, and Finance & Accounts pay any advance. |
 | Report on a trip and retire the advance | Open the trip under *Staff → Travel* once you are back: *Report and retire* with the report, the day you came back, what you spent, and the receipts, within 10 working days of return. Finance & Accounts accept it or return it to you. |
+| Ask for something to be bought | *Procurement → Purchase requests → New request*: goods, services or works, each line with the quantity and the estimated price, the date you need it, the reason and your department's budget line. Your head of unit recommends it, then the Director, the ED or the EC approves it according to the sum. Procurement checks whether Stores holds it, gets quotations and issues the order; you are told at each step and can follow it on the request's page. |
 
 ---
 
@@ -258,6 +259,28 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
   findings and voucher checks.
 - **The EC:** approve the programme or return it with a note; read any audit, query or finding; write on a query
   referred to you.
+
+## Procurement and assets
+
+- **Heads of unit:** *Purchase requests* shows those waiting for your recommendation: *Recommend for approval*, or
+  *Return as not recommended* with the reason.
+- **Directors, EDs and the EC:** the requests waiting for your approval are on your dashboard and under *Purchase
+  requests*. The page shows what is left on the budget line. *Approve* (with a note if you wish) or reject with the
+  reason. If Procurement awards above the sum you approved, the award comes back to you to approve or return. When a
+  service or works contract for your department is done, open it under *Orders and contracts* and *Certify completed*
+  with a note on what was done. *Fixed assets* lists what your units hold; you can ask for the disposal of an asset
+  that is beyond use.
+- **Procurement officers:** check each approved request first: *Held: supply it from Store and close* (say what the
+  unit should requisition) or *Not held: collect quotations*. Record each supplier's quotation with a price for every line and the papers; the
+  page compares them. When the goods are in or the work certified, *Prepare the payment voucher*: it is drafted in
+  the department's name for the requester to send on. Keep the *Suppliers* register up to date and enter assets in
+  *Fixed assets* (from an order line, several at once, each with its own tag); record moves, repairs and condition.
+- **Head of Procurement:** *Award* to a quotation (write the reason if it is not the lowest or there are fewer than
+  three quotations); the LPO or contract is issued and can be printed. Cancel an order nothing has been received on,
+  suspend or blacklist a supplier, and approve or refuse asset disposals. *Procurement reports*: requests, spend,
+  outstanding orders and the asset register.
+- **Storekeepers:** on a goods order, *Record the delivery*: the store, the delivery note, and for each line the
+  quantity received and the stock item it goes in as. It is entered in the store as a receipt.
 
 ## Registry: visitors at the front desk
 

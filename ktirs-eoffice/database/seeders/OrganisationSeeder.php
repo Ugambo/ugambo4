@@ -82,7 +82,7 @@ class OrganisationSeeder extends Seeder
 
     /** Units at headquarters, under their department: department => [unit code suffix => name] */
     public const HQ_UNITS = [
-        'AGSD' => ['TRN' => 'Transport'],
+        'AGSD' => ['TRN' => 'Transport', 'PRC' => 'Procurement'],
     ];
 
     public function run(): void

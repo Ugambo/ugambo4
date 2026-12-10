@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\Setting;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Cache;
 
 class DatabaseSeeder extends Seeder
 {
@@ -13,6 +15,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Settings are cached outside the database: after migrate:fresh the cache would still hold the old values
+        Cache::forget(Setting::CACHE_KEY);
+
         $this->call([
             RolesAndPermissionsSeeder::class,
             OrganisationSeeder::class,

@@ -56,6 +56,11 @@ use App\Http\Controllers\Meetings\MeetingController;
 use App\Http\Controllers\Meetings\MeetingReportController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganisationController;
+use App\Http\Controllers\Procurement\FixedAssetController;
+use App\Http\Controllers\Procurement\ProcurementReportController;
+use App\Http\Controllers\Procurement\PurchaseOrderController;
+use App\Http\Controllers\Procurement\PurchaseRequestController;
+use App\Http\Controllers\Procurement\SupplierController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Registry\DispatchController;
 use App\Http\Controllers\Registry\IncomingController;
@@ -665,6 +670,56 @@ Route::middleware('auth')->group(function () {
 
         Route::get('reports/{report?}', [LegalReportController::class, 'show'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(LegalReportService::REPORTS))->name('reports');
+    });
+
+    Route::prefix('procurement')->name('procurement.')->group(function () {
+        Route::get('requests', [PurchaseRequestController::class, 'index'])->name('requests.index');
+        Route::get('requests/new', [PurchaseRequestController::class, 'create'])->name('requests.create');
+        Route::post('requests', [PurchaseRequestController::class, 'store'])->middleware('throttle:30,1')->name('requests.store');
+        Route::get('requests/{purchaseRequest}', [PurchaseRequestController::class, 'show'])->name('requests.show');
+        Route::post('requests/{purchaseRequest}/recommend', [PurchaseRequestController::class, 'recommend'])->name('requests.recommend');
+        Route::post('requests/{purchaseRequest}/approve', [PurchaseRequestController::class, 'approve'])->name('requests.approve');
+        Route::post('requests/{purchaseRequest}/reject', [PurchaseRequestController::class, 'reject'])->name('requests.reject');
+        Route::post('requests/{purchaseRequest}/cancel', [PurchaseRequestController::class, 'cancel'])->name('requests.cancel');
+        Route::post('requests/{purchaseRequest}/comment', [PurchaseRequestController::class, 'comment'])->name('requests.comment');
+        Route::post('requests/{purchaseRequest}/check', [PurchaseRequestController::class, 'check'])->name('requests.check');
+        Route::post('requests/{purchaseRequest}/quotations', [PurchaseRequestController::class, 'storeQuotation'])->name('requests.quotations.store');
+        Route::delete('requests/{purchaseRequest}/quotations/{quotation}', [PurchaseRequestController::class, 'destroyQuotation'])->name('requests.quotations.destroy');
+        Route::post('requests/{purchaseRequest}/award', [PurchaseRequestController::class, 'award'])->name('requests.award');
+        Route::get('requests/{purchaseRequest}/papers/{attachment}', [PurchaseRequestController::class, 'attachment'])->name('requests.attachment');
+
+        Route::get('orders', [PurchaseOrderController::class, 'index'])->name('orders.index');
+        Route::get('orders/{order}', [PurchaseOrderController::class, 'show'])->name('orders.show');
+        Route::get('orders/{order}/pdf', [PurchaseOrderController::class, 'pdf'])->middleware('throttle:60,1')->name('orders.pdf');
+        Route::post('orders/{order}/receive', [PurchaseOrderController::class, 'receive'])->name('orders.receive');
+        Route::post('orders/{order}/certify', [PurchaseOrderController::class, 'certify'])->name('orders.certify');
+        Route::post('orders/{order}/voucher', [PurchaseOrderController::class, 'voucher'])->name('orders.voucher');
+        Route::post('orders/{order}/cancel', [PurchaseOrderController::class, 'cancel'])->name('orders.cancel');
+        Route::post('orders/{order}/comment', [PurchaseOrderController::class, 'comment'])->name('orders.comment');
+        Route::get('orders/{order}/papers/{attachment}', [PurchaseOrderController::class, 'attachment'])->name('orders.attachment');
+
+        Route::get('suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
+        Route::get('suppliers/new', [SupplierController::class, 'create'])->name('suppliers.create');
+        Route::post('suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
+        Route::get('suppliers/{supplier}', [SupplierController::class, 'show'])->name('suppliers.show');
+        Route::get('suppliers/{supplier}/edit', [SupplierController::class, 'edit'])->name('suppliers.edit');
+        Route::put('suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
+        Route::post('suppliers/{supplier}/status', [SupplierController::class, 'status'])->name('suppliers.status');
+        Route::get('suppliers/{supplier}/papers/{attachment}', [SupplierController::class, 'attachment'])->name('suppliers.attachment');
+
+        Route::get('assets', [FixedAssetController::class, 'index'])->name('assets.index');
+        Route::get('assets/new', [FixedAssetController::class, 'create'])->name('assets.create');
+        Route::post('assets', [FixedAssetController::class, 'store'])->name('assets.store');
+        Route::get('assets/{asset}', [FixedAssetController::class, 'show'])->name('assets.show');
+        Route::get('assets/{asset}/edit', [FixedAssetController::class, 'edit'])->name('assets.edit');
+        Route::put('assets/{asset}', [FixedAssetController::class, 'update'])->name('assets.update');
+        Route::post('assets/{asset}/transfer', [FixedAssetController::class, 'transfer'])->name('assets.transfer');
+        Route::post('assets/{asset}/repair', [FixedAssetController::class, 'repair'])->name('assets.repair');
+        Route::post('assets/{asset}/disposal', [FixedAssetController::class, 'disposal'])->name('assets.disposal');
+        Route::post('assets/{asset}/comment', [FixedAssetController::class, 'comment'])->name('assets.comment');
+        Route::get('assets/{asset}/papers/{attachment}', [FixedAssetController::class, 'attachment'])->name('assets.attachment');
+
+        Route::get('reports/{report?}', [ProcurementReportController::class, 'show'])->name('reports');
     });
 
     Route::prefix('internal-audit')->name('internal-audit.')->group(function () {

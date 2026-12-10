@@ -13,6 +13,7 @@ use App\Enums\FileRequestStatus;
 use App\Enums\FindingStatus;
 use App\Enums\FleetStatus;
 use App\Enums\MeetingStatus;
+use App\Enums\PurchaseRequestStatus;
 use App\Enums\ReturnStatus;
 use App\Enums\RoadPaperKind;
 use App\Enums\ServiceCategory;
@@ -34,6 +35,7 @@ use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\EnforcementCase;
 use App\Models\FileRequest;
+use App\Models\FixedAsset;
 use App\Models\FleetVehicle;
 use App\Models\IctAsset;
 use App\Models\IctLicence;
@@ -50,6 +52,8 @@ use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
 use App\Models\Payment;
 use App\Models\Plate;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseRequest;
 use App\Models\Refund;
 use App\Models\ReplyTracker;
 use App\Models\RevenueCentre;
@@ -82,6 +86,7 @@ use App\Support\InternalAuditAccess;
 use App\Support\LegalAccess;
 use App\Support\MeetingAccess;
 use App\Support\Office;
+use App\Support\ProcurementAccess;
 use App\Support\RevenueAccess;
 use App\Support\RoadTaxAccess;
 use App\Support\TaxAdminAccess;
@@ -418,6 +423,22 @@ class DashboardController extends Controller
             }
         }
 
+        $procurementPanel = null;
+        $prDecide = ProcurementAccess::awaiting($user)->count();
+        $prMine = PurchaseRequest::open()->where('requested_by', $user->id)->count();
+        if (ProcurementAccess::seesAll($user)) {
+            $procurementPanel = [
+                'all' => true, 'decide' => $prDecide,
+                'check' => PurchaseRequest::where('status', PurchaseRequestStatus::NeedsCheck->value)->count(),
+                'sourcing' => PurchaseRequest::where('status', PurchaseRequestStatus::Sourcing->value)->count(),
+                'outstanding' => PurchaseOrder::outstanding()->count(), 'late' => PurchaseOrder::late()->count(),
+                'toPay' => PurchaseOrder::whereIn('status', ['delivered', 'completed'])->whereNull('voucher_document_id')->count(),
+                'disposals' => FixedAsset::where('status', 'disposal_requested')->count(),
+            ];
+        } elseif ($prDecide || $prMine) {
+            $procurementPanel = ['all' => false, 'decide' => $prDecide, 'mine' => $prMine];
+        }
+
         return view('dashboard', [
             'meetingsPanel' => $meetingsPanel,
             'correspondencePanel' => $correspondencePanel,
@@ -425,6 +446,7 @@ class DashboardController extends Controller
             'travelPanel' => $travelPanel,
             'legalPanel' => $legalPanel,
             'auditPanel' => $auditPanel,
+            'procurementPanel' => $procurementPanel,
             'transportPanel' => $transportPanel,
             'servicePanel' => $servicePanel,
             'ictPanel' => $ictPanel,

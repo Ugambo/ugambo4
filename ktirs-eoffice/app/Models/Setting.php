@@ -138,6 +138,17 @@ class Setting extends Model
             'internal_audit_voucher_check' => ['Internal Audit checks payment vouchers before payment', 'select', ['required', 'in:0,1'], 'Internal audit',
                 'When on, a finally approved voucher goes to Internal Audit first; Finance can pay it only once Audit has passed it.', ['0' => 'Off', '1' => 'On']],
 
+            'procurement_director_limit' => ['Highest purchase a Director approves (₦)', 'int', ['required', 'integer', 'min:0', 'max:1000000000'], 'Procurement',
+                'A purchase request up to this sum is approved by the Director of the department asking; above it, by the Executive Director.'],
+            'procurement_ed_limit' => ['Highest purchase an Executive Director approves (₦)', 'int', ['required', 'integer', 'min:0', 'max:10000000000'], 'Procurement',
+                'Above this sum the Executive Chairman approves. A department under the EC\'s office goes straight from the Director to the EC.'],
+            'procurement_min_quotations' => ['Quotations needed before an award', 'int', ['required', 'integer', 'min:1', 'max:10'], 'Procurement',
+                'Procurement may award with fewer only by giving the reason (for example a sole supplier or an emergency), which is kept on the request.'],
+            'procurement_delivery_days' => ['Days usually given to deliver', 'int', ['required', 'integer', 'min:1', 'max:365'], 'Procurement',
+                'Suggested as the date on the order when the quotation does not say how long delivery takes; Procurement can change it.'],
+            'procurement_decision_days' => ['Working days before a waiting request is chased', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Procurement',
+                'A request waiting this long for a recommendation, an approval or Procurement\'s check is raised again with whoever holds it.'],
+
             'meeting_action_days' => ['Working days usually given for an action point', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Meetings',
                 'Suggested as the due date when an action point is recorded; the secretary can change it.'],
             'meeting_minutes_days' => ['Working days to get minutes approved', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Meetings',

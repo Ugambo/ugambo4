@@ -36,6 +36,7 @@ files and approvals moving online between directorates.
 | 13 | Office diary for the EC's and the EDs' offices, kept by their P.A.s: appointments, meetings, events and time away, with staff invited and clashes caught; committee meetings shown by themselves; appointment requests from staff, booked or declined; the visitors register; the day's programme (PDF) and a morning notice; reports | **Done** |
 | 14 | Travel on duty and imprest: requests with the invitation, the allowance worked out from editable rates by grade level (day trips: a share by kilometres and reason), recommended by the head of unit and approved by the ED (the EC for EDs, travel abroad and large estimates); the advance paid by Finance & Accounts; the report and retirement with receipts, the balance refunded or reimbursed; an approval to travel and a retirement statement (PDF); the EC's and EDs' trips in their diary; reminders and reports | **Done** |
 | 15 | Internal Audit: the yearly audit programme approved by the EC; audits of units from plan to fieldwork, report and closing; audit queries to units with reply dates, replies, re-queries and referral to the EC; findings with management's response, the action agreed, evidence of it done, and verification until closed; an optional check of approved payment vouchers before Finance pays; the programme, audit report and query on the letterhead (PDF); reminders and reports | **Done** |
+| 16 | Procurement and assets: purchase requests from units, recommended by the head of unit and approved within the budget line by the Director, the ED or the EC according to the sum; Procurement checks the need (supplied from Store or bought), records quotations side by side and awards (a reason if not the lowest or too few quotations; above the approved sum, back for approval); the LPO or award of contract on the letterhead (PDF); goods received by the storekeeper straight into Stores, services and works certified by the department; the payment voucher drafted for the department; the suppliers register (suspended, blacklisted); the fixed asset register (furniture, buildings, generators and more) with tags, transfers, repairs and disposal; reminders and reports | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -1482,6 +1483,72 @@ php artisan optimize
 Make sure the head of the Internal Audit unit is recorded (*Admin → Organisation*), and give the internal auditors
 the *auditor* role. The check of vouchers before payment stays off until an administrator turns it on.
 
+## What Phase 16 contains: procurement and assets
+
+**Procurement** (sidebar → *Procurement*) is run by the Procurement unit of Administration & General Services
+(`AGSD-PRC`, set by `EOFFICE_PROCUREMENT_DEPARTMENT` and `EOFFICE_PROCUREMENT_UNIT`). Its head, the head of the
+department, and anyone with the *procurement manager* role manage it; *procurement officers* do the daily work. The
+EC sees everything; the ED over Administration & General Services, and Internal Audit, see everything without acting;
+heads of department and EDs see their own units' requests and orders.
+
+- **A purchase request** is raised by anyone for their unit: goods, services or works, with the lines (quantity and
+  estimated price), the date needed, the reason and the **budget line** (required once budget lines exist; it must be
+  the department's own). The head of the unit **recommends** it (a Director's own request skips this). It is then
+  **approved** by the Director up to ₦250,000, by the ED up to ₦2,000,000 and by the EC above that (both limits are
+  settings). Nobody approves their own request: it goes a level up. The approver sees what is left on the budget
+  line; with *budget control* set to *block* a request above it cannot be approved. A request can be rejected (with
+  the reason) or withdrawn by the requester.
+- **The needs check:** Procurement first checks whether Stores holds the items. If so, the request is closed as
+  *supplied from Store* with a note telling the unit to raise a store requisition; otherwise it goes to sourcing.
+- **Quotations** from active suppliers are recorded with a price for each line, the delivery time and the papers;
+  the request page sets them side by side and marks the lowest. A **manager awards**. With fewer than 3 quotations
+  (a setting), or not to the lowest, the reason must be written. Within the approved sum the **LPO** (goods and
+  services) or **award of contract** (works) is issued at once; above it the award goes back to the approver at the
+  level of the new sum, who approves it or returns it to sourcing.
+- **The order** prints on the letterhead with the lines, the sum in words, the conditions and the signatures. It is
+  due 14 days after issue (a setting) unless the quotation gave another delivery time, and shows as **late** after
+  that. **Goods** are received by a storekeeper: each line may go straight into a store as a receipt voucher at the
+  order price (part deliveries allowed; never more than ordered). **Services and works** are certified done by the
+  head of the requesting department or unit. A manager may cancel an order nothing has been received on; the request
+  goes back to be awarded again.
+- **Payment:** once the goods are in or the work certified, a Procurement officer **prepares the payment voucher**:
+  a draft KTT 44 voucher in the requesting department's name, with the supplier as payee (bank and account), the
+  lines and the budget line. The requester (or the head) is told; it then goes through the voucher route as usual.
+- **Suppliers register:** name, RC/BN number, TIN, contacts, bank details and what they supply. A manager may
+  **suspend** or **blacklist** a supplier with the reason; such a supplier cannot quote or be awarded.
+- **Fixed asset register:** furniture, buildings, generators, plant, office equipment and others, each with its own
+  tag (`KTIRS/FA/GEN/0001`), place, department and custodian, cost, supplier and order. Items delivered on an order
+  can be entered from the order line (several at once, each tagged). Assets are **moved** (to another office or
+  custodian), **sent for repair** and back, their condition updated, and **disposed of**: asked by Procurement or the
+  head of the department holding the asset, approved by a manager (not the one who asked) with the method and value.
+  Heads see the assets their units hold.
+- **Reminders** (`procurement:reminders`, weekdays): requests waiting for a recommendation or approval past 3 working
+  days (a setting), needs checks and sourcing waiting, orders past their date, orders to pay and disposals waiting
+  (Procurement); on Mondays, requesters whose order is late.
+- **Reports:** requests (by department, and those waiting for a decision), spend on orders (by supplier and by
+  department), outstanding orders and contracts (with those late), and the asset register (held, by category and by
+  department; disposals in the period); heads of department run the requests and assets reports on their own units;
+  CSV and PDF.
+
+The demo has ten suppliers (one suspended, one blacklisted), requests at every stage (one recommended and waiting for
+the Director, one for the needs check, one with two quotations, one awarded above the approved sum, one rejected), a
+furniture order delivered with its 24 items in the asset register and the voucher drafted, a stationery order
+delivered in part into the Main Store and late, a works contract late, a generator service certified and waiting for
+its voucher, and an asset register of buildings, generators (one waiting for disposal), air conditioners (one under
+repair), a safe and furniture. Head of Procurement: DEMO-0064; procurement officer: DEMO-0065.
+
+### Upgrading an existing install to Phase 16
+
+```bash
+php artisan migrate                                          # suppliers, requests, quotations, orders, deliveries, assets
+php artisan db:seed --class=RolesAndPermissionsSeeder --force   # procurement officer and manager roles
+php artisan db:seed --class=OrganisationSeeder --force          # the Procurement unit under Administration & General Services
+php artisan optimize
+```
+
+Record the head of the Procurement unit (*Admin → Organisation*) and give its staff the *procurement officer* role.
+The approval limits, quotations needed, delivery days and reminder days are under *Settings → Procurement*.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -1505,7 +1572,8 @@ action points due and overdue, proposals waiting, minutes late or waiting for th
 replies due and overdue, replies awaited past their date) and `diary:programme` (weekdays, 07:10: the day's programme
 for each office, engagements for those invited, appointment requests waiting) and `travel:reminders` (weekdays, 08:35: travel to recommend or approve, advances to pay,
 retirements to check, due and overdue) and `internal-audit:reminders` (weekdays, 08:40: audit query replies and finding
-responses due and overdue, actions to verify, vouchers waiting for the check, audits running late). `eoffice:backup` runs nightly at 01:30 (and within a minute of
+responses due and overdue, actions to verify, vouchers waiting for the check, audits running late) and `procurement:reminders` (weekdays, 08:45: requests waiting for a
+decision or the needs check, orders late or to pay, disposals waiting). `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -1682,6 +1750,11 @@ app/Support/InternalAuditAccess.php    who manages, audits and sees which audits
 app/Services/InternalAudit/            programme and audits, queries, findings and follow-up, voucher checks, PDFs, reports
 app/Http/Controllers/InternalAudit/    programmes, audits, queries, findings, voucher checks, reports
 app/Console/Commands/InternalAuditReminders.php
+app/Models/{Supplier,PurchaseRequest,Quotation,PurchaseOrder,PurchaseDelivery,FixedAsset,ProcurementEvent}.php   Procurement and assets
+app/Support/ProcurementAccess.php      who manages and sees what; who recommends and approves at which sum
+app/Services/Procurement/              requests and awards, orders and deliveries (into Stores), suppliers, assets, LPO PDF, reports
+app/Http/Controllers/Procurement/      requests, orders, suppliers, fixed assets, reports
+app/Console/Commands/ProcurementReminders.php
 app/Support/{Letterhead,AmountInWords}.php   the official papers' head and band; sums in words for vouchers
 resources/views/pdf/{letter,memo,voucher}.blade.php   letter paper, internal memo, KTT 44 payment voucher
 app/Support/TwoFactor.php              two-step sign-in: secrets, QR code, codes without replay, recovery codes

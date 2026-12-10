@@ -402,6 +402,26 @@
         </section>
     @endif
 
+    @if($procurementPanel)
+        @php $pp = $procurementPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Procurement</h3>@if($pp['all'])<a href="{{ route('procurement.reports') }}" class="text-sm text-brand-700 hover:underline">Reports</a>@endif</div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-6">
+                <div><dt class="text-gray-500">Purchase requests to decide</dt><dd class="text-2xl font-bold {{ $pp['decide'] ? 'text-gold-800' : '' }}"><a href="{{ route('procurement.requests.index', ['status' => 'to_me']) }}" class="hover:underline">{{ $pp['decide'] }}</a></dd></div>
+                @if($pp['all'])
+                    <div><dt class="text-gray-500">Approved, to check</dt><dd class="text-2xl font-bold {{ $pp['check'] ? 'text-gold-800' : '' }}"><a href="{{ route('procurement.requests.index', ['status' => 'needs_check']) }}" class="hover:underline">{{ $pp['check'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Collecting quotations</dt><dd class="text-2xl font-bold"><a href="{{ route('procurement.requests.index', ['status' => 'sourcing']) }}" class="hover:underline">{{ $pp['sourcing'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Orders awaiting delivery</dt><dd class="text-2xl font-bold"><a href="{{ route('procurement.orders.index') }}" class="hover:underline">{{ $pp['outstanding'] }}</a>
+                        @if($pp['late'])<div class="text-xs font-normal text-red-700"><a href="{{ route('procurement.orders.index', ['status' => 'late']) }}" class="hover:underline">{{ $pp['late'] }} late</a></div>@endif</dd></div>
+                    <div><dt class="text-gray-500">Delivered, no voucher yet</dt><dd class="text-2xl font-bold {{ $pp['toPay'] ? 'text-gold-800' : '' }}"><a href="{{ route('procurement.orders.index', ['status' => 'to_pay']) }}" class="hover:underline">{{ $pp['toPay'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Asset disposals to approve</dt><dd class="text-2xl font-bold {{ $pp['disposals'] ? 'text-gold-800' : '' }}"><a href="{{ route('procurement.assets.index', ['status' => 'disposal_requested']) }}" class="hover:underline">{{ $pp['disposals'] }}</a></dd></div>
+                @else
+                    <div><dt class="text-gray-500">My requests open</dt><dd class="text-2xl font-bold"><a href="{{ route('procurement.requests.index', ['status' => 'mine']) }}" class="hover:underline">{{ $pp['mine'] }}</a></dd></div>
+                @endif
+            </dl>
+        </section>
+    @endif
+
     @if($transportPanel)
         @php $tp = $transportPanel; @endphp
         <section class="card mt-6">

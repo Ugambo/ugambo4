@@ -15,6 +15,7 @@ use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\DocumentSequence;
 use App\Models\EnforcementCase;
+use App\Models\FixedAsset;
 use App\Models\FleetJob;
 use App\Models\FleetVehicle;
 use App\Models\IctAsset;
@@ -28,6 +29,8 @@ use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
 use App\Models\Payment;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseRequest;
 use App\Models\Refund;
 use App\Models\RoadListItem;
 use App\Models\RoadPaper;
@@ -177,6 +180,30 @@ final class ReferenceNumber
         };
 
         return self::make((string) config('eoffice.internal_audit_department', 'IAU'), $type, $taken);
+    }
+
+    /** Purchase request, in the series of the department asking, e.g. KTIRS/PITD/PRQ/2027/0001. */
+    public static function purchaseRequest(string $directorateCode): string
+    {
+        return self::make($directorateCode, 'PRQ', fn (string $ref) => PurchaseRequest::where('number', $ref)->exists());
+    }
+
+    /** Local purchase order (LPO) or contract (CON) issued by Procurement, e.g. KTIRS/PRC/LPO/2027/0001. */
+    public static function purchaseOrder(string $type): string
+    {
+        return self::make((string) config('eoffice.procurement_series', 'PRC'), $type, fn (string $ref) => PurchaseOrder::where('number', $ref)->exists());
+    }
+
+    /** Fixed-asset tag, e.g. KTIRS/FA/GEN/0001: numbered on in each category, not by year. */
+    public static function assetTag(string $categoryCode): string
+    {
+        $n = self::next("FA|{$categoryCode}");
+        do {
+            $tag = 'KTIRS/FA/'.$categoryCode.'/'.str_pad((string) $n, 4, '0', STR_PAD_LEFT);
+            $n++;
+        } while (FixedAsset::where('tag', $tag)->exists());
+
+        return $tag;
     }
 
     /** Meeting number, in the committee's series, e.g. KTIRS/EXCOM/MTG/2027/0001. */
