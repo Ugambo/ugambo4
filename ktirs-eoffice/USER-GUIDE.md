@@ -319,6 +319,33 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
   - Accept each report back, which puts the training on the HR record, or return it.
   - *Reports* gives plan delivery, training by department and the reports back outstanding.
 
+## Appraisal, promotion and ID cards
+
+- **Every officer:**
+  - When the year's appraisal opens, *Appraisal* shows your form. Fill in your duties, what you achieved, the
+    difficulties and the training you need; *Save* a draft or *Send to my reporting officer*.
+  - When the reporting and countersigning officers are done, read the scores and *Sign as seen*. If you disagree,
+    say why: HR will look into it. A form not signed within 5 working days counts as seen.
+  - *ID cards* shows your card. Ask for a card, a renewal (in the last 30 days or once it has expired) or a
+    replacement if it is lost, damaged or your details changed. Report a lost card at once: it stops being valid.
+  - When you are promoted, the notice telling you so opens your promotion letter (PDF).
+- **Reporting officers** (heads of unit, Directors, EDs, the EC): forms waiting for you are under *Appraisal*.
+  Score each factor from 1 to 5, write the strengths, the points to improve and your comments, and say whether the
+  officer is fit for promotion. Discuss the scores with the officer first. You can send a form back if the
+  self-assessment is incomplete.
+- **Countersigning officers:** agree with the reporting officer, or give the overall score you think right and why.
+- **HR:**
+  - Appraisal: set the year's dates and *Open*. Change the reporting or countersigning officer on a form where
+    needed, settle disagreements, cancel a form for an officer away all year, and *Close the year* at the end.
+  - Promotion: create the exercise, *Find the officers due*, enter exam scores, recommend each officer or not, and
+    *Send to the Executive Chairman*. Once approved, *Put on the records*: the staff records, career history and
+    letters are done in one step.
+  - ID cards: approve requests, add photos to staff records, tick the cards and *Print*, and record the hand-over
+    when the officer collects. End cards that are returned, lost or not returned by a leaver.
+- **Executive Chairman:** under *Promotions*, approve the list (tick any officer not approved, with a note) or
+  return it to HR. You can read every appraisal.
+- **Anyone checking a card:** scan the QR code on the back. The page says whether the card is valid.
+
 ## Registry: visitors at the front desk
 
 *Records → Visitors (front desk)*: sign in each visitor for the EC or an ED (pick the office, or an appointment expected

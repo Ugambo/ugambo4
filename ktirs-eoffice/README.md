@@ -38,6 +38,7 @@ files and approvals moving online between directorates.
 | 15 | Internal Audit: the yearly audit programme approved by the EC; audits of units from plan to fieldwork, report and closing; audit queries to units with reply dates, replies, re-queries and referral to the EC; findings with management's response, the action agreed, evidence of it done, and verification until closed; an optional check of approved payment vouchers before Finance pays; the programme, audit report and query on the letterhead (PDF); reminders and reports | **Done** |
 | 16 | Procurement and assets: purchase requests from units, recommended by the head of unit and approved within the budget line by the Director, the ED or the EC according to the sum; Procurement checks the need (supplied from Store or bought), records quotations side by side and awards (a reason if not the lowest or too few quotations; above the approved sum, back for approval); the LPO or award of contract on the letterhead (PDF); goods received by the storekeeper straight into Stores, services and works certified by the department; the payment voucher drafted for the department; the suppliers register (suspended, blacklisted); the fixed asset register (furniture, buildings, generators and more) with tags, transfers, repairs and disposal; reminders and reports | **Done** |
 | 17 | HR discipline and training: queries to officers by their heads or the discipline officers, with a date to reply; the reply considered, then closed, sent for a decision or referred to a disciplinary panel with a hearing; minor penalties decided by the Director of Human Capital Management, heavier ones and cases on Directors by the EC; appeals to the EC; the officer sees only what concerns them; query, decision and appeal letters (PDF) filed in the personal file; the yearly training plan approved by the EC; requests, nominations, approval and places; attendance; reports back, with the training put on the HR record; reminders and reports | **Done** |
+| 18 | HR appraisal, promotion and ID cards: the yearly appraisal opened by HR for every officer, with a self-assessment, scores on ten factors by the reporting officer, the countersigning officer's view, and the officer's signature as seen (or a disagreement settled by HR); the appraisal form (PDF); the promotion exercise: officers due by years on grade, with their appraisal scores, open cases, penalties and the examination, recommended by HR and approved by the EC, then put on the records with a promotion letter (PDF); staff ID cards asked for, approved, printed with the photo and a QR code, handed over, replaced, renewed and withdrawn, with a public page to check a card; reminders and reports | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -1646,6 +1647,95 @@ officers who handle discipline the *discipline officer* role. The days to reply,
 waiting case is chased and the days for a report back are under *Settings → HR discipline and training*. If Human
 Capital Management has another abbreviation, set `EOFFICE_HR_DEPARTMENT` in `.env`.
 
+## What Phase 18 contains: appraisal, promotion and ID cards
+
+- **Appraisal**, once a year, in the manner of the APER form:
+  - HR sets the year up with two dates (self-assessments by, reporting officers by) and opens it. Every officer
+    in service with a login gets a form, except the Executive Chairman. Officers who join later are added with
+    *Add officers who joined since*.
+  - The e-Office names the officers on each form:
+    - below Director: reported on by the immediate head, countersigned by the Director (or the ED, or the EC);
+    - a Director: reported on by the ED, countersigned by the EC;
+    - an ED: reported on by the EC, with no countersigning.
+
+    HR can change them on any open form.
+  - The officer fills in the self-assessment (duties, achievements, difficulties, training needed), saves a draft
+    and sends it.
+  - The reporting officer scores ten factors from 1 to 5, writes strengths, points to improve and comments, and
+    says whether the officer is fit for promotion. They can also send the form back to the officer.
+  - The countersigning officer agrees, or gives the overall score they think right, with a reason.
+  - The officer then sees the scores and signs as seen: agreeing, or disagreeing with comments, which sends the
+    form to HR to settle (HR may change the score). A form not signed within 5 working days is completed as seen.
+  - The overall score is the average, or the countersigning officer's score. Ratings: Outstanding (4.5 and above),
+    Very good (3.5), Good (2.5), Fair (1.5), Poor.
+  - Heads over an officer can read the form; the officer cannot see the scores until the countersigning officer is
+    done. HR can cancel a form (for example study leave all year) and close the year; forms still open then lapse.
+  - The form prints on the letterhead (PDF).
+- **Promotion:**
+  - HR creates the year's exercise with the date it takes effect, then *Finds the officers due* by years on their
+    grade (default: GL 1–6 two years, GL 7–13 three, GL 14 and above four). HR can add or remove officers.
+  - For each officer the list shows what they lack: years on grade, an average appraisal score over the last two
+    years below 2.5, an open disciplinary case, or a deferment, suspension or reduction in the last year.
+  - Promotion to GL 7 and above needs a pass in the examination (60). GL 11 is passed over.
+  - HR recommends each officer or not (a reason is needed to recommend an officer who lacks something, and to not
+    recommend), sets the new grade, designation and rank, and sends the list to the EC.
+  - The EC approves the list, ticking any officer not approved (with a note), or returns it to HR.
+  - HR then *Puts it on the records*: grade level, step 1, designation, rank and date of present appointment change
+    on the staff record, a promotion is added to the career history, each officer gets a letter numbered
+    KTIRS/HCMD/PRM/YYYY/NNNN (PDF, signed for the Director of Human Capital Management) and is told.
+- **ID cards:**
+  - An officer asks for a card under *ID cards*: a first card, a renewal (when theirs expires within 30 days or
+    has expired) or a replacement (lost, damaged or details changed). A card reported lost stops being valid at
+    once.
+  - HR approves or declines (with a reason). A card HR asks for on an officer's behalf is approved at once, and
+    *Approve them all* covers every officer in service without a valid card. Each card is numbered KTIRS/ID/NNNNN.
+  - HR prints the cards ticked: one card on card-sized pages (front, then back) for a card printer, several on A4
+    to cut out. The card carries the photo on the HR record (needed to print), name, designation, department, staff
+    number, the expiry date (4 years) and a QR code.
+  - When the officer collects it, HR records the hand-over; any older card of theirs is marked replaced. HR can end
+    a card as returned, lost or withdrawn (for example an officer who left).
+  - The QR code opens `/id/{code}`, which says whether the card is valid, with the holder's details. The photo on
+    the HR record is shown only to staff who sign in. The page follows the *verify mode* setting.
+- **Reminders:** `hr:career-reminders` (weekdays, 08:58) does these things:
+  - completes as seen the appraisals not signed by their date;
+  - reminds officers of a self-assessment due on the next working day (and on Mondays of one overdue), and of a
+    form to sign by the next working day;
+  - chases reporting and countersigning officers once a form has waited 5 working days;
+  - tells HR of disagreements to settle and forms with no reporting officer;
+  - chases the EC for a promotion list waiting 3 working days;
+  - tells HR of cards approved and not printed (3 working days), printed and not collected (10), and on Mondays of
+    leavers still holding a card;
+  - tells officers on Mondays when their card expires within 30 days.
+- **Reports**, in CSV and PDF: appraisal progress by department (completed, in progress, late, average score and
+  ratings); appraisal results (confidential); the promotion exercise with each officer's standing and outcome; ID
+  cards by status, expiring, held by leavers, and officers without one.
+- **Dashboard:** an *Appraisal, promotion and ID cards* panel; the staff record shows the officer's appraisal
+  results and ID card.
+
+The demo has the following, all with fictitious names and facts:
+- **Appraisal:** last year's closed (completed, two lapsed); this year's open, with forms at every stage:
+  self-assessments (some late, one draft), with reporting officers, with countersigning officers, waiting for the
+  officer to sign (DEMO-0010), a disagreement for HR to settle (DEMO-0013), and completed.
+- **Promotion:** this year's exercise put on the records (letters issued, one officer not approved by the EC);
+  next year's list with the EC (DEMO-0001) for approval.
+- **ID cards:** cards in use, one expiring within 30 days (DEMO-0014), one reported lost with its replacement
+  asked for (DEMO-0012), one replaced after damage, cards asked for, approved to print (one officer still without
+  a photo), one printed to collect, one declined and one returned. Plain placeholder photos are added for the
+  officers with cards.
+
+### Upgrading an existing install to Phase 18
+
+```bash
+php artisan migrate                                          # appraisal years and forms, promotion exercises, ID cards
+php artisan db:seed --class=RolesAndPermissionsSeeder --force   # HR manages appraisal, promotion and ID cards
+php artisan optimize
+```
+
+The days to sign as seen, the days before a form is chased, the years on grade, the minimum score and years
+counted, the examination grade and pass mark, the grade levels passed over and the card's life and notice days are
+under *Settings → HR appraisal, promotion and ID cards*. Add passport photos to the staff records before printing
+cards.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -1670,7 +1760,7 @@ replies due and overdue, replies awaited past their date) and `diary:programme` 
 for each office, engagements for those invited, appointment requests waiting) and `travel:reminders` (weekdays, 08:35: travel to recommend or approve, advances to pay,
 retirements to check, due and overdue) and `internal-audit:reminders` (weekdays, 08:40: audit query replies and finding
 responses due and overdue, actions to verify, vouchers waiting for the check, audits running late) and `procurement:reminders` (weekdays, 08:45: requests waiting for a
-decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record). `eoffice:backup` runs nightly at 01:30 (and within a minute of
+decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -1857,6 +1947,13 @@ app/Support/{HrAccess,DisciplineAccess,TrainingAccess}.php   the HR department a
 app/Services/Hr/{DisciplineService,DisciplinePdf,TrainingService,HrCasesReportService}.php   cases, letters, the training plan and places, reports
 app/Http/Controllers/Hr/{DisciplineController,TrainingController,HrCasesReportController}.php
 app/Console/Commands/{DisciplineReminders,TrainingReminders}.php
+app/Models/{AppraisalCycle,Appraisal,PromotionExercise,PromotionCandidate,IdCard,HrEvent}.php   appraisal, promotion, ID cards and their trail
+app/Support/{AppraisalAccess,IdCardAccess}.php   who fills in, reports, countersigns, settles; who manages cards
+app/Services/Hr/{AppraisalService,PromotionService,IdCardService}.php   the appraisal steps, the promotion exercise, card requests to hand-over
+app/Services/Hr/{AppraisalPdf,PromotionLetterPdf,IdCardPdf,HrCareerReportService}.php   the form, the letter, the cards, reports
+app/Http/Controllers/Hr/{AppraisalController,PromotionController,IdCardController,HrCareerReportController}.php
+app/Http/Controllers/IdCardVerifyController.php   the public page a card's QR code opens
+app/Console/Commands/CareerReminders.php
 app/Support/{Letterhead,AmountInWords}.php   the official papers' head and band; sums in words for vouchers
 resources/views/pdf/{letter,memo,voucher}.blade.php   letter paper, internal memo, KTT 44 payment voucher
 app/Support/TwoFactor.php              two-step sign-in: secrets, QR code, codes without replay, recovery codes

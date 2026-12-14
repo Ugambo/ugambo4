@@ -173,7 +173,7 @@ class DemoSeeder extends Seeder
             $u, SignatureImage::normalise(DemoSignature::png($u->name), removeWhite: false)
         ));
 
-        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class, DemoRegistrySeeder::class, DemoFilesSeeder::class, DemoCircularsSeeder::class, DemoStoresSeeder::class, DemoRevenueSeeder::class, DemoFinanceSeeder::class, DemoTaxAuditSeeder::class, DemoRoadTaxSeeder::class, DemoTaxAdminSeeder::class, DemoTaxpayerServiceSeeder::class, DemoIctSeeder::class, DemoTransportSeeder::class, DemoLegalSeeder::class, DemoMeetingsSeeder::class, DemoCorrespondenceSeeder::class, DemoDiarySeeder::class, DemoTravelSeeder::class, DemoInternalAuditSeeder::class, DemoProcurementSeeder::class, DemoHrCasesSeeder::class]);
+        $this->call([DemoDocumentsSeeder::class, DemoHrSeeder::class, DemoRegistrySeeder::class, DemoFilesSeeder::class, DemoCircularsSeeder::class, DemoStoresSeeder::class, DemoRevenueSeeder::class, DemoFinanceSeeder::class, DemoTaxAuditSeeder::class, DemoRoadTaxSeeder::class, DemoTaxAdminSeeder::class, DemoTaxpayerServiceSeeder::class, DemoIctSeeder::class, DemoTransportSeeder::class, DemoLegalSeeder::class, DemoMeetingsSeeder::class, DemoCorrespondenceSeeder::class, DemoDiarySeeder::class, DemoTravelSeeder::class, DemoInternalAuditSeeder::class, DemoProcurementSeeder::class, DemoHrCasesSeeder::class, DemoCareerSeeder::class]);
 
         $this->command?->newLine();
         $this->command?->warn('  DEMO USERS (sample data, shown once)');

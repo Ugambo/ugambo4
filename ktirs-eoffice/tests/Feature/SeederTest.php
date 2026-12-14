@@ -8,6 +8,8 @@ use App\Enums\ReturnStatus;
 use App\Models\AgendaItem;
 use App\Models\AgentCommission;
 use App\Models\AppointmentRequest;
+use App\Models\Appraisal;
+use App\Models\AppraisalCycle;
 use App\Models\Assessment;
 use App\Models\Attachment;
 use App\Models\AuditCase;
@@ -40,6 +42,7 @@ use App\Models\IctAsset;
 use App\Models\IctLicence;
 use App\Models\IctLicenceRenewal;
 use App\Models\IctTicket;
+use App\Models\IdCard;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
 use App\Models\LegalAdviceRequest;
@@ -55,6 +58,8 @@ use App\Models\OutreachEvent;
 use App\Models\Payment;
 use App\Models\Plate;
 use App\Models\Posting;
+use App\Models\PromotionCandidate;
+use App\Models\PromotionExercise;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Refund;
@@ -246,7 +251,9 @@ class SeederTest extends TestCase
         $this->assertEquals(['paid' => 1, 'unpaid' => 2, 'waived' => 1, 'court' => 1], OffenceTicket::get()->countBy(fn ($t) => $t->status->value)->all());
         $this->assertCount(1, app(CollectionService::class)->unexplained());
         $this->assertSame(1, RoadTaxDay::count());
-        $this->assertEquals(['approved', 'draft'], AgentCommission::orderBy('month')->pluck('status')->map->value->all());
+        // Last month's commission approved, this month's in draft (one sheet per agent with collections)
+        $this->assertEquals(['approved'], AgentCommission::where('month', today()->subMonthNoOverflow()->format('Y-m'))->distinct()->pluck('status')->map->value->all());
+        $this->assertEquals([], AgentCommission::where('month', today()->format('Y-m'))->where('status', '!=', 'draft')->pluck('id')->all());
         $funtua = User::where('staff_id', 'DEMO-0045')->sole();
         $this->assertSame([RevenueCentre::where('code', 'ARO-FUN')->value('id')], RoadTaxAccess::workOfficeIds($funtua));
         $this->assertFalse(User::where('staff_id', 'DEMO-0041')->sole()->canSeeRoadTaxes());
@@ -377,6 +384,16 @@ class SeederTest extends TestCase
         $this->assertSame(['2026' => 'approved', '2027' => 'submitted'], TrainingPlan::orderBy('year')->get()->mapWithKeys(fn ($p) => [(string) $p->year => $p->status->value])->all());
         $this->assertSame(9, TrainingProgramme::count());
         $this->assertSame(20, TrainingNomination::count());
+
+        // Appraisal, promotion and ID cards
+        $this->assertSame(['2025' => 'closed', '2026' => 'open'], AppraisalCycle::orderBy('year')->get()->mapWithKeys(fn ($c) => [(string) $c->year => $c->status->value])->all());
+        $open = Appraisal::whereHas('cycle', fn ($q) => $q->where('status', 'open'))->distinct()->pluck('status')->map(fn ($v) => $v->value)->sort()->values()->all();
+        $this->assertSame(['acknowledging', 'completed', 'countersigning', 'disputed', 'reporting', 'self'], $open);
+        $this->assertSame(['2026' => 'implemented', '2027' => 'submitted'], PromotionExercise::orderBy('year')->get()->mapWithKeys(fn ($e) => [(string) $e->year => $e->status->value])->all());
+        $this->assertGreaterThan(0, PromotionCandidate::where('status', 'promoted')->count());
+        $this->assertSame(['approved', 'declined', 'issued', 'lost', 'printed', 'replaced', 'requested', 'returned'],
+            IdCard::distinct()->pluck('status')->map(fn ($v) => $v->value)->sort()->values()->all());
+        $this->assertSame(1, IdCard::where('status', 'issued')->whereDate('expires_on', '<=', today()->addDays(30))->count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void

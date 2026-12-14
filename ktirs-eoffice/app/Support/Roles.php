@@ -193,6 +193,12 @@ final class Roles
     /** Keep the training plan and programmes, approve nominations, record attendance, accept reports back. */
     public const MANAGE_TRAINING = 'manage training';
 
+    /** Open and close the year's appraisal, change reporting officers, settle disagreements; run promotion exercises. */
+    public const MANAGE_APPRAISAL = 'manage appraisal and promotion';
+
+    /** Approve, print and hand over staff ID cards; record cards returned, lost or withdrawn. */
+    public const MANAGE_ID_CARDS = 'manage id cards';
+
     /** Read the full nominal roll (without editing). */
     public const VIEW_STAFF = 'view staff records';
 
@@ -244,7 +250,7 @@ final class Roles
                 self::MANAGE_DELEGATIONS,
                 self::VIEW_AUDIT_LOG,
             ],
-            self::HR => [self::HANDLE_HR, self::MANAGE_STAFF, self::VIEW_STAFF, self::MANAGE_TRAINING],
+            self::HR => [self::HANDLE_HR, self::MANAGE_STAFF, self::VIEW_STAFF, self::MANAGE_TRAINING, self::MANAGE_APPRAISAL, self::MANAGE_ID_CARDS],
             self::REGISTRY => [self::MANAGE_REGISTRY, self::MANAGE_FILES],
             self::SECRETARY => [],
             // Explicit audit rights over non-confidential documents. Confidential

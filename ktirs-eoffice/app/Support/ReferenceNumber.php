@@ -21,6 +21,7 @@ use App\Models\FleetJob;
 use App\Models\FleetVehicle;
 use App\Models\IctAsset;
 use App\Models\IctTicket;
+use App\Models\IdCard;
 use App\Models\InternalAuditFinding;
 use App\Models\LegalAdviceRequest;
 use App\Models\LegalAgreement;
@@ -30,6 +31,7 @@ use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
 use App\Models\Payment;
+use App\Models\PromotionCandidate;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Refund;
@@ -206,6 +208,24 @@ final class ReferenceNumber
     public static function trainingProgramme(): string
     {
         return self::make((string) config('eoffice.hr_department', 'HCMD'), 'TRN', fn (string $ref) => TrainingProgramme::where('number', $ref)->exists());
+    }
+
+    /** A promotion letter: KTIRS/HCMD/PRM/{YEAR}/{SEQ}. */
+    public static function promotionLetter(): string
+    {
+        return self::make((string) config('eoffice.hr_department', 'HCMD'), 'PRM', fn (string $ref) => PromotionCandidate::where('letter_number', $ref)->exists());
+    }
+
+    /** Staff ID card number, e.g. KTIRS/ID/00001: numbered on, not by year, and short enough for the card. */
+    public static function idCard(): string
+    {
+        $n = self::next('IDCARD');
+        do {
+            $number = 'KTIRS/ID/'.str_pad((string) $n, 5, '0', STR_PAD_LEFT);
+            $n++;
+        } while (IdCard::where('number', $number)->exists());
+
+        return $number;
     }
 
     /** Fixed-asset tag, e.g. KTIRS/FA/GEN/0001: numbered on in each category, not by year. */

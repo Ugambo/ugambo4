@@ -95,6 +95,14 @@
                     ->when($trainingManager, fn ($m) => $m->orWhereIn('status', ['nominated', 'reported'])))->count();
             @endphp
             <x-sidebar-link route="hr.training.index" match="hr.training.*" icon="book" label="Training" :count="$trainingCount ?: null" />
+            <x-sidebar-link route="hr.appraisals.index" match="hr.appraisals.*" icon="star" label="Appraisal"
+                            :count="\App\Support\AppraisalAccess::waitingFor($user)->count() ?: null" />
+            @if(\App\Support\AppraisalAccess::seesPromotions($user))
+                <x-sidebar-link route="hr.promotions.index" match="hr.promotions.*" icon="chart" label="Promotions"
+                                :count="($user->isEc() ? \App\Models\PromotionExercise::where('status', 'submitted')->count() : 0) ?: null" />
+            @endif
+            <x-sidebar-link route="hr.id-cards.index" match="hr.id-cards.*" icon="id-card" label="ID cards"
+                            :count="(\App\Support\IdCardAccess::isManager($user) ? \App\Models\IdCard::whereIn('status', ['requested', 'approved', 'printed'])->count() : 0) ?: null" />
             @if(\App\Support\DisciplineAccess::seesAny($user))
                 <x-sidebar-link route="hr.discipline.index" match="hr.discipline.*" icon="shield" label="Discipline"
                                 :count="(\App\Support\DisciplineAccess::awaiting(\App\Models\DisciplinaryCase::query(), $user)->count() + \App\Models\DisciplinaryCase::where('user_id', $user->id)->where('status', 'query')->count()) ?: null" />
@@ -373,6 +381,9 @@
                 <x-sidebar-link route="hr.reports.strength" match="hr.reports.*" icon="chart" label="HR reports" />
                 @if(\App\Support\TrainingAccess::seesAll($user))
                     <x-sidebar-link route="hr.cases-reports" match="hr.cases-reports" icon="chart" label="Training and discipline reports" />
+                @endif
+                @if(\App\Support\AppraisalAccess::seesAll($user) || \App\Support\IdCardAccess::seesRegister($user))
+                    <x-sidebar-link route="hr.career-reports" match="hr.career-reports" icon="chart" label="Appraisal, promotion and ID card reports" />
                 @endif
                 @if($hrManage)
                     <x-sidebar-link route="hr.leave-types.index" icon="cog" label="Leave types" />

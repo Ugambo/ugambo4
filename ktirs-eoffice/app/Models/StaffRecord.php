@@ -114,6 +114,21 @@ class StaffRecord extends Model
         return $this->hasMany(LeaveRecord::class)->orderByDesc('start_date');
     }
 
+    public function appraisals(): HasMany
+    {
+        return $this->hasMany(Appraisal::class);
+    }
+
+    public function idCards(): HasMany
+    {
+        return $this->hasMany(IdCard::class)->orderByDesc('id');
+    }
+
+    public function promotionCandidacies(): HasMany
+    {
+        return $this->hasMany(PromotionCandidate::class);
+    }
+
     /** The personnel file: scanned letters, certificates and the like. */
     public function attachments(): MorphMany
     {

@@ -125,6 +125,25 @@
                 @else
                     <div class="card card-body text-sm text-gray-600">Personal, pension and bank details are visible only to HR and to {{ $staff->first_name }}.</div>
                 @endif
+                @if($sensitive)
+                    @php
+                        $appraisals = $staff->appraisals()->with('cycle')->where('status', 'completed')->latest('id')->limit(5)->get();
+                        $idCard = $staff->idCards()->whereIn('status', ['requested', 'approved', 'printed', 'issued'])->first();
+                    @endphp
+                    <div class="card">
+                        <div class="card-header"><h3 class="font-semibold">Appraisal and ID card</h3></div>
+                        <dl class="card-body space-y-2 text-sm">
+                            @forelse($appraisals as $a)
+                                <div class="flex justify-between gap-3"><dt class="text-gray-500">{{ $a->cycle->year }} appraisal</dt>
+                                    <dd>@if(\App\Support\AppraisalAccess::canSee(auth()->user(), $a))<a href="{{ route('hr.appraisals.show', $a) }}" class="text-brand-700 hover:underline">{{ number_format((float) $a->score, 2) }}, {{ $a->rating?->label() }}</a>@else{{ $a->rating?->label() }}@endif</dd></div>
+                            @empty
+                                <div class="text-gray-500">No appraisal completed yet.</div>
+                            @endforelse
+                            <div class="flex justify-between gap-3 border-t pt-2"><dt class="text-gray-500">ID card</dt>
+                                <dd class="text-right">@if($idCard)<a href="{{ route('hr.id-cards.show', $idCard) }}" class="text-brand-700 hover:underline">{{ $idCard->number ?? $idCard->kind->label() }}</a><br><span class="text-xs text-gray-500">{{ $idCard->status->value === 'issued' ? $idCard->standing() : $idCard->status->label() }}</span>@else<span class="text-gray-500">None in use</span>@endif</dd></div>
+                        </dl>
+                    </div>
+                @endif
                 <p class="text-xs text-gray-500">
                     Registered {{ $staff->created_at->format('j M Y') }}@if($staff->creator) by {{ $staff->creator->name }}@endif.
                     @if($staff->updater && $staff->updated_at->ne($staff->created_at)) Last updated {{ $staff->updated_at->format('j M Y') }} by {{ $staff->updater->name }}.@endif

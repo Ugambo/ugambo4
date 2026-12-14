@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AppraisalStatus;
 use App\Enums\AuditQueryStatus;
 use App\Enums\AuditStatus;
 use App\Enums\CircularStatus;
@@ -24,6 +25,8 @@ use App\Enums\TravelStatus;
 use App\Enums\TripStatus;
 use App\Models\AgendaItem;
 use App\Models\AppointmentRequest;
+use App\Models\Appraisal;
+use App\Models\AppraisalCycle;
 use App\Models\Assessment;
 use App\Models\AuditCase;
 use App\Models\AuditEngagement;
@@ -44,6 +47,7 @@ use App\Models\FleetVehicle;
 use App\Models\IctAsset;
 use App\Models\IctLicence;
 use App\Models\IctTicket;
+use App\Models\IdCard;
 use App\Models\InternalAuditFinding;
 use App\Models\LegalAdviceRequest;
 use App\Models\LegalAgreement;
@@ -56,6 +60,7 @@ use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
 use App\Models\Payment;
 use App\Models\Plate;
+use App\Models\PromotionExercise;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Refund;
@@ -84,11 +89,13 @@ use App\Services\Finance\BudgetService;
 use App\Services\Finance\PaymentService;
 use App\Services\Revenue\ReturnService;
 use App\Services\RoadTax\CollectionService;
+use App\Support\AppraisalAccess;
 use App\Support\CorrespondenceAccess;
 use App\Support\DiaryAccess;
 use App\Support\DisciplineAccess;
 use App\Support\FinanceAccess;
 use App\Support\IctAccess;
+use App\Support\IdCardAccess;
 use App\Support\InternalAuditAccess;
 use App\Support\LegalAccess;
 use App\Support\MeetingAccess;
@@ -448,9 +455,11 @@ class DashboardController extends Controller
         }
 
         $hrCasesPanel = $this->hrCasesPanel($user);
+        $careerPanel = $this->careerPanel($user);
 
         return view('dashboard', [
             'hrCasesPanel' => $hrCasesPanel,
+            'careerPanel' => $careerPanel,
             'meetingsPanel' => $meetingsPanel,
             'correspondencePanel' => $correspondencePanel,
             'diaryPanel' => $diaryPanel,
@@ -510,5 +519,36 @@ class DashboardController extends Controller
         }
 
         return $officer || $manager || $panel['casesToMe'] || $panel['myQuery'] || $panel['toRecommend'] || $panel['myReports'] ? $panel : null;
+    }
+
+    /** Appraisal, promotion and ID cards: what waits for this user, and for HR. */
+    private function careerPanel(User $user): ?array
+    {
+        $waiting = AppraisalAccess::waitingFor($user)->get(['id', 'user_id', 'status']);
+        $mine = $waiting->firstWhere('user_id', $user->id);
+        $manager = AppraisalAccess::isManager($user);
+        $cards = IdCardAccess::isManager($user);
+        $panel = [
+            'mine' => $mine, 'toReview' => $waiting->where('user_id', '!=', $user->id)->count(), 'manager' => $manager, 'cards' => $cards,
+            'promotions' => $user->isEc() ? PromotionExercise::where('status', 'submitted')->count() : 0,
+        ];
+        if ($manager) {
+            $cycle = AppraisalCycle::where('status', 'open')->orderByDesc('year')->first();
+            $panel += [
+                'cycle' => $cycle,
+                'open' => $cycle ? $cycle->appraisals()->whereIn('status', AppraisalStatus::openValues())->count() : 0,
+                'done' => $cycle ? $cycle->appraisals()->where('status', AppraisalStatus::Completed->value)->count() : 0,
+                'disputed' => Appraisal::where('status', AppraisalStatus::Disputed->value)->count(),
+            ];
+        }
+        if ($cards) {
+            $panel += [
+                'cardRequests' => IdCard::where('status', 'requested')->count(), 'toPrint' => IdCard::where('status', 'approved')->count(),
+                'toCollect' => IdCard::where('status', 'printed')->count(),
+                'expiring' => IdCard::where('status', 'issued')->whereDate('expires_on', '<=', today()->addDays((int) Setting::get('id_card_notice_days', 30)))->count(),
+            ];
+        }
+
+        return $mine || $panel['toReview'] || $manager || $cards || $panel['promotions'] ? $panel : null;
     }
 }

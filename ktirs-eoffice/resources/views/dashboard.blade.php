@@ -425,6 +425,31 @@
         </section>
     @endif
 
+    @if($careerPanel)
+        @php $cp = $careerPanel; $tile = fn ($label, $n, $url, $warn = false) => ['label' => $label, 'n' => $n, 'url' => $url, 'warn' => $warn && $n]; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Appraisal, promotion and ID cards</h3><a href="{{ route('hr.appraisals.index') }}" class="text-sm text-brand-700 hover:underline">Appraisal</a></div>
+            @if($cp['mine'])
+                <p class="border-b border-gray-100 px-4 py-3 text-sm"><a href="{{ route('hr.appraisals.show', $cp['mine']->id) }}" class="font-medium text-brand-700 hover:underline">{{ $cp['mine']->status->value === 'self' ? 'Fill in your self-assessment for this year’s appraisal' : 'Your appraisal is ready: read it and sign it as seen' }}</a></p>
+            @endif
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-6">
+                @foreach(array_filter([
+                    $cp['toReview'] || $cp['manager'] ? $tile('Appraisals waiting for me', $cp['toReview'], route('hr.appraisals.index'), true) : null,
+                    $cp['promotions'] ? $tile('Promotion lists to approve', $cp['promotions'], route('hr.promotions.index'), true) : null,
+                    $cp['manager'] && $cp['cycle'] ? $tile($cp['cycle']->year.' appraisals still open', $cp['open'], route('hr.appraisals.index', ['year' => $cp['cycle']->year])) : null,
+                    $cp['manager'] && $cp['cycle'] ? $tile($cp['cycle']->year.' appraisals completed', $cp['done'], route('hr.appraisals.index', ['year' => $cp['cycle']->year, 'status' => 'completed'])) : null,
+                    $cp['manager'] ? $tile('Disagreements to settle', $cp['disputed'], route('hr.appraisals.index', ['status' => 'disputed']), true) : null,
+                    $cp['cards'] ? $tile('ID cards asked for', $cp['cardRequests'], route('hr.id-cards.index', ['view' => 'requested']), true) : null,
+                    $cp['cards'] ? $tile('ID cards to print', $cp['toPrint'], route('hr.id-cards.index', ['view' => 'approved']), true) : null,
+                    $cp['cards'] ? $tile('ID cards to hand over', $cp['toCollect'], route('hr.id-cards.index', ['view' => 'printed'])) : null,
+                    $cp['cards'] ? $tile('ID cards expiring soon', $cp['expiring'], route('hr.id-cards.index', ['view' => 'expiring']), true) : null,
+                ]) as $t)
+                    <div><dt class="text-gray-500">{{ $t['label'] }}</dt><dd class="text-2xl font-bold {{ $t['warn'] ? 'text-gold-800' : '' }}"><a href="{{ $t['url'] }}" class="hover:underline">{{ $t['n'] }}</a></dd></div>
+                @endforeach
+            </dl>
+        </section>
+    @endif
+
     @if($procurementPanel)
         @php $pp = $procurementPanel; @endphp
         <section class="card mt-6">

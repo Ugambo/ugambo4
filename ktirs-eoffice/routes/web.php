@@ -28,13 +28,17 @@ use App\Http\Controllers\Files\FileController;
 use App\Http\Controllers\Finance\BudgetController;
 use App\Http\Controllers\Finance\FinanceReportController;
 use App\Http\Controllers\Finance\PaymentController;
+use App\Http\Controllers\Hr\AppraisalController;
 use App\Http\Controllers\Hr\DisciplineController;
+use App\Http\Controllers\Hr\HrCareerReportController;
 use App\Http\Controllers\Hr\HrCasesReportController;
 use App\Http\Controllers\Hr\HrController;
+use App\Http\Controllers\Hr\IdCardController;
 use App\Http\Controllers\Hr\LeaveController;
 use App\Http\Controllers\Hr\LeaveTypeController;
 use App\Http\Controllers\Hr\MyRecordController;
 use App\Http\Controllers\Hr\PostingController;
+use App\Http\Controllers\Hr\PromotionController;
 use App\Http\Controllers\Hr\StaffController;
 use App\Http\Controllers\Hr\StaffDetailsController;
 use App\Http\Controllers\Hr\StaffImportController;
@@ -43,6 +47,7 @@ use App\Http\Controllers\Ict\AssetController as IctAssetController;
 use App\Http\Controllers\Ict\IctReportController;
 use App\Http\Controllers\Ict\LicenceController;
 use App\Http\Controllers\Ict\TicketController as IctTicketController;
+use App\Http\Controllers\IdCardVerifyController;
 use App\Http\Controllers\InternalAudit\EngagementController as AuditEngagementController;
 use App\Http\Controllers\InternalAudit\FindingController as InternalAuditFindingController;
 use App\Http\Controllers\InternalAudit\InternalAuditReportController;
@@ -143,6 +148,9 @@ Route::middleware('throttle:30,1')->group(function () {
     Route::get('/verify', [VerifyController::class, 'index'])->name('verify.index');
     Route::get('/verify/{code}', [VerifyController::class, 'show'])->where('code', '[A-Za-z0-9\-]{4,30}')->name('verify.show');
 });
+// Staff ID card check from the QR code on the card (public or login-only, as for documents)
+Route::get('/id/{code}', IdCardVerifyController::class)->where('code', '[A-Za-z0-9]{6,20}')->middleware('throttle:30,1')->name('id-cards.verify');
+Route::get('/id/{code}/photo', [IdCardVerifyController::class, 'photo'])->where('code', '[A-Za-z0-9]{6,20}')->middleware(['auth', 'throttle:30,1'])->name('id-cards.verify.photo');
 Route::post('/verify/{code}', [VerifyController::class, 'check'])->where('code', '[A-Za-z0-9\-]{4,30}')
     ->middleware('throttle:10,1')->name('verify.check');
 
@@ -260,6 +268,50 @@ Route::middleware('auth')->group(function () {
         Route::get('training/nominations/{nomination}/papers/{attachment}', [TrainingController::class, 'attachment'])->name('training.nominations.attachment');
 
         Route::get('discipline-training-reports/{report?}', [HrCasesReportController::class, 'show'])->name('cases-reports');
+
+        Route::get('appraisals', [AppraisalController::class, 'index'])->name('appraisals.index');
+        Route::post('appraisals/years', [AppraisalController::class, 'storeCycle'])->name('appraisals.cycles.store');
+        Route::put('appraisals/years/{cycle}', [AppraisalController::class, 'updateCycle'])->name('appraisals.cycles.update');
+        Route::post('appraisals/years/{cycle}/open', [AppraisalController::class, 'openCycle'])->name('appraisals.cycles.open');
+        Route::post('appraisals/years/{cycle}/add-missing', [AppraisalController::class, 'addMissing'])->name('appraisals.cycles.add-missing');
+        Route::post('appraisals/years/{cycle}/close', [AppraisalController::class, 'closeCycle'])->name('appraisals.cycles.close');
+        Route::get('appraisals/{appraisal}', [AppraisalController::class, 'show'])->name('appraisals.show');
+        Route::post('appraisals/{appraisal}/self', [AppraisalController::class, 'saveSelf'])->name('appraisals.self');
+        Route::post('appraisals/{appraisal}/report', [AppraisalController::class, 'report'])->name('appraisals.report');
+        Route::post('appraisals/{appraisal}/return', [AppraisalController::class, 'returnToOfficer'])->name('appraisals.return');
+        Route::post('appraisals/{appraisal}/countersign', [AppraisalController::class, 'countersign'])->name('appraisals.countersign');
+        Route::post('appraisals/{appraisal}/acknowledge', [AppraisalController::class, 'acknowledge'])->name('appraisals.acknowledge');
+        Route::post('appraisals/{appraisal}/settle', [AppraisalController::class, 'settle'])->name('appraisals.settle');
+        Route::post('appraisals/{appraisal}/officers', [AppraisalController::class, 'reassign'])->name('appraisals.reassign');
+        Route::post('appraisals/{appraisal}/cancel', [AppraisalController::class, 'cancel'])->name('appraisals.cancel');
+        Route::get('appraisals/{appraisal}/pdf', [AppraisalController::class, 'pdf'])->middleware('throttle:30,1')->name('appraisals.pdf');
+
+        Route::get('promotions', [PromotionController::class, 'index'])->name('promotions.index');
+        Route::post('promotions', [PromotionController::class, 'store'])->name('promotions.store');
+        Route::get('promotions/candidates/{candidate}', [PromotionController::class, 'candidate'])->name('promotions.candidates.show');
+        Route::post('promotions/candidates/{candidate}/recommend', [PromotionController::class, 'recommend'])->name('promotions.candidates.recommend');
+        Route::delete('promotions/candidates/{candidate}', [PromotionController::class, 'remove'])->name('promotions.candidates.remove');
+        Route::get('promotions/candidates/{candidate}/letter', [PromotionController::class, 'letter'])->middleware('throttle:30,1')->name('promotions.letter');
+        Route::get('promotions/{exercise}', [PromotionController::class, 'show'])->name('promotions.show');
+        Route::put('promotions/{exercise}', [PromotionController::class, 'update'])->name('promotions.update');
+        Route::post('promotions/{exercise}/find', [PromotionController::class, 'findDue'])->name('promotions.find');
+        Route::post('promotions/{exercise}/refresh', [PromotionController::class, 'refresh'])->name('promotions.refresh');
+        Route::post('promotions/{exercise}/add', [PromotionController::class, 'add'])->name('promotions.add');
+        Route::post('promotions/{exercise}/submit', [PromotionController::class, 'submit'])->name('promotions.submit');
+        Route::post('promotions/{exercise}/decide', [PromotionController::class, 'decide'])->name('promotions.decide');
+        Route::post('promotions/{exercise}/implement', [PromotionController::class, 'implement'])->name('promotions.implement');
+
+        Route::get('id-cards', [IdCardController::class, 'index'])->name('id-cards.index');
+        Route::post('id-cards', [IdCardController::class, 'store'])->name('id-cards.store');
+        Route::post('id-cards/approve-all', [IdCardController::class, 'approveAll'])->name('id-cards.approve-all');
+        Route::post('id-cards/print', [IdCardController::class, 'print'])->middleware('throttle:20,1')->name('id-cards.print');
+        Route::get('id-cards/{card}', [IdCardController::class, 'show'])->name('id-cards.show');
+        Route::get('id-cards/{card}/card.pdf', [IdCardController::class, 'view'])->middleware('throttle:30,1')->name('id-cards.view');
+        Route::post('id-cards/{card}/decide', [IdCardController::class, 'decide'])->name('id-cards.decide');
+        Route::post('id-cards/{card}/hand-over', [IdCardController::class, 'handOver'])->name('id-cards.hand-over');
+        Route::post('id-cards/{card}/end', [IdCardController::class, 'end'])->name('id-cards.end');
+
+        Route::get('appraisal-promotion-reports/{report?}', [HrCareerReportController::class, 'show'])->name('career-reports');
     });
 
     // Registry: incoming correspondence and the outgoing dispatch register (access checked in the controllers)
