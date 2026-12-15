@@ -73,7 +73,7 @@
                             <x-icon name="document" class="h-8 w-8 text-indigo-700" />
                             <div class="min-w-0 flex-1">
                                 <p class="truncate text-sm font-medium">{{ $a->original_name }}</p>
-                                <p class="text-xs text-gray-500">{{ $a->humanSize() }}</p>
+                                <p class="text-xs text-gray-500">{{ $a->humanSize() }} <x-text-status :attachment="$a" class="ml-1" /></p>
                             </div>
                             <a href="{{ route('attachments.show', [$a, 'inline' => 1]) }}" target="_blank" rel="noopener" class="btn-primary btn-sm">Read the letter</a>
                             <a href="{{ route('attachments.show', $a) }}" class="btn-secondary btn-sm">Download</a>
@@ -258,6 +258,7 @@
                             <span>📎</span>
                             <a href="{{ route('attachments.show', $a) }}" class="text-brand-700 hover:underline">{{ $a->original_name }}</a>
                             <span class="text-xs text-gray-500">{{ $a->humanSize() }}</span>
+                            <x-text-status :attachment="$a" />
                             @if($a->isImage() || $a->mime === 'application/pdf')
                                 <a href="{{ route('attachments.show', [$a, 'inline' => 1]) }}" target="_blank" rel="noopener" class="text-xs text-gray-600 underline">view</a>
                             @endif

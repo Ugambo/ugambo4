@@ -450,6 +450,25 @@
         </section>
     @endif
 
+    @if($recordsPanel)
+        @php $rp = $recordsPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Records</h3><a href="{{ route('records.retention.index') }}" class="text-sm text-brand-700 hover:underline">Retention and archive</a></div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-6">
+                @if($rp['toApprove'] || ! $rp['manages'])
+                    <div><dt class="text-gray-500">Disposal lists to approve</dt><dd class="text-2xl font-bold {{ $rp['toApprove'] ? 'text-gold-800' : '' }}"><a href="{{ route('records.disposals.index') }}" class="hover:underline">{{ $rp['toApprove'] }}</a></dd></div>
+                @endif
+                @if($rp['manages'])
+                    <div><dt class="text-gray-500">Closed files due now</dt><dd class="text-2xl font-bold {{ $rp['dueNow'] ? 'text-gold-800' : '' }}"><a href="{{ route('records.retention.index') }}" class="hover:underline">{{ $rp['dueNow'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Due within the notice period</dt><dd class="text-2xl font-bold"><a href="{{ route('records.retention.index') }}" class="hover:underline">{{ $rp['dueSoon'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Dormant open files</dt><dd class="text-2xl font-bold"><a href="{{ route('records.retention.index', ['view' => 'dormant']) }}" class="hover:underline">{{ $rp['dormant'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Approved, to destroy</dt><dd class="text-2xl font-bold {{ $rp['toDestroy'] ? 'text-gold-800' : '' }}"><a href="{{ route('records.disposals.index') }}" class="hover:underline">{{ $rp['toDestroy'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Attachments with no readable text</dt><dd class="text-2xl font-bold"><a href="{{ route('records.retention.index') }}" class="hover:underline">{{ $rp['unread'] }}</a></dd></div>
+                @endif
+            </dl>
+        </section>
+    @endif
+
     @if($procurementPanel)
         @php $pp = $procurementPanel; @endphp
         <section class="card mt-6">

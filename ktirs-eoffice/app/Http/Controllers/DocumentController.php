@@ -14,6 +14,7 @@ use App\Models\Directorate;
 use App\Models\Document;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
+use App\Models\LetterTemplate;
 use App\Models\OfficeFile;
 use App\Models\ReplyTracker;
 use App\Models\Setting;
@@ -27,6 +28,8 @@ use App\Services\DocumentWorkflow;
 use App\Services\Files\FileService;
 use App\Services\Finance\BudgetService;
 use App\Services\Hr\LeaveService;
+use App\Services\Records\TemplateService;
+use App\Services\Registry\DispatchMailer;
 use App\Services\Routing;
 use App\Support\Attachments;
 use App\Support\CorrespondenceAccess;
@@ -50,6 +53,7 @@ class DocumentController extends Controller
         private DocumentWorkflow $workflow,
         private Routing $routing,
         private DocumentPolicy $policy,
+        private TemplateService $templates,
     ) {}
 
     // ================================================================ lists
@@ -194,6 +198,15 @@ class DocumentController extends Controller
             }
         }
 
+        // Starting from a standard letter or memo
+        if (! $request->query('related') && ($templateId = (int) $request->query('template'))) {
+            $template = LetterTemplate::offeredTo($request->user())->find($templateId);
+            if ($template) {
+                $this->templates->apply($template, $doc, $request->user());
+                $template->increment('uses_count');
+            }
+        }
+
         return view('documents.form', $this->formData($request->user(), $doc));
     }
 
@@ -235,6 +248,7 @@ class DocumentController extends Controller
 
         return [
             'document' => $doc,
+            'templates' => $doc->exists ? collect() : LetterTemplate::offeredTo($user)->orderBy('name')->get(['id', 'name', 'document_type']),
             'types' => DocumentType::composable(),
             'urgencies' => Urgency::options(),
             'principals' => $user->currentPrincipals(),
@@ -318,6 +332,13 @@ class DocumentController extends Controller
             'meta.recipient_organisation' => ['nullable', 'string', 'max:200'],
             'meta.recipient_address' => ['nullable', 'string', 'max:500'],
             'meta.recipient_email' => ['nullable', 'email', 'max:150'],
+            'meta.recipient_cc' => ['nullable', 'string', 'max:500', function ($attribute, $value, $fail) {
+                foreach (DispatchMailer::addresses($value) as $address) {
+                    if (! filter_var($address, FILTER_VALIDATE_EMAIL)) {
+                        $fail("\"{$address}\" is not an email address.");
+                    }
+                }
+            }],
             'meta.salutation' => ['nullable', 'string', 'max:100'],
             'meta.their_reference' => ['nullable', 'string', 'max:100'],
             'meta.their_date' => ['nullable', 'date'],
@@ -539,7 +560,7 @@ class DocumentController extends Controller
             DocumentType::Voucher => ['payee_name', 'payee_bank', 'payee_account', 'budget_head', 'budget_line_id'],
             DocumentType::StoreRequisition => ['store_id', 'store', 'needed_by'],
             DocumentType::Report => ['period_from', 'period_to'],
-            DocumentType::Outgoing => ['recipient_name', 'recipient_title', 'recipient_organisation', 'recipient_address', 'recipient_email', 'salutation', 'their_reference', 'their_date'],
+            DocumentType::Outgoing => ['recipient_name', 'recipient_title', 'recipient_organisation', 'recipient_address', 'recipient_email', 'recipient_cc', 'salutation', 'their_reference', 'their_date'],
             default => [],
         };
 
@@ -578,6 +599,9 @@ class DocumentController extends Controller
         }
         if (! $type->hasItems() && $type !== DocumentType::LeaveApplication && HtmlBody::plain($body) === '') {
             $errors['body'] = 'Write the content before sending.';
+        }
+        if ($blanks = TemplateService::blanks($data['subject'] ?? null, $body)) {
+            $errors[str_contains((string) ($data['subject'] ?? ''), '[[') ? 'subject' : 'body'] = 'Fill in the parts left from the template: '.implode(', ', array_slice($blanks, 0, 5)).(count($blanks) > 5 ? ' …' : '').'.';
         }
         if ($type->hasItems() && ! $items) {
             $errors['items'] = 'Add at least one line.';

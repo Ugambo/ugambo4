@@ -70,6 +70,10 @@ use App\Http\Controllers\Procurement\PurchaseOrderController;
 use App\Http\Controllers\Procurement\PurchaseRequestController;
 use App\Http\Controllers\Procurement\SupplierController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Records\DisposalController;
+use App\Http\Controllers\Records\RetentionController;
+use App\Http\Controllers\Records\SearchController;
+use App\Http\Controllers\Records\TemplateController;
 use App\Http\Controllers\Registry\DispatchController;
 use App\Http\Controllers\Registry\IncomingController;
 use App\Http\Controllers\Reports\ReportController;
@@ -175,7 +179,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/drafts', [DocumentController::class, 'drafts'])->name('drafts.index');
     Route::get('/copied', [DocumentController::class, 'copied'])->name('copied.index');
     Route::get('/directorate-register', [DocumentController::class, 'register'])->name('register.index');
-    Route::get('/search', [DocumentController::class, 'search'])->name('search.index');
+    Route::get('/search', [SearchController::class, 'index'])->middleware('throttle:60,1')->name('search.index');
+    Route::get('/search/documents', [DocumentController::class, 'search'])->name('search.documents');
     Route::get('/documents/lookup', [DocumentController::class, 'lookup'])->middleware('throttle:60,1')->name('documents.lookup');
     Route::resource('documents', DocumentController::class)->except(['index']);
     Route::post('/documents/{document}/act', [DocumentController::class, 'act'])->name('documents.act');
@@ -325,6 +330,7 @@ Route::middleware('auth')->group(function () {
     Route::post('dispatch', [DispatchController::class, 'store'])->name('dispatch.store');
     Route::get('dispatch/{dispatch}', [DispatchController::class, 'show'])->name('dispatch.show');
     Route::post('dispatch/{dispatch}/dispatched', [DispatchController::class, 'markDispatched'])->middleware('throttle:20,1')->name('dispatch.dispatched');
+    Route::post('dispatch/{dispatch}/resend', [DispatchController::class, 'resend'])->middleware('throttle:10,1')->name('dispatch.resend');
     Route::post('dispatch/{dispatch}/confirm', [DispatchController::class, 'confirm'])->name('dispatch.confirm');
     Route::post('dispatch/{dispatch}/files', [DispatchController::class, 'addFiles'])->name('dispatch.files.store');
     Route::get('dispatch/{dispatch}/files/{attachment}', [DispatchController::class, 'file'])->name('dispatch.files.show');
@@ -349,6 +355,30 @@ Route::middleware('auth')->group(function () {
     Route::post('files/{file}/custodian', [FileActionController::class, 'custodian'])->name('files.custodian');
     Route::post('files/{file}/close', [FileActionController::class, 'close'])->name('files.close');
     Route::post('documents/{document}/file', [FileActionController::class, 'fileDocument'])->name('documents.file');
+
+    // Letters and records: templates, retention, archive and disposal (access checked in the controllers)
+    Route::prefix('records')->name('records.')->group(function () {
+        Route::get('templates', [TemplateController::class, 'index'])->name('templates.index');
+        Route::get('templates/create', [TemplateController::class, 'create'])->name('templates.create');
+        Route::post('templates', [TemplateController::class, 'store'])->name('templates.store');
+        Route::get('templates/{template}/edit', [TemplateController::class, 'edit'])->name('templates.edit');
+        Route::put('templates/{template}', [TemplateController::class, 'update'])->name('templates.update');
+        Route::delete('templates/{template}', [TemplateController::class, 'destroy'])->name('templates.destroy');
+
+        Route::get('retention', [RetentionController::class, 'index'])->name('retention.index');
+        Route::put('retention/rules', [RetentionController::class, 'updateRules'])->name('retention.rules');
+        Route::post('retention/files/{file}/archive', [RetentionController::class, 'archive'])->name('retention.archive');
+        Route::post('retention/files/{file}/keep', [RetentionController::class, 'keep'])->name('retention.keep');
+
+        Route::get('disposals', [DisposalController::class, 'index'])->name('disposals.index');
+        Route::get('disposals/create', [DisposalController::class, 'create'])->name('disposals.create');
+        Route::post('disposals', [DisposalController::class, 'store'])->name('disposals.store');
+        Route::get('disposals/{disposal}', [DisposalController::class, 'show'])->name('disposals.show');
+        Route::post('disposals/{disposal}/decide', [DisposalController::class, 'decide'])->name('disposals.decide');
+        Route::post('disposals/{disposal}/destroyed', [DisposalController::class, 'destroyed'])->name('disposals.destroyed');
+        Route::get('disposals/{disposal}/certificate.pdf', [DisposalController::class, 'certificate'])->middleware('throttle:30,1')->name('disposals.certificate');
+
+    });
 
     // Circulars (access checked in the policy)
     Route::get('circulars', [CircularController::class, 'index'])->name('circulars.index');

@@ -4,6 +4,7 @@ namespace App\Services\System;
 
 use App\Enums\Rank;
 use App\Models\User;
+use App\Services\Records\TextExtractor;
 use App\Support\Roles;
 use App\Support\TwoFactor;
 use Illuminate\Support\Carbon;
@@ -57,11 +58,18 @@ class SystemHealth
         $add('Jobs', 'Scheduler (cron)', $ago !== null && $ago <= 180 ? 'ok' : 'fail', $ago === null
             ? 'Has never run: add the cron entry (see DEPLOY.md). Without it no emails, reminders or backups go out.'
             : ($ago <= 180 ? 'last ran '.Carbon::createFromTimestamp($beat)->diffForHumans() : 'Last ran '.Carbon::createFromTimestamp($beat)->diffForHumans().': check the cron entry.'));
-        $pending = DB::table('jobs')->count();
-        $oldest = DB::table('jobs')->min('created_at');
+        $pending = DB::table('jobs')->where('queue', '!=', 'text')->count();
+        $oldest = DB::table('jobs')->where('queue', '!=', 'text')->min('created_at');
         $stuck = $oldest && now()->timestamp - (int) $oldest > 600;
         $add('Jobs', 'Queue', $stuck ? 'warn' : 'ok', $pending.' waiting'.($stuck ? ', the oldest for '.Carbon::createFromTimestamp($oldest)->diffForHumans(null, true).': is the scheduler running?' : ''));
         $failed = DB::table('failed_jobs')->where('failed_at', '>=', now()->subDays(7))->count();
+        if (TextExtractor::enabled()) {
+            $toRead = DB::table('jobs')->where('queue', 'text')->count();
+            $tools = array_filter(['PDF reader' => TextExtractor::pdfAvailable(), 'OCR (Tesseract)' => TextExtractor::ocrAvailable()], fn ($ok) => ! $ok);
+            $add('Jobs', 'Reading scans for search', $tools ? 'warn' : 'ok', ($tools
+                ? implode(' and ', array_keys($tools)).' not installed: '.(isset($tools['OCR (Tesseract)']) && count($tools) === 1 ? 'typed PDFs and Word files are read, scanned pages are not' : 'attachments are not read').' (see DEPLOY.md). '
+                : 'PDF reader and OCR installed. ').$toRead.' file(s) waiting to be read.');
+        }
         $add('Jobs', 'Failed jobs (7 days)', $failed ? 'warn' : 'ok', $failed ? $failed.' failed (usually email). See storage/logs; retry with php artisan queue:retry all.' : 'none');
 
         $status = BackupService::status();

@@ -9,15 +9,20 @@
         <span class="badge {{ $file->classification->badgeClasses() }}">{{ $file->classification->label() }}</span>
         <span class="badge bg-gray-100 text-gray-700">{{ $file->category->label() }}</span>
         @if($file->isClosed())<span class="badge bg-gray-200 text-gray-700">Closed {{ $file->closed_on?->format('j M Y') }}</span>@endif
+        @if($file->isArchived())<span class="badge bg-brand-100 text-brand-800">In the archive: box {{ $file->archive_box }}{{ $file->archive_location ? ', '.$file->archive_location : '' }}</span>
+        @elseif($file->isDestroyed())<span class="badge bg-red-100 text-red-800">Paper file destroyed{{ $file->disposal ? ' ('.$file->disposal->reference.')' : '' }}</span>
+        @elseif($file->isClosed() && $file->retention_due_on)<span class="badge {{ $file->retention_due_on->lte(today()) ? 'bg-gold-100 text-gold-800' : 'bg-gray-100 text-gray-600' }}">Kept until {{ $file->retention_due_on->format('j M Y') }}, then {{ strtolower(\App\Models\RetentionRule::for($file->category)->action->shortLabel()) }}</span>@endif
         @if($file->isOverdue())<span class="badge bg-red-100 text-red-800">Overdue for return</span>@endif
         <span class="ml-auto flex flex-wrap gap-2">
             @if($canRead)<a href="{{ route('files.index-pdf', $file) }}" target="_blank" rel="noopener" class="btn-secondary btn-sm">Print file index</a>@endif
             @if($canUpdate)
                 <a href="{{ route('files.edit', $file) }}" class="btn-secondary btn-sm">Edit details</a>
+                @if(! $file->archive_status)
                 <form method="POST" action="{{ route('files.close', $file) }}"
                       onsubmit="return confirm(@js($file->isClosed() ? 'Reopen this file?' : 'Close this file? Nothing more can be added until it is reopened.'))">
                     @csrf <button class="btn-secondary btn-sm">{{ $file->isClosed() ? 'Reopen file' : 'Close file' }}</button>
                 </form>
+                @endif
             @endif
             <a href="{{ route('files.index') }}" class="btn-secondary btn-sm">← File registry</a>
         </span>
@@ -95,6 +100,7 @@
                                                         <x-icon name="document" class="h-4 w-4 text-gray-500" />
                                                         <span class="max-w-[14rem] truncate">{{ $a->original_name }}</span>
                                                         <span class="text-gray-400">{{ $a->humanSize() }}</span>
+                                                        <x-text-status :attachment="$a" />
                                                         @if($a->isImage() || $a->mime === 'application/pdf')
                                                             <a href="{{ route('files.items.attachment', [$file, $item, $a, 'inline' => 1]) }}" target="_blank" rel="noopener" class="font-semibold text-brand-800 hover:underline">Read</a>
                                                         @endif

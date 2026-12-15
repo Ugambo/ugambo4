@@ -7,6 +7,7 @@ use App\Enums\DispatchStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
@@ -37,6 +38,7 @@ class Dispatch extends Model
             'dispatched_at' => 'datetime',
             'delivered_at' => 'datetime',
             'emailed_by_system' => 'boolean',
+            'cc_emails' => 'array',
         ];
     }
 
@@ -68,6 +70,12 @@ class Dispatch extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** Emails the e-Office sent (or tried to send) with the letter, oldest first. */
+    public function emails(): HasMany
+    {
+        return $this->hasMany(DispatchEmail::class)->orderBy('id');
     }
 
     public function attachments(): MorphMany

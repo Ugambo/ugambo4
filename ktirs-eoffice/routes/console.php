@@ -11,9 +11,16 @@ use Illuminate\Support\Facades\Schedule;
 
 // Process queued emails/notifications for up to ~50 seconds each minute, then exit.
 // No long-running worker is needed on shared hosting.
-Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')
+Schedule::command('queue:work --queue=default --stop-when-empty --tries=3 --max-time=50')
     ->everyMinute()
     ->withoutOverlapping(5);
+
+// Reading the text of attachments (OCR of a scan can take minutes) has a worker of
+// its own, in the background, so emails never wait behind it.
+Schedule::command('queue:work --queue=text --stop-when-empty --tries=2 --max-time=50 --timeout=600')
+    ->everyMinute()
+    ->withoutOverlapping(15)
+    ->runInBackground();
 
 // Daily reminder of overdue items (working days only)
 Schedule::command('eoffice:overdue-reminders')->weekdays()->at('07:30');
@@ -45,6 +52,7 @@ Schedule::command('procurement:reminders')->weekdays()->at('08:45');
 Schedule::command('discipline:reminders')->weekdays()->at('08:50');
 Schedule::command('training:reminders')->weekdays()->at('08:55');
 Schedule::command('hr:career-reminders')->weekdays()->at('08:58');
+Schedule::command('records:reminders')->mondays()->at('09:12');
 Schedule::command('meetings:reminders')->weekdays()->at('07:45');
 Schedule::command('correspondence:reminders')->weekdays()->at('07:35');
 Schedule::command('diary:programme')->weekdays()->at('07:10');

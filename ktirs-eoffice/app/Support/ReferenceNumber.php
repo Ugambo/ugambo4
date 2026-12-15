@@ -13,6 +13,7 @@ use App\Models\AuditQuery;
 use App\Models\Circular;
 use App\Models\DisciplinaryCase;
 use App\Models\Dispatch;
+use App\Models\Disposal;
 use App\Models\Document;
 use App\Models\DocumentSequence;
 use App\Models\EnforcementCase;
@@ -246,7 +247,7 @@ final class ReferenceNumber
         return self::make($committeeCode, 'MTG', fn (string $ref) => Meeting::where('number', $ref)->exists());
     }
 
-    /** Dispatch register number, e.g. KTIRS/REG/DSP/2027/0001. */
+    /** Dispatch register number, e.g. KTIRS/REG/DIS/2027/0001. */
     public static function dispatch(): string
     {
         return self::make(self::REGISTRY, 'DSP', fn (string $ref) => Dispatch::where('dispatch_number', $ref)->exists());
@@ -273,6 +274,12 @@ final class ReferenceNumber
         }
 
         return $fileNumber;
+    }
+
+    /** Disposal (destruction of closed files) reference, e.g. KTIRS/REG/DIS/2027/0001. */
+    public static function disposal(): string
+    {
+        return self::make(self::REGISTRY, 'DIS', fn (string $ref) => Disposal::where('reference', $ref)->exists());
     }
 
     private static function make(string $dir, string $type, callable $taken): string

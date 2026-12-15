@@ -6,7 +6,6 @@ use App\Enums\DeliveryMethod;
 use App\Enums\DispatchStatus;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
-use App\Mail\LetterDispatched;
 use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\User;
@@ -22,7 +21,6 @@ use App\Support\ScanBundler;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -117,6 +115,7 @@ class RegistryService
                 'notes' => $minute,
             ]);
             $dispatch->document_id = $doc->id;
+            $dispatch->cc_emails = DispatchMailer::addresses($meta['recipient_cc'] ?? null) ?: null;
             // Dispatched by the office of whoever signed it (a Director's letters go through their ED's office)
             $office = Office::principalFor($doc->finalApprover ?? $principal);
             $dispatch->office_id = $office?->id;
@@ -176,20 +175,21 @@ class RegistryService
             throw ValidationException::withMessages(['method' => 'This letter has already been dispatched.']);
         }
         $method = DeliveryMethod::from($data['method']);
-        $signed = null;
         if ($emailNow) {
             if ($method !== DeliveryMethod::Email) {
                 throw ValidationException::withMessages(['email_now' => 'Choose "Email" as the method to send it by email.']);
             }
-            $signed = $dispatch->attachments()->where('category', 'signed_copy')->where('mime', 'application/pdf')->latest('id')->first();
-            if (! $signed) {
+            if (! app(DispatchMailer::class)->signedCopy($dispatch)) {
                 throw ValidationException::withMessages(['email_now' => 'There is no signed PDF to send. Upload the signed copy first, or send it from your mailbox and upload proof.']);
             }
         }
 
-        DB::transaction(function () use ($dispatch, $data, $proofs, $emailNow, $by, $method, $signed) {
+        DB::transaction(function () use ($dispatch, $data, $proofs, $emailNow, $by, $method) {
             if ($method === DeliveryMethod::Email && ! empty($data['addressee_email'])) {
                 $dispatch->addressee_email = $data['addressee_email'];
+            }
+            if ($method === DeliveryMethod::Email) {
+                $dispatch->cc_emails = ($data['cc_emails'] ?? []) ?: null;
             }
             $dispatch->method = $method;
             $dispatch->dispatched_at = Carbon::parse($data['dispatched_at'] ?? now());
@@ -205,11 +205,11 @@ class RegistryService
             Attachments::storeMany($proofs, $dispatch, $by, 'proof');
 
             if ($emailNow) {
-                Mail::to($dispatch->addressee_email)->queue(new LetterDispatched($dispatch, $signed));
+                app(DispatchMailer::class)->send($dispatch, $dispatch->addressee_email, $dispatch->cc_emails ?? [], (bool) ($data['with_enclosures'] ?? false), $by);
             }
 
             if ($dispatch->document) {
-                $how = $method->label().($emailNow ? ' to '.$dispatch->addressee_email.' from the e-Office' : '')
+                $how = $method->label().($emailNow ? ' to '.$dispatch->addressee_email.($dispatch->cc_emails ? ' (copy to '.implode(', ', $dispatch->cc_emails).')' : '').' from the e-Office' : '')
                     .($dispatch->courier_name ? ' ('.$dispatch->courier_name.($dispatch->tracking_number ? ', '.$dispatch->tracking_number : '').')' : '');
                 $this->workflow->recordDispatched($dispatch->document, $by,
                     'Dispatched '.$dispatch->dispatched_at->format('j M Y').': '.$how.'. Register no. '.$dispatch->dispatch_number.'.',

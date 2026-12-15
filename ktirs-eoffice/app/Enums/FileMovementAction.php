@@ -13,6 +13,9 @@ enum FileMovementAction: string
     case CustodianChanged = 'custodian_changed';
     case Closed = 'closed';
     case Reopened = 'reopened';
+    case Archived = 'archived';
+    case Reviewed = 'reviewed';
+    case Destroyed = 'destroyed';
 
     public function label(): string
     {
@@ -25,6 +28,9 @@ enum FileMovementAction: string
             self::CustodianChanged => 'Custodian changed',
             self::Closed => 'File closed',
             self::Reopened => 'File reopened',
+            self::Archived => 'Sent to the archive',
+            self::Reviewed => 'Retention reviewed',
+            self::Destroyed => 'Destroyed (approved disposal)',
         };
     }
 
@@ -36,7 +42,9 @@ enum FileMovementAction: string
             self::Requested => 'bg-gold-500',
             self::Declined => 'bg-red-500',
             self::CustodianChanged => 'bg-violet-500',
-            self::Closed, self::Reopened => 'bg-slate-500',
+            self::Closed, self::Reopened, self::Reviewed => 'bg-slate-500',
+            self::Archived => 'bg-brand-800',
+            self::Destroyed => 'bg-red-700',
         };
     }
 }

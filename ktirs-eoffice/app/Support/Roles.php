@@ -82,6 +82,9 @@ final class Roles
     /** Open files, keep the file register, issue and receive files. */
     public const MANAGE_FILES = 'manage files';
 
+    /** Keep the standard letter and memo templates of every office. */
+    public const MANAGE_TEMPLATES = 'manage letter templates';
+
     /** Register and maintain staff records, postings, status, leave. */
     public const MANAGE_STAFF = 'manage staff records';
 
@@ -249,9 +252,10 @@ final class Roles
                 self::MANAGE_SETTINGS,
                 self::MANAGE_DELEGATIONS,
                 self::VIEW_AUDIT_LOG,
+                self::MANAGE_TEMPLATES,
             ],
             self::HR => [self::HANDLE_HR, self::MANAGE_STAFF, self::VIEW_STAFF, self::MANAGE_TRAINING, self::MANAGE_APPRAISAL, self::MANAGE_ID_CARDS],
-            self::REGISTRY => [self::MANAGE_REGISTRY, self::MANAGE_FILES],
+            self::REGISTRY => [self::MANAGE_REGISTRY, self::MANAGE_FILES, self::MANAGE_TEMPLATES],
             self::SECRETARY => [],
             // Explicit audit rights over non-confidential documents. Confidential
             // access is a separate permission granted directly to a named user.

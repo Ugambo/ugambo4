@@ -8,6 +8,7 @@ use App\Enums\AuditStatus;
 use App\Enums\CircularStatus;
 use App\Enums\DisciplineStatus;
 use App\Enums\DispatchStatus;
+use App\Enums\DisposalStatus;
 use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\EngagementStatus;
@@ -28,6 +29,7 @@ use App\Models\AppointmentRequest;
 use App\Models\Appraisal;
 use App\Models\AppraisalCycle;
 use App\Models\Assessment;
+use App\Models\Attachment;
 use App\Models\AuditCase;
 use App\Models\AuditEngagement;
 use App\Models\AuditQuery;
@@ -39,6 +41,7 @@ use App\Models\DiaryEntry;
 use App\Models\Directorate;
 use App\Models\DisciplinaryCase;
 use App\Models\Dispatch;
+use App\Models\Disposal;
 use App\Models\Document;
 use App\Models\EnforcementCase;
 use App\Models\FileRequest;
@@ -87,6 +90,7 @@ use App\Models\VoucherAuditCheck;
 use App\Services\Diary\DiaryService;
 use App\Services\Finance\BudgetService;
 use App\Services\Finance\PaymentService;
+use App\Services\Records\RetentionService;
 use App\Services\Revenue\ReturnService;
 use App\Services\RoadTax\CollectionService;
 use App\Support\AppraisalAccess;
@@ -101,6 +105,7 @@ use App\Support\LegalAccess;
 use App\Support\MeetingAccess;
 use App\Support\Office;
 use App\Support\ProcurementAccess;
+use App\Support\RecordsAccess;
 use App\Support\RevenueAccess;
 use App\Support\RoadTaxAccess;
 use App\Support\TaxAdminAccess;
@@ -456,8 +461,10 @@ class DashboardController extends Controller
 
         $hrCasesPanel = $this->hrCasesPanel($user);
         $careerPanel = $this->careerPanel($user);
+        $recordsPanel = $this->recordsPanel($user);
 
         return view('dashboard', [
+            'recordsPanel' => $recordsPanel,
             'hrCasesPanel' => $hrCasesPanel,
             'careerPanel' => $careerPanel,
             'meetingsPanel' => $meetingsPanel,
@@ -550,5 +557,29 @@ class DashboardController extends Controller
         }
 
         return $mine || $panel['toReview'] || $manager || $cards || $panel['promotions'] ? $panel : null;
+    }
+
+    /** Registry: files due under the retention rules and disposals; the EC: disposal lists to approve. */
+    private function recordsPanel(User $user): ?array
+    {
+        if (! RecordsAccess::manages($user) && ! $user->isEc()) {
+            return null;
+        }
+        $retention = app(RetentionService::class);
+        $panel = [
+            'manages' => RecordsAccess::manages($user),
+            'toApprove' => $user->isEc() ? Disposal::where('status', DisposalStatus::Proposed->value)->count() : 0,
+        ];
+        if ($panel['manages']) {
+            $panel += [
+                'dueNow' => $retention->dueQuery(false)->count(),
+                'dueSoon' => $retention->dueQuery()->count(),
+                'dormant' => $retention->dormantQuery()->count(),
+                'toDestroy' => Disposal::where('status', DisposalStatus::Approved->value)->count(),
+                'unread' => Attachment::whereIn('text_status', [Attachment::TEXT_EMPTY, Attachment::TEXT_FAILED])->count(),
+            ];
+        }
+
+        return $panel['manages'] || $panel['toApprove'] ? $panel : null;
     }
 }

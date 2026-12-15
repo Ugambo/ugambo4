@@ -110,7 +110,12 @@ morning, and your heads see it on their dashboards.
 
 - **Sent**: what you sent, and where each item is now.
 - **Copied to me**: items you were copied on.
-- **Search**: by reference, subject, text, sender, date, type or status. You only find what you are allowed to see.
+- **Search** (the box at the top of every page): type a few words. It looks in documents (and the text of
+  their attachments and scans), files, dispatches, circulars, meetings, staff and the registers you work with,
+  and shows the results by module with your words marked. Every word must appear. You only find what you are
+  allowed to open. *Search documents with filters* searches documents by reference, sender, date, type or status.
+- **Templates**: on *Compose*, *Start from a template* fills in a standard letter or memo with your name, unit and
+  the date. Complete the parts in [[double brackets]]: the document is not sent until they are done.
 - **Files** (under Records): the files you may see, with every document filed in them.
 - **Organisation**: the structure of the Service and who heads each part.
 
@@ -351,6 +356,26 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
 *Records → Visitors (front desk)*: sign in each visitor for the EC or an ED (pick the office, or an appointment expected
 today), with their name, organisation, phone, visitor tag and purpose. The principal and their P.A.s are told someone is
 waiting. The list shows where each visitor is (waiting, seen, sent to another officer); *Sign out* as they leave.
+
+## Registry: letters and records
+
+- **Letter templates** (*Records → Letter templates*): add the standard letters and memos the Service uses.
+  Fields such as `{author}`, `{unit}` and `{date}` are filled in for the writer; parts in `[[double
+  brackets]]` are for the writer to complete. A template is for everyone or for one directorate. Directors can
+  keep their own directorate's templates.
+- **Emailing a letter:** when you dispatch by email, check the copies (cc) the writer named and tick *Attach the
+  enclosures too* if they should go too. Files that would make the email too large are left out and named in it.
+  The dispatch shows every email sent; *Email the letter again* resends it, to the same or another address.
+- **Retention and archive** (*Records → Retention and archive*):
+  - *Coming due* lists closed files whose retention period has run (or runs within 90 days). Under *Act on it*: *Send to
+    the archive* (the box and shelf), *Keep it longer* (years and the reason), or *Propose for destruction*.
+  - *Dormant open files* lists open files with nothing filed for years: close those no longer in use.
+  - *Retention rules* sets, for each kind of file, the years kept after closing and what happens then.
+- **Destruction:** *New disposal list* (or *Propose for destruction* on a file): tick the files, give the reason
+  and the method, and *Send for approval*. The Executive Chairman approves the list. Once the files are destroyed, record the date and the witness, and print the
+  certificate of destruction for the records.
+- **Executive Chairman:** a disposal list waiting appears on your dashboard. Open it, check the files, and
+  approve or decline (with a reason).
 
 ## Registry: replies to our letters
 

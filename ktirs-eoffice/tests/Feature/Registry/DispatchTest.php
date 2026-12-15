@@ -120,7 +120,8 @@ class DispatchTest extends RegistryTestCase
             'method' => 'email', 'dispatched_at' => now()->format('Y-m-d H:i'), 'email_now' => '1', 'addressee_email' => 'accounts@sunrise.example',
         ])->assertSessionHasNoErrors();
 
-        Mail::assertQueued(LetterDispatched::class, fn ($mail) => $mail->hasTo('accounts@sunrise.example') && $mail->dispatch->is($dispatch));
+        Mail::assertSent(LetterDispatched::class, fn ($mail) => $mail->hasTo('accounts@sunrise.example') && $mail->dispatch->is($dispatch));
+        $this->assertSame('sent', $dispatch->emails()->sole()->status);
         $dispatch->refresh();
         $this->assertTrue($dispatch->emailed_by_system);
         $this->assertSame('accounts@sunrise.example', $dispatch->addressee_email);

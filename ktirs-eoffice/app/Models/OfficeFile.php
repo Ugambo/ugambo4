@@ -28,6 +28,11 @@ class OfficeFile extends Model
 
     public const CLOSED = 'closed';
 
+    // Records stage of a closed file (archive_status)
+    public const ARCHIVED = 'archived';
+
+    public const DESTROYED = 'destroyed';
+
     protected $fillable = [
         'title', 'description', 'category', 'classification', 'directorate_id', 'department_id',
         'location', 'staff_record_id', 'tags', 'opened_on',
@@ -45,13 +50,16 @@ class OfficeFile extends Model
             'closed_on' => 'date',
             'due_back_on' => 'date',
             'held_since' => 'datetime',
+            'retention_due_on' => 'date',
+            'archived_on' => 'date',
+            'reviewed_on' => 'date',
         ];
     }
 
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->useLogName('files')
-            ->logOnly(['file_number', 'title', 'category', 'classification', 'status', 'directorate_id', 'department_id', 'custodian_id', 'holder_id', 'location'])
+            ->logOnly(['file_number', 'title', 'category', 'classification', 'status', 'directorate_id', 'department_id', 'custodian_id', 'holder_id', 'location', 'retention_due_on', 'archive_status', 'archive_box', 'archive_location'])
             ->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 
@@ -103,6 +111,32 @@ class OfficeFile extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(Document::class, 'file_id');
+    }
+
+    public function disposal(): BelongsTo
+    {
+        return $this->belongsTo(Disposal::class);
+    }
+
+    public function archiver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'archived_by');
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->archive_status === self::ARCHIVED;
+    }
+
+    public function isDestroyed(): bool
+    {
+        return $this->archive_status === self::DESTROYED;
+    }
+
+    /** Closed, its retention period has run, and nothing has been done about it yet. */
+    public function isDueForRetention(): bool
+    {
+        return $this->isClosed() && $this->archive_status === null && $this->retention_due_on && $this->retention_due_on->lte(today());
     }
 
     public function isClosed(): bool

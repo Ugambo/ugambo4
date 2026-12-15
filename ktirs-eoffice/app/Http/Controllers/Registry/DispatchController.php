@@ -11,6 +11,7 @@ use App\Models\Dispatch;
 use App\Models\Document;
 use App\Models\Setting;
 use App\Policies\DocumentPolicy;
+use App\Services\Registry\DispatchMailer;
 use App\Services\Registry\RegistryService;
 use App\Support\Attachments;
 use App\Support\CsvReader;
@@ -114,7 +115,7 @@ class DispatchController extends Controller
     public function show(Request $request, Dispatch $dispatch): View
     {
         $this->authorize('view', $dispatch);
-        $dispatch->load('document', 'directorate', 'requester', 'dispatcher', 'creator', 'attachments.uploader');
+        $dispatch->load('document.attachments', 'directorate', 'requester', 'dispatcher', 'creator', 'attachments.uploader', 'emails.sender');
 
         return view('registry.dispatch.show', [
             'dispatch' => $dispatch,
@@ -122,6 +123,7 @@ class DispatchController extends Controller
             'methods' => DeliveryMethod::options(),
             'hasSignedPdf' => $dispatch->attachments->contains(fn ($a) => $a->category === 'signed_copy' && $a->mime === 'application/pdf'),
             'maxUploadMb' => Setting::get('max_upload_mb'),
+            'enclosures' => $dispatch->document?->attachments ?? collect(),
         ]);
     }
 
@@ -150,6 +152,8 @@ class DispatchController extends Controller
             'tracking_number' => ['nullable', 'string', 'max:120'],
             'addressee_email' => [Rule::requiredIf($method === DeliveryMethod::Email->value && ! $dispatch->addressee_email), 'nullable', 'email', 'max:150'],
             'email_now' => ['boolean'],
+            'cc_emails' => ['nullable', 'string', 'max:500', $this->emailList()],
+            'with_enclosures' => ['boolean'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'proofs' => ['nullable', 'array', 'max:5'],
             'proofs.*' => ['file', 'max:'.Attachments::maxKilobytes(), 'mimes:pdf,jpg,jpeg,png'],
@@ -161,11 +165,38 @@ class DispatchController extends Controller
 
         // The "send by email" box only means something when the method is email
         $emailNow = $data['method'] === DeliveryMethod::Email->value && $request->boolean('email_now');
+        $data['cc_emails'] = DispatchMailer::addresses($data['cc_emails'] ?? null);
+        $data['with_enclosures'] = $request->boolean('with_enclosures');
         $this->registry->dispatch($dispatch, $data, $request->file('proofs', []), $emailNow, $request->user());
 
         return redirect()->route('dispatch.show', $dispatch)->with('status', $emailNow
             ? 'Dispatched: the signed letter is being emailed to '.$dispatch->fresh()->addressee_email.'.'
             : 'Dispatch recorded.');
+    }
+
+    /** Emails a dispatched letter again (to the same or a corrected address). */
+    public function resend(Request $request, Dispatch $dispatch, DispatchMailer $mailer): RedirectResponse
+    {
+        $this->authorize('update', $dispatch);
+        $data = $request->validate([
+            'to_email' => ['required', 'email', 'max:150'],
+            'cc_emails' => ['nullable', 'string', 'max:500', $this->emailList()],
+            'with_enclosures' => ['boolean'],
+        ], [], ['to_email' => 'email address']);
+        $mailer->resend($dispatch, strtolower($data['to_email']), DispatchMailer::addresses($data['cc_emails'] ?? null), $request->boolean('with_enclosures'), $request->user());
+
+        return redirect()->route('dispatch.show', $dispatch)->with('status', 'The letter is being emailed to '.$data['to_email'].'. The email log below shows when it has gone.');
+    }
+
+    private function emailList(): \Closure
+    {
+        return function ($attribute, $value, $fail) {
+            foreach (DispatchMailer::addresses($value) as $address) {
+                if (! filter_var($address, FILTER_VALIDATE_EMAIL)) {
+                    $fail("\"{$address}\" is not an email address.");
+                }
+            }
+        };
     }
 
     public function confirm(Request $request, Dispatch $dispatch): RedirectResponse

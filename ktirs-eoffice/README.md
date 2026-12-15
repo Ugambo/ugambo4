@@ -39,6 +39,7 @@ files and approvals moving online between directorates.
 | 16 | Procurement and assets: purchase requests from units, recommended by the head of unit and approved within the budget line by the Director, the ED or the EC according to the sum; Procurement checks the need (supplied from Store or bought), records quotations side by side and awards (a reason if not the lowest or too few quotations; above the approved sum, back for approval); the LPO or award of contract on the letterhead (PDF); goods received by the storekeeper straight into Stores, services and works certified by the department; the payment voucher drafted for the department; the suppliers register (suspended, blacklisted); the fixed asset register (furniture, buildings, generators and more) with tags, transfers, repairs and disposal; reminders and reports | **Done** |
 | 17 | HR discipline and training: queries to officers by their heads or the discipline officers, with a date to reply; the reply considered, then closed, sent for a decision or referred to a disciplinary panel with a hearing; minor penalties decided by the Director of Human Capital Management, heavier ones and cases on Directors by the EC; appeals to the EC; the officer sees only what concerns them; query, decision and appeal letters (PDF) filed in the personal file; the yearly training plan approved by the EC; requests, nominations, approval and places; attendance; reports back, with the training put on the HR record; reminders and reports | **Done** |
 | 18 | HR appraisal, promotion and ID cards: the yearly appraisal opened by HR for every officer, with a self-assessment, scores on ten factors by the reporting officer, the countersigning officer's view, and the officer's signature as seen (or a disagreement settled by HR); the appraisal form (PDF); the promotion exercise: officers due by years on grade, with their appraisal scores, open cases, penalties and the examination, recommended by HR and approved by the EC, then put on the records with a promotion letter (PDF); staff ID cards asked for, approved, printed with the photo and a QR code, handed over, replaced, renewed and withdrawn, with a public page to check a card; reminders and reports | **Done** |
+| 19 | Letters and records: standard letter and memo templates with the writer's details filled in and blanks to complete before sending; outgoing letters emailed with copies (cc), the enclosures within a size limit, a log of every email and *Email again*; the text of attachments and scans read so they can be searched (OCR when Tesseract is installed); one search across documents, files, papers, dispatches, circulars, meetings, staff, taxpayers and the case registers, each by its own access rules; retention rules by kind of file, closed files due listed for review, the archive with box and shelf, and destruction only on a list approved by the EC, with a certificate (PDF); a weekly reminder | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -1736,6 +1737,79 @@ counted, the examination grade and pass mark, the grade levels passed over and t
 under *Settings → HR appraisal, promotion and ID cards*. Add passport photos to the staff records before printing
 cards.
 
+## What Phase 19 contains: letters and records
+
+- **Letter and memo templates** (*Records → Letter templates*):
+  - A template holds a kind of document (memo, letter, outgoing letter or report), a subject, a body and, for
+    letters, the salutation. It is for everyone or for one directorate only.
+  - Fields in curly brackets are filled in when the writer starts from it: `{date}`, `{author}`,
+    `{author_designation}`, `{unit}`, `{office}`, `{organisation}`, `{org_short}`, `{chairman}`.
+  - Parts in double square brackets, such as `[[name of taxpayer]]`, are for the writer to complete. A document
+    with any left is kept as a draft and is not sent until they are filled in.
+  - Writers pick a template at the top of *Compose*, or *Use* on the templates page. Registry (and the Super
+    Admin) keep all templates; a Director keeps those of their own directorate. Removing one does not affect
+    documents already written from it.
+- **Emailing outgoing letters** (an upgrade of Phase 5):
+  - The writer can name copies (cc) on an outgoing letter; Registry can change them when dispatching.
+  - Registry chooses whether to send the enclosures with the signed copy. Files above the size limit (15 MB in
+    all, by default) are left out and named in the email, so the addressee knows to ask.
+  - Every email is logged on the dispatch (to, copies, files, sent or failed, by whom). *Email the letter again*
+    sends it once more, to the same or another address.
+- **Searching scans and attachments:**
+  - The text of PDFs, Word files and plain text files is read when they are uploaded, in the background, and
+    added to the search. Scanned pages and photographs are read by OCR when Tesseract is installed on the server
+    (see DEPLOY.md); without it, typed PDFs and Word files are still read.
+  - Each attachment shows whether its text was read (*Searchable*, *Searchable (read by OCR)*, *No readable
+    text*, *Reading the text…*).
+  - `php artisan records:read-attachments` reads the files uploaded before this phase (`--again` for those that
+    gave no text or failed, `--now` to read them at once rather than in the queue).
+- **One search** (the box at the top of every page, or *Search*):
+  - Finds the words in documents (subject, reference, text, attachments), files and their papers, dispatches,
+    circulars, meetings, staff, taxpayers, service desk cases, legal matters, purchase requests and ICT help desk
+    requests. Every word must appear.
+  - Each module keeps its own access rules: an officer only finds what they could open.
+  - Results are grouped by module, with the words marked. Choose one module to see up to 50 of its results. The
+    full documents search is still there (*Search documents with filters*).
+- **Retention and archive** (*Records → Retention and archive*):
+  - A rule for each kind of file: how many years after closing it is kept, then what happens: archive (kept for
+    good), review or destroy. Defaults: personal 10 years (review), policy 10 (archive), subject 7 (review),
+    taxpayer 6 (review), administrative 5 (destroy), legal 12 (review), project 7 (review), other 5 (review).
+    Registry and the Super Admin can change them; closed files waiting get their new dates.
+  - Closing a file sets the date its period runs out. *Coming due* lists closed files whose period has run or runs within
+    90 days. Registry sends each to the archive (box, shelf), keeps it longer after review (with a reason), or puts
+    it on a disposal list. *Dormant open files* lists open files with nothing filed for 3 years, worth closing.
+  - A file in the archive is not reopened: a new volume is opened instead.
+- **Destruction:**
+  - Registry proposes a list of files with the reason and the method (shredding, pulping, burning or other).
+    Files kept for good, files not yet due, files lent out and personal files of officers still in service are
+    refused, with the reason.
+  - The Executive Chairman approves or declines (with a reason; the files then go back to the list due).
+  - Once done, Registry records the date and the witness. The files are marked destroyed on their movement
+    cards, and the certificate of destruction (PDF, on the letterhead) lists them.
+- **Reminders:** `records:reminders` (Mondays, 09:12) tells Registry how many files are due and which approved lists
+  are still to be carried out, and tells the EC of lists waiting a week or more.
+- **Dashboard:** Registry sees files due, dormant files, lists to carry out and attachments whose text could not be
+  read; the EC sees lists waiting for approval.
+- **Demo data:**
+  - six templates (an acknowledgment, a request for documents from a taxpayer, a reminder of annual returns, an
+    invitation to a meeting, a release for training and a monthly report);
+  - seven old closed files: a policy file in the archive (box A-014), a cleaning contract file destroyed under an
+    approved list, two files on a list waiting for the EC (DEMO-0001), and others due for review;
+  - the text of the demo attachments read.
+
+### Upgrading an existing install to Phase 19
+
+```bash
+php artisan migrate                                          # templates, attachment text, email log, retention rules, disposals
+php artisan db:seed --class=RolesAndPermissionsSeeder --force   # Registry keeps letter templates
+php artisan records:read-attachments                         # queue the text of older attachments to be read
+php artisan optimize
+```
+
+To read scanned pages, install Tesseract and Poppler on the server (`tesseract-ocr` and `poppler-utils`); see
+DEPLOY.md. Reading scans, the OCR language and pages, the email size limit, and the retention notice and dormant
+years are under *Settings → Letters and records*.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -1760,7 +1834,7 @@ replies due and overdue, replies awaited past their date) and `diary:programme` 
 for each office, engagements for those invited, appointment requests waiting) and `travel:reminders` (weekdays, 08:35: travel to recommend or approve, advances to pay,
 retirements to check, due and overdue) and `internal-audit:reminders` (weekdays, 08:40: audit query replies and finding
 responses due and overdue, actions to verify, vouchers waiting for the check, audits running late) and `procurement:reminders` (weekdays, 08:45: requests waiting for a
-decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `eoffice:backup` runs nightly at 01:30 (and within a minute of
+decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -1956,6 +2030,11 @@ app/Http/Controllers/IdCardVerifyController.php   the public page a card's QR co
 app/Console/Commands/CareerReminders.php
 app/Support/{Letterhead,AmountInWords}.php   the official papers' head and band; sums in words for vouchers
 resources/views/pdf/{letter,memo,voucher}.blade.php   letter paper, internal memo, KTT 44 payment voucher
+app/Models/{LetterTemplate,RetentionRule,Disposal,DispatchEmail}.php   templates, retention rules, disposal lists, the email log
+app/Services/Records/{TemplateService,TextExtractor,GlobalSearch,RetentionService}.php   filling templates, reading attachments (PDF, Word, OCR), one search, retention and disposal
+app/Services/Registry/DispatchMailer.php   emailing a dispatched letter with copies and enclosures
+app/Http/Controllers/Records/{SearchController,TemplateController,RetentionController,DisposalController}.php
+app/Console/Commands/{RecordsReminders,ReadAttachments}.php   records:reminders, records:read-attachments
 app/Support/TwoFactor.php              two-step sign-in: secrets, QR code, codes without replay, recovery codes
 app/Http/Controllers/TwoFactorController.php, Auth/TwoFactorChallengeController.php   set-up and the code at sign-in
 app/Http/Middleware/RequireTwoFactor.php   sends those who must use it to the set-up page

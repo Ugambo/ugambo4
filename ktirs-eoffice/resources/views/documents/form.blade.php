@@ -49,6 +49,21 @@
 
         {{-- Type --}}
         <div class="card card-body">
+            @if(! $editing && $templates->isNotEmpty())
+                <div class="mb-4 flex flex-wrap items-end gap-2 border-b border-gray-100 pb-4">
+                    <div class="min-w-0 flex-1 sm:max-w-md">
+                        <label for="template" class="form-label">Start from a template</label>
+                        <select id="template" class="form-input" onchange="if (this.value) window.location = this.value">
+                            <option value="">Choose a standard letter or memo…</option>
+                            @foreach($templates as $t)<option value="{{ route('documents.create', ['template' => $t->id]) }}" @selected((int) request('template') === $t->id)>{{ $t->name }} ({{ $t->document_type->label() }})</option>@endforeach
+                        </select>
+                    </div>
+                    <a href="{{ route('records.templates.index') }}" class="pb-2 text-sm text-brand-700 hover:underline">All templates</a>
+                </div>
+                @if(request('template') && str_contains((string) $document->body.(string) $document->subject, '[['))
+                    <p class="mb-4 rounded-md bg-gold-50 px-3 py-2 text-sm text-gold-900">Complete the parts in [[double brackets]] before sending.</p>
+                @endif
+            @endif
             <span class="form-label">What are you writing?</span>
             <div class="mt-2 flex flex-wrap gap-2">
                 @foreach($types as $t)
@@ -193,6 +208,7 @@
                         @error('meta.recipient_address')<p class="form-error">{{ $message }}</p>@enderror
                     </div>
                     <x-form.input name="meta[recipient_email]" label="Email (for dispatch by email)" type="email" :value="$meta['recipient_email'] ?? ''" />
+                    <x-form.input name="meta[recipient_cc]" label="Copy by email to (cc, optional)" :value="$meta['recipient_cc'] ?? ''" maxlength="500" placeholder="Other addresses, separated by commas" />
                     <x-form.input name="meta[salutation]" label="Salutation" :value="$meta['salutation'] ?? ''" placeholder="Dear Sir/Madam," />
                     <x-form.input name="meta[their_reference]" label="Their reference (if replying)" :value="$meta['their_reference'] ?? ''" />
                     <x-form.input name="meta[their_date]" label="Date of their letter" type="date" :value="$meta['their_date'] ?? ''" />

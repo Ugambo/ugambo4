@@ -5,24 +5,23 @@ namespace App\Mail;
 use App\Models\Attachment as StoredFile;
 use App\Models\Dispatch;
 use App\Models\Setting;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
-/** Sends a signed letter to an outside addressee, with the signed PDF attached. */
-class LetterDispatched extends Mailable implements ShouldQueue
+/**
+ * Sends a signed letter to an outside addressee: the signed PDF first, then
+ * any enclosures. Sent from the SendDispatchEmail job, which logs the result.
+ */
+class LetterDispatched extends Mailable
 {
-    use Queueable, SerializesModels;
-
-    public function __construct(public Dispatch $dispatch, public StoredFile $file)
-    {
-        $this->afterCommit();
-    }
+    /**
+     * @param  StoredFile[]  $files  the signed PDF first
+     * @param  string[]  $leftOut  enclosures too large to attach
+     */
+    public function __construct(public Dispatch $dispatch, public array $files, public array $leftOut = []) {}
 
     public function envelope(): Envelope
     {
@@ -40,15 +39,15 @@ class LetterDispatched extends Mailable implements ShouldQueue
             'dispatch' => $this->dispatch,
             'org' => (string) Setting::get('org_name'),
             'orgEmail' => Setting::get('org_email'),
+            'enclosures' => array_map(fn (StoredFile $f) => $f->original_name, array_slice($this->files, 1)),
+            'leftOut' => $this->leftOut,
         ]);
     }
 
     public function attachments(): array
     {
-        return [
-            Attachment::fromStorageDisk($this->file->disk, $this->file->path)
-                ->as(preg_replace('/[^A-Za-z0-9._-]+/', '-', $this->dispatch->reference).'.pdf')
-                ->withMime('application/pdf'),
-        ];
+        return collect($this->files)->map(fn (StoredFile $file, int $i) => Attachment::fromStorageDisk($file->disk, $file->path)
+            ->as($i === 0 ? preg_replace('/[^A-Za-z0-9._-]+/', '-', $this->dispatch->reference).'.pdf' : preg_replace('/[^A-Za-z0-9 ._()-]+/', '-', $file->original_name))
+            ->withMime($file->mime))->all();
     }
 }

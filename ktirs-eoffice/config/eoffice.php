@@ -196,4 +196,29 @@ return [
         'hr' => true,
         'higher_ranks' => true,
     ],
+
+    // Letters and records (Phase 19)
+    // Department whose letterhead the certificate of destruction carries (Registry's)
+    'records_department' => env('EOFFICE_RECORDS_DEPARTMENT', 'AGSD'),
+    'scan_text_enabled' => env('EOFFICE_SCAN_TEXT', true) ? '1' : '0',
+    'ocr_language' => 'eng',
+    'ocr_max_pages' => 20,
+    'email_attachment_limit_mb' => 15,
+    'retention_notice_days' => 90,
+    'dormant_file_years' => 3,
+    // Programs used to read attachments. Set full paths in .env if they are not on the PATH.
+    'pdftotext_binary' => env('EOFFICE_PDFTOTEXT', 'pdftotext'),
+    'pdftoppm_binary' => env('EOFFICE_PDFTOPPM', 'pdftoppm'),
+    'tesseract_binary' => env('EOFFICE_TESSERACT', 'tesseract'),
+    // Retention of closed files by category: [years after closing, action, note]. Editable on Records → Retention rules.
+    'retention_defaults' => [
+        'personal' => [10, 'review', 'Personal files of staff who have left; pension and service questions can come up for years.'],
+        'policy' => [10, 'archive', 'Policies, board and management decisions: kept for good.'],
+        'subject' => [7, 'review', null],
+        'taxpayer' => [6, 'review', 'At least six years after the last year of assessment, as tax law allows assessments that far back.'],
+        'administrative' => [5, 'destroy', 'Routine administration (stationery, vehicles, general correspondence).'],
+        'legal' => [12, 'review', 'Check that no case or appeal is still running before anything is destroyed.'],
+        'project' => [7, 'review', null],
+        'other' => [5, 'review', null],
+    ],
 ];

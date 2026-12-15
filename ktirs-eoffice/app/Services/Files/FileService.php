@@ -15,6 +15,7 @@ use App\Models\OfficeFile;
 use App\Models\User;
 use App\Notifications\OfficeNotice;
 use App\Services\DocumentWorkflow;
+use App\Services\Records\RetentionService;
 use App\Support\Attachments;
 use App\Support\ReferenceNumber;
 use App\Support\ScanBundler;
@@ -215,6 +216,9 @@ class FileService
 
     public function request(OfficeFile $file, User $by, string $reason, Carbon $neededUntil): FileRequest
     {
+        if ($file->isDestroyed()) {
+            throw ValidationException::withMessages(['reason' => 'This file was destroyed under an approved disposal. Its register entry and electronic folios remain.']);
+        }
         if (FileRequest::where('file_id', $file->id)->where('requested_by', $by->id)->where('status', FileRequestStatus::Pending->value)->exists()) {
             throw ValidationException::withMessages(['reason' => 'You have already asked for this file. The custodian will reply.']);
         }
@@ -259,6 +263,9 @@ class FileService
     /** Gives the file to someone (on a request, or directly by the custodian). */
     public function issue(OfficeFile $file, User $to, Carbon $dueBack, ?string $note, User $by, ?FileRequest $request = null): void
     {
+        if ($file->isDestroyed()) {
+            throw ValidationException::withMessages(['file' => 'This file was destroyed under an approved disposal.']);
+        }
         if ($file->isOut()) {
             throw ValidationException::withMessages(['file' => "The file is with {$file->holder->name}. Record its return before issuing it again."]);
         }
@@ -319,12 +326,18 @@ class FileService
     public function close(OfficeFile $file, User $by, ?string $note): void
     {
         $file->forceFill(['status' => OfficeFile::CLOSED, 'closed_on' => today()])->save();
+        app(RetentionService::class)->setDueDate($file);
         $this->move($file, FileMovementAction::Closed, $by, null, null, null, $note);
     }
 
     public function reopen(OfficeFile $file, User $by, ?string $note): void
     {
-        $file->forceFill(['status' => OfficeFile::OPEN, 'closed_on' => null])->save();
+        if ($file->archive_status !== null) {
+            throw ValidationException::withMessages(['note' => $file->isDestroyed()
+                ? 'This file was destroyed under an approved disposal. Open a new file instead.'
+                : 'A file in the archive is not reopened. Open a new volume and refer to this one.']);
+        }
+        $file->forceFill(['status' => OfficeFile::OPEN, 'closed_on' => null, 'retention_due_on' => null, 'reviewed_on' => null])->save();
         $this->move($file, FileMovementAction::Reopened, $by, null, null, null, $note);
     }
 
@@ -356,7 +369,8 @@ class FileService
         }
     }
 
-    private function move(OfficeFile $file, FileMovementAction $action, User $by, ?int $from, ?int $to, ?FileRequest $request, ?string $note): FileMovement
+    /** Records a line on the file's movement card (and the audit log). */
+    public function move(OfficeFile $file, FileMovementAction $action, User $by, ?int $from, ?int $to, ?FileRequest $request, ?string $note): FileMovement
     {
         $movement = $file->movements()->create([
             'action' => $action, 'from_user_id' => $from, 'to_user_id' => $to,

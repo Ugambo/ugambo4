@@ -82,6 +82,11 @@
             @endif
             <x-sidebar-link route="files.index" match="files.*" icon="folder" label="Files"
                             :count="\App\Models\FileRequest::where('status', 'pending')->whereHas('file', fn ($f) => $user->isFileManager() ? $f : $f->where('custodian_id', $user->id))->count() ?: null" />
+            <x-sidebar-link route="records.templates.index" match="records.templates.*" icon="copy" label="Letter templates" />
+            @if(\App\Support\RecordsAccess::sees($user))
+                <x-sidebar-link route="records.retention.index" :match="['records.retention.*', 'records.disposals.*']" icon="book" label="Retention and archive"
+                                :count="($user->isEc() ? \App\Models\Disposal::where('status', 'proposed')->count() : (\App\Support\RecordsAccess::manages($user) ? app(\App\Services\Records\RetentionService::class)->dueQuery(false)->count() + \App\Models\Disposal::where('status', 'approved')->count() : 0)) ?: null" />
+            @endif
         </div>
 
         <div class="space-y-1">
@@ -437,6 +442,16 @@
                 <h1 class="truncate text-base font-semibold text-gray-900 sm:text-lg">{{ $header }}</h1>
             @endisset
         </div>
+
+        @unless(request()->routeIs('search.index'))
+            <form method="GET" action="{{ route('search.index') }}" class="hidden md:block" role="search">
+                <label for="top-search" class="sr-only">Search the e-Office</label>
+                <div class="relative">
+                    <x-icon name="search" class="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
+                    <input id="top-search" name="q" maxlength="100" placeholder="Search…" class="w-56 rounded-md border border-gray-300 py-1.5 pl-8 pr-2 text-sm focus:border-brand-600 focus:ring-brand-600 lg:w-72">
+                </div>
+            </form>
+        @endunless
 
         <div class="relative" x-data="{ open: false }" @click.outside="open = false">
             <button type="button" @click="open = !open" class="relative rounded-full p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700">

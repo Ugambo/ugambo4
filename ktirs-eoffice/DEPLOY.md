@@ -31,8 +31,26 @@ Contents: [What the server needs](#1-what-the-server-needs) ·
 | SSL certificate | Required. cPanel's free *AutoSSL* (Let's Encrypt) is enough. |
 | Cron | One entry, every minute (section 5). |
 | Composer | Usually available in cPanel's Terminal as `composer`. If not, see "No Composer on the server" in section 12. |
+| Reading scans (optional) | `poppler-utils` (pdftotext, pdftoppm) and `tesseract-ocr` let the e-Office read the text of PDFs and scanned pages so they can be searched. See "Reading scans" below. |
 
 Node.js is **not** needed on the server: the styling is already built in `public/build`.
+
+### Reading scans (optional)
+
+The e-Office reads the text of attachments so the search finds words inside them. Word and text files need
+nothing extra. PDFs need **pdftotext**, and scanned pages and photographs need **Tesseract** (OCR) and
+**pdftoppm**. Many cPanel servers already have pdftotext; check in Terminal with `which pdftotext tesseract pdftoppm`.
+
+- On a VPS or a server you manage (as root): `apt-get install -y poppler-utils tesseract-ocr` (Ubuntu/Debian) or
+  `dnf install -y poppler-utils tesseract` (AlmaLinux/Rocky).
+- On shared hosting, ask the host to install them. If they will not, typed PDFs (if pdftotext is there) and
+  Word files are still read; scanned pages are not, and everything else works as before.
+- If they are installed outside the PATH, give their full paths in `.env` (`EOFFICE_PDFTOTEXT`,
+  `EOFFICE_PDFTOPPM`, `EOFFICE_TESSERACT`).
+
+*Admin → System health → Reading scans for search* shows what is installed. Once they are, run
+`php artisan records:read-attachments --again` to read the files uploaded before. Turning the feature off, the OCR
+language and the most pages read per scan are under *Settings → Letters and records*.
 
 Run `php artisan eoffice:check` at any time after installing: it checks all of the above, the
 scheduler, backups and accounts (the same checks are under *Admin → System health*).
@@ -184,9 +202,10 @@ Use the real path of the e-Office folder, and the PHP of the version chosen in s
 often `/usr/local/bin/php` or `/opt/cpanel/ea-php83/root/usr/bin/php`; `which php` in Terminal shows the
 default). Within two minutes, *Admin → System health* should show **Scheduler (cron): OK**.
 
-What the scheduler runs: the email queue (every minute), the nightly backup (01:30), a backup asked for
+What the scheduler runs: the email queue (every minute), the reading of attachments (every minute, in a
+worker of its own so a long scan never holds up emails), the nightly backup (01:30), a backup asked for
 from *Admin → Backups* (within a minute), postings (00:15), overdue and module reminders (weekday mornings,
-07:30–08:30), retirement reminders (monthly), and clean-up of old records.
+07:10–09:00; records on Mondays), retirement reminders (monthly), and clean-up of old records.
 
 ## 6. HTTPS and email
 

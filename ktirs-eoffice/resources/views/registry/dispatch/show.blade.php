@@ -73,6 +73,26 @@
                     @endforeach
                 </div>
             </section>
+
+            @if($dispatch->emails->isNotEmpty())
+                <section class="card">
+                    <div class="card-header"><h2 class="font-semibold">Emails sent from the e-Office</h2></div>
+                    <ul class="divide-y divide-gray-100 text-sm">
+                        @foreach($dispatch->emails as $mail)
+                            <li class="px-4 py-3 sm:px-6">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="badge {{ $mail->badgeClasses() }}">{{ $mail->statusLabel() }}</span>
+                                    <span class="font-medium">{{ $mail->to_email }}</span>
+                                    @if($mail->cc)<span class="text-gray-500">cc {{ implode(', ', $mail->cc) }}</span>@endif
+                                    <span class="ml-auto text-xs text-gray-500">{{ $mail->kind === 'resend' ? 'Sent again' : 'First email' }} by {{ $mail->sender?->name }} · {{ ($mail->sent_at ?? $mail->created_at)->format('j M Y, g:i a') }}</span>
+                                </div>
+                                <p class="mt-1 text-xs text-gray-600">Attached: {{ implode(', ', $mail->files['attached'] ?? []) ?: '—' }}{{ ! empty($mail->files['left_out']) ? ' · Too large, not attached: '.implode(', ', $mail->files['left_out']) : '' }}</p>
+                                @if($mail->error)<p class="mt-1 text-xs text-red-700">{{ $mail->error }}</p>@endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
         </div>
 
         @if($canUpdate)
@@ -97,9 +117,18 @@
                             </div>
                             <div x-show="method === 'email'" x-cloak class="space-y-2">
                                 <x-form.input name="addressee_email" label="Email address" type="email" :value="$dispatch->addressee_email" />
+                                <div>
+                                    <label for="cc_emails" class="form-label">Copy to (cc)</label>
+                                    <input id="cc_emails" name="cc_emails" value="{{ old('cc_emails', implode(', ', $dispatch->cc_emails ?? [])) }}" maxlength="500" class="form-input" placeholder="Other addresses, separated by commas">
+                                    @error('cc_emails')<p class="form-error">{{ $message }}</p>@enderror
+                                </div>
                                 @if($hasSignedPdf)
                                     <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="email_now" value="1" x-model="emailNow" :disabled="method !== 'email'" class="mt-0.5 rounded border-gray-300">
                                         <span>Send the signed PDF from the e-Office now <span class="block text-xs text-gray-500">The email is the proof. Replies go to the address in Settings.</span></span></label>
+                                    @if($enclosures->isNotEmpty())
+                                        <label x-show="emailNow" class="flex items-start gap-2 text-sm"><input type="checkbox" name="with_enclosures" value="1" @checked(old('with_enclosures', true)) class="mt-0.5 rounded border-gray-300">
+                                            <span>Attach the enclosures too <span class="block text-xs text-gray-500">{{ $enclosures->pluck('original_name')->join(', ') }}</span></span></label>
+                                    @endif
                                 @else
                                     <p class="text-xs text-gray-500">No signed PDF on record: send it from the office mailbox and upload the sent email as proof.</p>
                                 @endif
@@ -143,6 +172,26 @@
                             <button class="btn-primary">Save</button>
                         </div>
                     </form>
+                @endif
+
+                @if($dispatch->dispatched_at && $hasSignedPdf)
+                    <details class="card" @if($errors->has('to_email')) open @endif>
+                        <summary class="cursor-pointer select-none px-4 py-3 text-sm font-semibold">Email the letter {{ $dispatch->emailed_by_system ? 'again' : 'from the e-Office' }}</summary>
+                        <form method="POST" action="{{ route('dispatch.resend', $dispatch) }}" class="space-y-3 border-t border-gray-100 p-4">
+                            @csrf
+                            <x-form.input name="to_email" label="To" type="email" :value="$dispatch->addressee_email" required />
+                            <div>
+                                <label for="r-cc" class="form-label">Copy to (cc)</label>
+                                <input id="r-cc" name="cc_emails" value="{{ old('cc_emails', implode(', ', $dispatch->cc_emails ?? [])) }}" maxlength="500" class="form-input" placeholder="Separated by commas">
+                                @error('cc_emails')<p class="form-error">{{ $message }}</p>@enderror
+                            </div>
+                            @if($enclosures->isNotEmpty())
+                                <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="with_enclosures" value="1" checked class="mt-0.5 rounded border-gray-300"> <span>Attach the enclosures too</span></label>
+                            @endif
+                            <p class="text-xs text-gray-500">For a wrong address, or when the addressee asks for it again. Each email is logged on this page.</p>
+                            <button class="btn-secondary">Send</button>
+                        </form>
+                    </details>
                 @endif
 
                 <form method="POST" action="{{ route('dispatch.files.store', $dispatch) }}" enctype="multipart/form-data" class="card">

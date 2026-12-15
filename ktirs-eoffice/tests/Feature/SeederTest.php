@@ -27,6 +27,7 @@ use App\Models\DiaryEntry;
 use App\Models\Directorate;
 use App\Models\DisciplinaryCase;
 use App\Models\Dispatch;
+use App\Models\Disposal;
 use App\Models\Document;
 use App\Models\EmployerReturn;
 use App\Models\EnforcementCase;
@@ -49,6 +50,7 @@ use App\Models\LegalAdviceRequest;
 use App\Models\LegalAgreement;
 use App\Models\LegalHearing;
 use App\Models\LegalMatter;
+use App\Models\LetterTemplate;
 use App\Models\Meeting;
 use App\Models\MeetingAction;
 use App\Models\Objection;
@@ -167,7 +169,7 @@ class SeederTest extends TestCase
         $this->assertSame(1, Dispatch::where('status', 'delivered')->count());
 
         // File registry samples
-        $this->assertSame(9, OfficeFile::count(), 'seven from the file registry samples, two for the committees');
+        $this->assertSame(16, OfficeFile::count(), 'seven from the file registry samples, two for the committees, seven old closed files for records');
         $this->assertSame(1, OfficeFile::overdue()->count());
         $this->assertSame(1, OfficeFile::where('category', 'personal')->whereNotNull('staff_record_id')->count());
         $this->assertSame(5, Document::whereNotNull('file_id')->count());
@@ -394,6 +396,14 @@ class SeederTest extends TestCase
         $this->assertSame(['approved', 'declined', 'issued', 'lost', 'printed', 'replaced', 'requested', 'returned'],
             IdCard::distinct()->pluck('status')->map(fn ($v) => $v->value)->sort()->values()->all());
         $this->assertSame(1, IdCard::where('status', 'issued')->whereDate('expires_on', '<=', today()->addDays(30))->count());
+
+        // Letters and records
+        $this->assertSame(6, LetterTemplate::count());
+        $this->assertSame(['destroyed', 'proposed'], Disposal::orderBy('status')->pluck('status')->map(fn ($v) => $v->value)->all());
+        $this->assertSame(1, OfficeFile::where('archive_status', OfficeFile::ARCHIVED)->count());
+        $this->assertSame(1, OfficeFile::where('archive_status', OfficeFile::DESTROYED)->count());
+        $this->assertSame(2, OfficeFile::whereNotNull('disposal_id')->whereNull('archive_status')->count());
+        $this->assertGreaterThan(0, OfficeFile::whereNotNull('retention_due_on')->count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -410,7 +420,9 @@ class SeederTest extends TestCase
         $this->assertSame(10, TravelRequest::count());
         $this->assertSame(4, TravelRate::count());
         $this->assertSame(7, Visitor::count());
-        $this->assertSame(9, OfficeFile::count());
+        $this->assertSame(16, OfficeFile::count());
+        $this->assertSame(6, LetterTemplate::count());
+        $this->assertSame(2, Disposal::count());
         $this->assertSame(17, Directorate::count());
         $this->assertSame(110, Department::count());
         $this->assertSame(10, Supplier::count());

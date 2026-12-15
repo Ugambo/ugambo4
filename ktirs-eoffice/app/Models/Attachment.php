@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Jobs\ExtractAttachmentText;
+use App\Services\Records\TextExtractor;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -15,7 +17,34 @@ class Attachment extends Model
 
     protected $fillable = ['disk', 'path', 'original_name', 'mime', 'size', 'sha256', 'uploaded_by', 'category'];
 
-    protected $hidden = ['path', 'disk'];
+    protected $hidden = ['path', 'disk', 'text'];
+
+    // Text read from the file so it can be searched (Phase 19)
+    public const TEXT_PENDING = 'pending';
+
+    public const TEXT_DONE = 'done';
+
+    public const TEXT_EMPTY = 'empty';         // nothing readable found (e.g. a scan with no OCR engine)
+
+    public const TEXT_FAILED = 'failed';
+
+    public const TEXT_UNSUPPORTED = 'unsupported';
+
+    protected function casts(): array
+    {
+        return ['text_extracted_at' => 'datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        // New files are read in the background so their words can be searched
+        static::created(function (Attachment $attachment) {
+            if (TextExtractor::enabled() && TextExtractor::supports($attachment->mime)) {
+                $attachment->forceFill(['text_status' => self::TEXT_PENDING])->saveQuietly();
+                ExtractAttachmentText::dispatch($attachment->id)->afterCommit();
+            }
+        });
+    }
 
     public function attachable(): MorphTo
     {
@@ -60,6 +89,37 @@ class Attachment extends Model
     public function humanSize(): string
     {
         return Number::fileSize($this->size, precision: 1);
+    }
+
+    /** A short note on whether the file's words can be searched, for lists. */
+    public function textLabel(): ?string
+    {
+        return match ($this->text_status) {
+            self::TEXT_DONE => $this->text_method === 'ocr' ? 'Searchable (read by OCR)' : 'Searchable',
+            self::TEXT_PENDING => 'Reading the text…',
+            self::TEXT_EMPTY => 'No readable text',
+            self::TEXT_FAILED => 'Text could not be read',
+            default => null,
+        };
+    }
+
+    /** A few words of the file's text around $term, for search results. */
+    public function snippet(string $term, int $around = 80): ?string
+    {
+        return self::excerpt((string) $this->text, $term, $around);
+    }
+
+    public static function excerpt(string $text, string $term, int $around = 80): ?string
+    {
+        $text = trim(preg_replace('/\s+/u', ' ', $text));
+        $at = mb_stripos($text, $term);
+        if ($text === '' || $at === false) {
+            return null;
+        }
+        $start = max(0, $at - $around);
+        $piece = mb_substr($text, $start, mb_strlen($term) + 2 * $around);
+
+        return ($start > 0 ? '…' : '').$piece.($start + mb_strlen($piece) < mb_strlen($text) ? '…' : '');
     }
 
     public function isImage(): bool

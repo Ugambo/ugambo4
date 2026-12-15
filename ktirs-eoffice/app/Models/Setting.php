@@ -191,6 +191,18 @@ class Setting extends Model
             'reply_awaited_days' => ['Working days to wait for a reply to our letter', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Correspondence',
                 'Suggested as the date by which a reply is expected, counted from the day our letter was dispatched.'],
 
+            'scan_text_enabled' => ['Read the text of new attachments so they can be searched', 'select', ['required', 'in:0,1'], 'Letters and records',
+                'PDFs, Word files and text files are read at once. Scans and photos are read by OCR when the server has Tesseract installed (see DEPLOY.md).',
+                ['1' => 'Yes', '0' => 'No']],
+            'ocr_language' => ['OCR language(s)', 'text', ['required', 'string', 'max:40', 'regex:/^[a-z_]{3,}(\\+[a-z_]{3,})*$/'], 'Letters and records',
+                'Tesseract language codes joined with +, e.g. eng or eng+hau. Each must be installed on the server.'],
+            'ocr_max_pages' => ['Most pages read by OCR in one scan', 'int', ['required', 'integer', 'min:1', 'max:200'], 'Letters and records',
+                'Pages after this are not read, to keep the server responsive. Text PDFs are always read in full.'],
+            'email_attachment_limit_mb' => ['Largest email with a dispatched letter (MB)', 'int', ['required', 'integer', 'min:1', 'max:50'], 'Letters and records',
+                'The signed letter and its enclosures together. Enclosures that would go over it are left out and named in the email.'],
+            'retention_notice_days' => ['Days ahead to list files coming due under the retention rules', 'int', ['required', 'integer', 'min:0', 'max:365'], 'Letters and records'],
+            'dormant_file_years' => ['Years without a new folio before an open file is suggested for closing', 'int', ['required', 'integer', 'min:1', 'max:20'], 'Letters and records'],
+
             'session_idle_minutes' => ['Sign out after idle (minutes)', 'int', ['required', 'integer', 'min:5', 'max:480'], 'Security'],
             'verify_mode' => ['Document verification page', 'select', ['required', 'in:public,login'], 'Security',
                 'public: anyone with the code sees reference, date, signatories and status. login: staff must sign in.',
