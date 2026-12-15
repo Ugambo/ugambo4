@@ -191,6 +191,16 @@ class Setting extends Model
             'reply_awaited_days' => ['Working days to wait for a reply to our letter', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Correspondence',
                 'Suggested as the date by which a reply is expected, counted from the day our letter was dispatched.'],
 
+            'press_release_approver' => ['Who approves press releases', 'select', ['required', 'in:ec,head'], 'Public Relations and Security',
+                'The head of Public Relations can approve releases drafted by PR officers; releases drafted by the head always go to the Executive Chairman.',
+                ['ec' => 'The Executive Chairman', 'head' => 'The head of Public Relations']],
+            'pr_request_days' => ['Working days for Public Relations to take up a request', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Public Relations and Security'],
+            'campaign_report_days' => ['Days after a campaign ends to write its report', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Public Relations and Security'],
+            'gate_names' => ['Gates', 'text', ['required', 'string', 'max:300'], 'Public Relations and Security',
+                'Separated by commas, e.g. Main gate, Back gate. Security picks one when signing people in.'],
+            'key_return_time' => ['Time keys are due back each day', 'text', ['required', 'date_format:H:i'], 'Public Relations and Security',
+                'Keys not returned by then are listed for Security in the evening reminder. 24-hour time, e.g. 18:00.'],
+
             'scan_text_enabled' => ['Read the text of new attachments so they can be searched', 'select', ['required', 'in:0,1'], 'Letters and records',
                 'PDFs, Word files and text files are read at once. Scans and photos are read by OCR when the server has Tesseract installed (see DEPLOY.md).',
                 ['1' => 'Yes', '0' => 'No']],

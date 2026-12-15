@@ -205,7 +205,7 @@ default). Within two minutes, *Admin → System health* should show **Scheduler 
 What the scheduler runs: the email queue (every minute), the reading of attachments (every minute, in a
 worker of its own so a long scan never holds up emails), the nightly backup (01:30), a backup asked for
 from *Admin → Backups* (within a minute), postings (00:15), overdue and module reminders (weekday mornings,
-07:10–09:00; records on Mondays), retirement reminders (monthly), and clean-up of old records.
+07:10–09:12; records on Mondays; keys not returned at 18:40), retirement reminders (monthly), and clean-up of old records.
 
 ## 6. HTTPS and email
 

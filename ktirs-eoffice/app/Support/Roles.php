@@ -60,6 +60,10 @@ final class Roles
 
     public const DISCIPLINE_OFFICER = 'discipline_officer';
 
+    public const PR_OFFICER = 'pr_officer';
+
+    public const SECURITY_OFFICER = 'security_officer';
+
     // Permissions
     public const MANAGE_USERS = 'manage users';
 
@@ -205,6 +209,18 @@ final class Roles
     /** Read the full nominal roll (without editing). */
     public const VIEW_STAFF = 'view staff records';
 
+    /** Public Relations: handle requests, draft press releases, keep the calendar and media coverage. */
+    public const DO_PR = 'do public relations';
+
+    /** Read all of Public Relations' records. */
+    public const VIEW_PR = 'view public relations';
+
+    /** Security: keep the gate log, check gate passes, handle incidents and the keys register. */
+    public const DO_SECURITY = 'do security';
+
+    /** Read all of Security's records. */
+    public const VIEW_SECURITY = 'view security';
+
     public static function labels(): array
     {
         return [
@@ -234,6 +250,8 @@ final class Roles
             self::PROCUREMENT_OFFICER => 'Procurement officer (needs checks, quotations, orders, suppliers, fixed-asset register)',
             self::PROCUREMENT_MANAGER => 'Procurement manager (awards, suspends suppliers, cancels orders, approves asset disposal)',
             self::DISCIPLINE_OFFICER => 'Discipline officer (queries, disciplinary panels, case records; restricted)',
+            self::PR_OFFICER => 'Public Relations officer (requests, press releases, campaigns, calendar, media coverage)',
+            self::SECURITY_OFFICER => 'Security officer (gate log, gate passes, incidents, keys register)',
         ];
     }
 
@@ -259,7 +277,7 @@ final class Roles
             self::SECRETARY => [],
             // Explicit audit rights over non-confidential documents. Confidential
             // access is a separate permission granted directly to a named user.
-            self::AUDITOR => [self::DO_INTERNAL_AUDIT, self::VIEW_INTERNAL_AUDIT, self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG, self::VIEW_STAFF, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX, self::VIEW_ICT, self::VIEW_TRANSPORT, self::VIEW_PROCUREMENT],
+            self::AUDITOR => [self::DO_INTERNAL_AUDIT, self::VIEW_INTERNAL_AUDIT, self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG, self::VIEW_STAFF, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX, self::VIEW_ICT, self::VIEW_TRANSPORT, self::VIEW_PROCUREMENT, self::VIEW_SECURITY],
             self::STOREKEEPER => [self::MANAGE_STORES, self::VIEW_STORES],
             self::REVENUE_ACCOUNTING => [self::MANAGE_REVENUE, self::VIEW_REVENUE, self::VIEW_ROAD_TAX, self::VIEW_TAX_ADMIN],
             self::ACCOUNTS => [self::MANAGE_FINANCE, self::VIEW_FINANCE],
@@ -279,10 +297,12 @@ final class Roles
             self::LEGAL_OFFICER => [self::DO_LEGAL, self::VIEW_LEGAL],
             self::LEGAL_MANAGER => [self::MANAGE_LEGAL, self::DO_LEGAL, self::VIEW_LEGAL],
             self::INTERNAL_AUDIT_MANAGER => [self::MANAGE_INTERNAL_AUDIT, self::DO_INTERNAL_AUDIT, self::VIEW_INTERNAL_AUDIT, self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG,
-                self::VIEW_STAFF, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX, self::VIEW_ICT, self::VIEW_TRANSPORT, self::VIEW_PROCUREMENT],
+                self::VIEW_STAFF, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX, self::VIEW_ICT, self::VIEW_TRANSPORT, self::VIEW_PROCUREMENT, self::VIEW_SECURITY],
             self::PROCUREMENT_OFFICER => [self::DO_PROCUREMENT, self::VIEW_PROCUREMENT],
             self::PROCUREMENT_MANAGER => [self::MANAGE_PROCUREMENT, self::DO_PROCUREMENT, self::VIEW_PROCUREMENT],
             self::DISCIPLINE_OFFICER => [self::MANAGE_DISCIPLINE, self::VIEW_STAFF],
+            self::PR_OFFICER => [self::DO_PR, self::VIEW_PR],
+            self::SECURITY_OFFICER => [self::DO_SECURITY, self::VIEW_SECURITY],
         ];
     }
 

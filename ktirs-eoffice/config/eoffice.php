@@ -113,6 +113,8 @@ return [
     'legal_referral_days' => 5,
     'legal_agreement_notice_days' => 60,
     'internal_audit_department' => env('EOFFICE_INTERNAL_AUDIT_DEPARTMENT', 'IAU'),
+    'pr_department' => env('EOFFICE_PR_DEPARTMENT', 'PRU'),
+    'security_department' => env('EOFFICE_SECURITY_DEPARTMENT', 'SEU'),
     'internal_audit_query_days' => 10,
     'internal_audit_response_days' => 10,
     'internal_audit_voucher_check' => '0',
@@ -200,6 +202,13 @@ return [
     // Letters and records (Phase 19)
     // Department whose letterhead the certificate of destruction carries (Registry's)
     'records_department' => env('EOFFICE_RECORDS_DEPARTMENT', 'AGSD'),
+    // Public Relations and Security (Phase 20)
+    'press_release_approver' => 'ec',
+    'pr_request_days' => 2,
+    'campaign_report_days' => 14,
+    'gate_names' => 'Main gate, Back gate',
+    'key_return_time' => '18:00',
+
     'scan_text_enabled' => env('EOFFICE_SCAN_TEXT', true) ? '1' : '0',
     'ocr_language' => 'eng',
     'ocr_max_pages' => 20,

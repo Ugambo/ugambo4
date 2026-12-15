@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\AuditOutcome;
+use App\Enums\PressReleaseStatus;
 use App\Enums\Rank;
 use App\Enums\ReturnStatus;
 use App\Models\AgendaItem;
@@ -39,11 +40,14 @@ use App\Models\FleetDriver;
 use App\Models\FleetFuel;
 use App\Models\FleetJob;
 use App\Models\FleetVehicle;
+use App\Models\GateEntry;
+use App\Models\GatePass;
 use App\Models\IctAsset;
 use App\Models\IctLicence;
 use App\Models\IctLicenceRenewal;
 use App\Models\IctTicket;
 use App\Models\IdCard;
+use App\Models\KeyIssue;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
 use App\Models\LegalAdviceRequest;
@@ -51,6 +55,7 @@ use App\Models\LegalAgreement;
 use App\Models\LegalHearing;
 use App\Models\LegalMatter;
 use App\Models\LetterTemplate;
+use App\Models\MediaCoverage;
 use App\Models\Meeting;
 use App\Models\MeetingAction;
 use App\Models\Objection;
@@ -60,6 +65,8 @@ use App\Models\OutreachEvent;
 use App\Models\Payment;
 use App\Models\Plate;
 use App\Models\Posting;
+use App\Models\PrCampaign;
+use App\Models\PressRelease;
 use App\Models\PromotionCandidate;
 use App\Models\PromotionExercise;
 use App\Models\PurchaseOrder;
@@ -71,6 +78,8 @@ use App\Models\RevenueReturn;
 use App\Models\RevenueTarget;
 use App\Models\RoadPaper;
 use App\Models\RoadTaxDay;
+use App\Models\SecurityIncident;
+use App\Models\SecurityKey;
 use App\Models\ServiceCase;
 use App\Models\StaffRecord;
 use App\Models\StockItem;
@@ -134,8 +143,10 @@ class SeederTest extends TestCase
 
         $this->assertSame(1, User::ofRank(Rank::ExecutiveChairman)->count());
         $this->assertSame(4, User::ofRank(Rank::ExecutiveDirector)->count());
-        $this->assertSame(11, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes, Taxpayer Service, ICT, the head of Internal Audit and the head of Human Capital Management');
+        $this->assertSame(13, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes, Taxpayer Service, ICT, the heads of Internal Audit, Human Capital Management, Public Relations and Security');
         $this->assertSame('DEMO-0061', Directorate::where('abbreviation', 'IAU')->sole()->head->staff_id);
+        $this->assertSame('DEMO-0068', Directorate::where('abbreviation', 'PRU')->sole()->head->staff_id);
+        $this->assertSame('DEMO-0070', Directorate::where('abbreviation', 'SEU')->sole()->head->staff_id);
         $this->assertSame(2, User::role(Roles::AUDITOR)->count());
         $this->assertSame(1, User::role(Roles::HR)->count());
         $this->assertSame(1, User::role(Roles::REGISTRY)->count());
@@ -404,6 +415,20 @@ class SeederTest extends TestCase
         $this->assertSame(1, OfficeFile::where('archive_status', OfficeFile::DESTROYED)->count());
         $this->assertSame(2, OfficeFile::whereNotNull('disposal_id')->whereNull('archive_status')->count());
         $this->assertGreaterThan(0, OfficeFile::whereNotNull('retention_due_on')->count());
+
+        // Public Relations and Security
+        $this->assertSame(3, PressRelease::count());
+        $this->assertSame(PressReleaseStatus::Submitted, PressRelease::where('status', PressReleaseStatus::Submitted)->sole()->status);
+        $this->assertSame('DEMO-0001', PressRelease::where('status', PressReleaseStatus::Submitted)->sole()->approver->staff_id);
+        $this->assertSame(2, PrCampaign::count());
+        $this->assertSame(3, MediaCoverage::count());
+        $this->assertSame(1, User::role(Roles::PR_OFFICER)->count());
+        $this->assertSame(2, User::role(Roles::SECURITY_OFFICER)->count());
+        $this->assertSame(8, SecurityKey::count());
+        $this->assertSame(2, KeyIssue::out()->count());
+        $this->assertSame(2, GateEntry::onPremises()->count());
+        $this->assertSame(1, GatePass::get()->filter->isOverdue()->count());
+        $this->assertSame(3, SecurityIncident::count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -429,5 +454,8 @@ class SeederTest extends TestCase
         $this->assertSame(10, PurchaseRequest::count());
         $this->assertSame(38, FixedAsset::count());
         $this->assertSame(21, RevenueCentre::count());
+        $this->assertSame(3, PressRelease::count());
+        $this->assertSame(8, SecurityKey::count());
+        $this->assertSame(3, SecurityIncident::count());
     }
 }

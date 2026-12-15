@@ -15,8 +15,13 @@ use App\Enums\EngagementStatus;
 use App\Enums\FileRequestStatus;
 use App\Enums\FindingStatus;
 use App\Enums\FleetStatus;
+use App\Enums\GatePassStatus;
+use App\Enums\IncidentStatus;
 use App\Enums\MeetingStatus;
 use App\Enums\NominationStatus;
+use App\Enums\PrCampaignStatus;
+use App\Enums\PressReleaseStatus;
+use App\Enums\PrRequestStatus;
 use App\Enums\PurchaseRequestStatus;
 use App\Enums\ReturnStatus;
 use App\Enums\RoadPaperKind;
@@ -47,15 +52,19 @@ use App\Models\EnforcementCase;
 use App\Models\FileRequest;
 use App\Models\FixedAsset;
 use App\Models\FleetVehicle;
+use App\Models\GateEntry;
+use App\Models\GatePass;
 use App\Models\IctAsset;
 use App\Models\IctLicence;
 use App\Models\IctTicket;
 use App\Models\IdCard;
 use App\Models\InternalAuditFinding;
+use App\Models\KeyIssue;
 use App\Models\LegalAdviceRequest;
 use App\Models\LegalAgreement;
 use App\Models\LegalHearing;
 use App\Models\LegalMatter;
+use App\Models\MediaCoverage;
 use App\Models\Meeting;
 use App\Models\MeetingAction;
 use App\Models\Objection;
@@ -63,7 +72,11 @@ use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
 use App\Models\Payment;
 use App\Models\Plate;
+use App\Models\PrCalendarItem;
+use App\Models\PrCampaign;
+use App\Models\PressRelease;
 use App\Models\PromotionExercise;
+use App\Models\PrRequest;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Refund;
@@ -72,6 +85,7 @@ use App\Models\RevenueCentre;
 use App\Models\RevenueReturn;
 use App\Models\RevenueTarget;
 use App\Models\RoadPaper;
+use App\Models\SecurityIncident;
 use App\Models\ServiceCase;
 use App\Models\Setting;
 use App\Models\StockLevel;
@@ -104,10 +118,12 @@ use App\Support\InternalAuditAccess;
 use App\Support\LegalAccess;
 use App\Support\MeetingAccess;
 use App\Support\Office;
+use App\Support\PrAccess;
 use App\Support\ProcurementAccess;
 use App\Support\RecordsAccess;
 use App\Support\RevenueAccess;
 use App\Support\RoadTaxAccess;
+use App\Support\SecurityAccess;
 use App\Support\TaxAdminAccess;
 use App\Support\TaxAuditAccess;
 use App\Support\TaxpayerServiceAccess;
@@ -462,9 +478,13 @@ class DashboardController extends Controller
         $hrCasesPanel = $this->hrCasesPanel($user);
         $careerPanel = $this->careerPanel($user);
         $recordsPanel = $this->recordsPanel($user);
+        $prPanel = $this->prPanel($user);
+        $securityPanel = $this->securityPanel($user);
 
         return view('dashboard', [
             'recordsPanel' => $recordsPanel,
+            'prPanel' => $prPanel,
+            'securityPanel' => $securityPanel,
             'hrCasesPanel' => $hrCasesPanel,
             'careerPanel' => $careerPanel,
             'meetingsPanel' => $meetingsPanel,
@@ -581,5 +601,52 @@ class DashboardController extends Controller
         }
 
         return $panel['manages'] || $panel['toApprove'] ? $panel : null;
+    }
+
+    /** Public Relations: what waits for PR, and press releases and campaigns waiting for the EC. */
+    private function prPanel(User $user): ?array
+    {
+        $officer = PrAccess::isOfficer($user);
+        $panel = [
+            'officer' => $officer,
+            'toApprove' => PressRelease::where('status', PressReleaseStatus::Submitted->value)->where('approver_id', $user->id)->count(),
+            'campaignsToApprove' => $user->isEc() ? PrCampaign::where('status', PrCampaignStatus::Submitted->value)->count() : 0,
+            'negative' => PrAccess::seesAll($user) ? MediaCoverage::where('tone', 'negative')->where('published_on', '>=', today()->subDays(30)->toDateString())->count() : 0,
+        ];
+        if ($officer) {
+            $panel += [
+                'newRequests' => PrRequest::where('status', PrRequestStatus::New->value)->count(),
+                'toIssue' => PressRelease::where('status', PressReleaseStatus::Approved->value)->count(),
+                'returned' => PressRelease::where('status', PressReleaseStatus::Returned->value)->count(),
+                'thisWeek' => PrCalendarItem::where('status', 'planned')->whereBetween('happens_on', [today()->toDateString(), today()->addDays(6)->toDateString()])->count(),
+                'late' => PrCalendarItem::where('status', 'planned')->where('happens_on', '<', today()->toDateString())->count(),
+                'respond' => MediaCoverage::where('response_status', 'needed')->count(),
+            ];
+        }
+
+        return $officer || $panel['toApprove'] || $panel['campaignsToApprove'] || ($user->isEc() && $panel['negative']) ? $panel : null;
+    }
+
+    /** Security: who is on the premises, passes, incidents and keys; serious incidents for the EC; passes to approve for heads. */
+    private function securityPanel(User $user): ?array
+    {
+        $officer = SecurityAccess::isOfficer($user);
+        $panel = [
+            'officer' => $officer,
+            'passesToMe' => GatePass::where('status', GatePassStatus::Requested->value)->where('approver_id', $user->id)->count(),
+            'serious' => SecurityAccess::seesAll($user) ? SecurityIncident::where('status', '!=', IncidentStatus::Closed->value)->whereIn('severity', ['high', 'critical'])->count() : 0,
+        ];
+        if ($officer) {
+            $panel += [
+                'inside' => GateEntry::onPremises()->count(),
+                'toLetOut' => GatePass::where('status', GatePassStatus::Approved->value)->count(),
+                'overdue' => GatePass::where('status', GatePassStatus::Out->value)->whereNotNull('expected_return_on')->where('expected_return_on', '<', today()->toDateString())->count(),
+                'open' => SecurityIncident::where('status', '!=', IncidentStatus::Closed->value)->count(),
+                'keysOut' => KeyIssue::out()->count(),
+                'keysLate' => KeyIssue::out()->where('due_back_at', '<', now())->count(),
+            ];
+        }
+
+        return $officer || $panel['passesToMe'] || ($user->isEc() && $panel['serious']) ? $panel : null;
     }
 }

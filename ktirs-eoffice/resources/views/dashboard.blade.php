@@ -450,6 +450,53 @@
         </section>
     @endif
 
+    @if($prPanel)
+        @php $pp20 = $prPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Public Relations</h3>@if($pp20['officer'])<a href="{{ route('pr.calendar.index') }}" class="text-sm text-brand-700 hover:underline">Publication calendar</a>@endif</div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-6">
+                @if($pp20['toApprove'] || ! $pp20['officer'])
+                    <div><dt class="text-gray-500">Press releases to approve</dt><dd class="text-2xl font-bold {{ $pp20['toApprove'] ? 'text-gold-800' : '' }}"><a href="{{ route('pr.releases.index', ['status' => 'to_me']) }}" class="hover:underline">{{ $pp20['toApprove'] }}</a></dd></div>
+                @endif
+                @if($user->isEc())
+                    <div><dt class="text-gray-500">Campaigns to approve</dt><dd class="text-2xl font-bold {{ $pp20['campaignsToApprove'] ? 'text-gold-800' : '' }}"><a href="{{ route('pr.campaigns.index', ['status' => 'submitted']) }}" class="hover:underline">{{ $pp20['campaignsToApprove'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Negative stories, last 30 days</dt><dd class="text-2xl font-bold {{ $pp20['negative'] ? 'text-red-700' : '' }}"><a href="{{ route('pr.coverage.index', ['tone' => 'negative', 'from' => today()->subDays(30)->toDateString()]) }}" class="hover:underline">{{ $pp20['negative'] }}</a></dd></div>
+                @endif
+                @if($pp20['officer'])
+                    <div><dt class="text-gray-500">New requests</dt><dd class="text-2xl font-bold {{ $pp20['newRequests'] ? 'text-gold-800' : '' }}"><a href="{{ route('pr.requests.index', ['status' => 'new']) }}" class="hover:underline">{{ $pp20['newRequests'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Approved, to issue</dt><dd class="text-2xl font-bold {{ $pp20['toIssue'] ? 'text-gold-800' : '' }}"><a href="{{ route('pr.releases.index', ['status' => 'approved']) }}" class="hover:underline">{{ $pp20['toIssue'] }}</a>
+                        @if($pp20['returned'])<div class="text-xs font-normal text-gray-600"><a href="{{ route('pr.releases.index', ['status' => 'returned']) }}" class="hover:underline">{{ $pp20['returned'] }} returned for changes</a></div>@endif</dd></div>
+                    <div><dt class="text-gray-500">On the calendar this week</dt><dd class="text-2xl font-bold"><a href="{{ route('pr.calendar.index') }}" class="hover:underline">{{ $pp20['thisWeek'] }}</a>
+                        @if($pp20['late'])<div class="text-xs font-normal text-red-700">{{ $pp20['late'] }} past, not recorded</div>@endif</dd></div>
+                    <div><dt class="text-gray-500">Stories needing a response</dt><dd class="text-2xl font-bold {{ $pp20['respond'] ? 'text-red-700' : '' }}"><a href="{{ route('pr.coverage.index', ['response' => 'needed']) }}" class="hover:underline">{{ $pp20['respond'] }}</a></dd></div>
+                @endif
+            </dl>
+        </section>
+    @endif
+
+    @if($securityPanel)
+        @php $sp20 = $securityPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">Security</h3>@if($sp20['officer'])<a href="{{ route('security.gate.index') }}" class="text-sm text-brand-700 hover:underline">Gate log</a>@endif</div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-6">
+                @if($sp20['passesToMe'] || ! $sp20['officer'])
+                    <div><dt class="text-gray-500">Gate passes to approve</dt><dd class="text-2xl font-bold {{ $sp20['passesToMe'] ? 'text-gold-800' : '' }}"><a href="{{ route('security.passes.index', ['status' => 'to_me']) }}" class="hover:underline">{{ $sp20['passesToMe'] }}</a></dd></div>
+                @endif
+                @if($user->isEc() || $sp20['officer'])
+                    <div><dt class="text-gray-500">Serious incidents open</dt><dd class="text-2xl font-bold {{ $sp20['serious'] ? 'text-red-700' : '' }}"><a href="{{ route('security.incidents.index', ['status' => 'open']) }}" class="hover:underline">{{ $sp20['serious'] }}</a></dd></div>
+                @endif
+                @if($sp20['officer'])
+                    <div><dt class="text-gray-500">On the premises now</dt><dd class="text-2xl font-bold"><a href="{{ route('security.gate.index') }}" class="hover:underline">{{ $sp20['inside'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Approved passes, not out yet</dt><dd class="text-2xl font-bold"><a href="{{ route('security.passes.index', ['status' => 'approved']) }}" class="hover:underline">{{ $sp20['toLetOut'] }}</a>
+                        @if($sp20['overdue'])<div class="text-xs font-normal text-red-700"><a href="{{ route('security.passes.index', ['status' => 'overdue']) }}" class="hover:underline">{{ $sp20['overdue'] }} not back on time</a></div>@endif</dd></div>
+                    <div><dt class="text-gray-500">Incidents open</dt><dd class="text-2xl font-bold"><a href="{{ route('security.incidents.index') }}" class="hover:underline">{{ $sp20['open'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Keys signed out</dt><dd class="text-2xl font-bold"><a href="{{ route('security.keys.index', ['show' => 'out']) }}" class="hover:underline">{{ $sp20['keysOut'] }}</a>
+                        @if($sp20['keysLate'])<div class="text-xs font-normal text-red-700"><a href="{{ route('security.keys.index', ['show' => 'late']) }}" class="hover:underline">{{ $sp20['keysLate'] }} past the time</a></div>@endif</dd></div>
+                @endif
+            </dl>
+        </section>
+    @endif
+
     @if($recordsPanel)
         @php $rp = $recordsPanel; @endphp
         <section class="card mt-6">

@@ -70,6 +70,12 @@ use App\Http\Controllers\Procurement\PurchaseOrderController;
 use App\Http\Controllers\Procurement\PurchaseRequestController;
 use App\Http\Controllers\Procurement\SupplierController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicRelations\CalendarController as PrCalendarController;
+use App\Http\Controllers\PublicRelations\CampaignController as PrCampaignController;
+use App\Http\Controllers\PublicRelations\CoverageController as PrCoverageController;
+use App\Http\Controllers\PublicRelations\PrReportController;
+use App\Http\Controllers\PublicRelations\ReleaseController as PressReleaseController;
+use App\Http\Controllers\PublicRelations\RequestController as PrRequestController;
 use App\Http\Controllers\Records\DisposalController;
 use App\Http\Controllers\Records\RetentionController;
 use App\Http\Controllers\Records\SearchController;
@@ -92,6 +98,10 @@ use App\Http\Controllers\RoadTax\RoadListController;
 use App\Http\Controllers\RoadTax\RoadPaperController;
 use App\Http\Controllers\RoadTax\RoadTaxReportController;
 use App\Http\Controllers\RoadTax\VehicleController;
+use App\Http\Controllers\Security\GateController;
+use App\Http\Controllers\Security\GatePassController;
+use App\Http\Controllers\Security\IncidentController as SecurityIncidentController;
+use App\Http\Controllers\Security\KeyController as SecurityKeyController;
 use App\Http\Controllers\SignatureController;
 use App\Http\Controllers\Stores\RequisitionController;
 use App\Http\Controllers\Stores\StockCountController;
@@ -132,7 +142,9 @@ use App\Services\Ict\IctReportService;
 use App\Services\InternalAudit\InternalAuditReportService;
 use App\Services\Legal\LegalReportService;
 use App\Services\Meetings\MeetingReportService;
+use App\Services\PublicRelations\PrReportService;
 use App\Services\Revenue\RevenueReportService;
+use App\Services\Security\SecurityReportService;
 use App\Services\Stores\StoreReportService;
 use App\Services\TaxAdmin\TaxAdminReportService;
 use App\Services\TaxAudit\TaxAuditReportService;
@@ -900,6 +912,100 @@ Route::middleware('auth')->group(function () {
 
         Route::get('reports/{report?}', [InternalAuditReportController::class, 'show'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(InternalAuditReportService::REPORTS))->name('reports');
+    });
+
+    Route::prefix('public-relations')->name('pr.')->group(function () {
+        Route::get('requests', [PrRequestController::class, 'index'])->name('requests.index');
+        Route::get('requests/new', [PrRequestController::class, 'create'])->name('requests.create');
+        Route::post('requests', [PrRequestController::class, 'store'])->middleware('throttle:30,1')->name('requests.store');
+        Route::get('requests/{prRequest}', [PrRequestController::class, 'show'])->name('requests.show');
+        Route::post('requests/{prRequest}/take-up', [PrRequestController::class, 'takeUp'])->name('requests.take-up');
+        Route::post('requests/{prRequest}/close', [PrRequestController::class, 'close'])->name('requests.close');
+        Route::post('requests/{prRequest}/comment', [PrRequestController::class, 'comment'])->name('requests.comment');
+        Route::get('requests/{prRequest}/papers/{attachment}', [PrRequestController::class, 'attachment'])->name('requests.attachment');
+
+        Route::get('press-releases', [PressReleaseController::class, 'index'])->name('releases.index');
+        Route::get('press-releases/new', [PressReleaseController::class, 'create'])->name('releases.create');
+        Route::post('press-releases', [PressReleaseController::class, 'store'])->name('releases.store');
+        Route::get('press-releases/{release}', [PressReleaseController::class, 'show'])->name('releases.show');
+        Route::get('press-releases/{release}/edit', [PressReleaseController::class, 'edit'])->name('releases.edit');
+        Route::put('press-releases/{release}', [PressReleaseController::class, 'update'])->name('releases.update');
+        Route::post('press-releases/{release}/submit', [PressReleaseController::class, 'submit'])->name('releases.submit');
+        Route::post('press-releases/{release}/decide', [PressReleaseController::class, 'decide'])->name('releases.decide');
+        Route::post('press-releases/{release}/issue', [PressReleaseController::class, 'issue'])->name('releases.issue');
+        Route::post('press-releases/{release}/withdraw', [PressReleaseController::class, 'withdraw'])->name('releases.withdraw');
+        Route::post('press-releases/{release}/comment', [PressReleaseController::class, 'comment'])->name('releases.comment');
+        Route::get('press-releases/{release}/pdf', [PressReleaseController::class, 'pdf'])->middleware('throttle:60,1')->name('releases.pdf');
+        Route::get('press-releases/{release}/papers/{attachment}', [PressReleaseController::class, 'attachment'])->name('releases.attachment');
+
+        Route::get('campaigns', [PrCampaignController::class, 'index'])->name('campaigns.index');
+        Route::get('campaigns/new', [PrCampaignController::class, 'create'])->name('campaigns.create');
+        Route::post('campaigns', [PrCampaignController::class, 'store'])->name('campaigns.store');
+        Route::get('campaigns/{campaign}', [PrCampaignController::class, 'show'])->name('campaigns.show');
+        Route::get('campaigns/{campaign}/edit', [PrCampaignController::class, 'edit'])->name('campaigns.edit');
+        Route::put('campaigns/{campaign}', [PrCampaignController::class, 'update'])->name('campaigns.update');
+        Route::post('campaigns/{campaign}/submit', [PrCampaignController::class, 'submit'])->name('campaigns.submit');
+        Route::post('campaigns/{campaign}/decide', [PrCampaignController::class, 'decide'])->name('campaigns.decide');
+        Route::post('campaigns/{campaign}/complete', [PrCampaignController::class, 'complete'])->name('campaigns.complete');
+        Route::post('campaigns/{campaign}/cancel', [PrCampaignController::class, 'cancel'])->name('campaigns.cancel');
+        Route::post('campaigns/{campaign}/comment', [PrCampaignController::class, 'comment'])->name('campaigns.comment');
+        Route::get('campaigns/{campaign}/papers/{attachment}', [PrCampaignController::class, 'attachment'])->name('campaigns.attachment');
+
+        Route::get('calendar', [PrCalendarController::class, 'index'])->name('calendar.index');
+        Route::post('calendar', [PrCalendarController::class, 'store'])->name('calendar.store');
+        Route::put('calendar/{item}', [PrCalendarController::class, 'update'])->name('calendar.update');
+        Route::post('calendar/{item}/record', [PrCalendarController::class, 'record'])->name('calendar.record');
+
+        Route::get('coverage', [PrCoverageController::class, 'index'])->name('coverage.index');
+        Route::get('coverage/new', [PrCoverageController::class, 'create'])->name('coverage.create');
+        Route::post('coverage', [PrCoverageController::class, 'store'])->name('coverage.store');
+        Route::get('coverage/{coverage}', [PrCoverageController::class, 'show'])->name('coverage.show');
+        Route::get('coverage/{coverage}/edit', [PrCoverageController::class, 'edit'])->name('coverage.edit');
+        Route::put('coverage/{coverage}', [PrCoverageController::class, 'update'])->name('coverage.update');
+        Route::post('coverage/{coverage}/respond', [PrCoverageController::class, 'respond'])->name('coverage.respond');
+        Route::post('coverage/{coverage}/comment', [PrCoverageController::class, 'comment'])->name('coverage.comment');
+        Route::get('coverage/{coverage}/papers/{attachment}', [PrCoverageController::class, 'attachment'])->name('coverage.attachment');
+
+        Route::get('reports/{report?}', [PrReportController::class, 'pr'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(PrReportService::REPORTS))->name('reports');
+    });
+
+    Route::prefix('security')->name('security.')->group(function () {
+        Route::get('gate', [GateController::class, 'index'])->name('gate.index');
+        Route::post('gate', [GateController::class, 'store'])->name('gate.store');
+        Route::post('gate/{entry}/out', [GateController::class, 'signOut'])->name('gate.out');
+
+        Route::get('gate-passes', [GatePassController::class, 'index'])->name('passes.index');
+        Route::get('gate-passes/new', [GatePassController::class, 'create'])->name('passes.create');
+        Route::post('gate-passes', [GatePassController::class, 'store'])->middleware('throttle:30,1')->name('passes.store');
+        Route::get('gate-passes/{pass}', [GatePassController::class, 'show'])->name('passes.show');
+        Route::post('gate-passes/{pass}/decide', [GatePassController::class, 'decide'])->name('passes.decide');
+        Route::post('gate-passes/{pass}/cancel', [GatePassController::class, 'cancel'])->name('passes.cancel');
+        Route::post('gate-passes/{pass}/out', [GatePassController::class, 'out'])->name('passes.out');
+        Route::post('gate-passes/{pass}/returned', [GatePassController::class, 'returned'])->name('passes.returned');
+        Route::get('gate-passes/{pass}/pdf', [GatePassController::class, 'pdf'])->middleware('throttle:60,1')->name('passes.pdf');
+
+        Route::get('incidents', [SecurityIncidentController::class, 'index'])->name('incidents.index');
+        Route::get('incidents/new', [SecurityIncidentController::class, 'create'])->name('incidents.create');
+        Route::post('incidents', [SecurityIncidentController::class, 'store'])->middleware('throttle:30,1')->name('incidents.store');
+        Route::get('incidents/{incident}', [SecurityIncidentController::class, 'show'])->name('incidents.show');
+        Route::post('incidents/{incident}/assign', [SecurityIncidentController::class, 'assign'])->name('incidents.assign');
+        Route::post('incidents/{incident}/comment', [SecurityIncidentController::class, 'comment'])->name('incidents.comment');
+        Route::post('incidents/{incident}/police', [SecurityIncidentController::class, 'police'])->name('incidents.police');
+        Route::post('incidents/{incident}/close', [SecurityIncidentController::class, 'close'])->name('incidents.close');
+        Route::post('incidents/{incident}/reopen', [SecurityIncidentController::class, 'reopen'])->name('incidents.reopen');
+        Route::get('incidents/{incident}/pdf', [SecurityIncidentController::class, 'pdf'])->middleware('throttle:60,1')->name('incidents.pdf');
+        Route::get('incidents/{incident}/papers/{attachment}', [SecurityIncidentController::class, 'attachment'])->name('incidents.attachment');
+
+        Route::get('keys', [SecurityKeyController::class, 'index'])->name('keys.index');
+        Route::post('keys', [SecurityKeyController::class, 'store'])->name('keys.store');
+        Route::put('keys/{key}', [SecurityKeyController::class, 'update'])->name('keys.update');
+        Route::post('keys/{key}/issue', [SecurityKeyController::class, 'issue'])->name('keys.issue');
+        Route::post('key-issues/{issue}/returned', [SecurityKeyController::class, 'returned'])->name('keys.returned');
+        Route::post('key-issues/{issue}/lost', [SecurityKeyController::class, 'lost'])->name('keys.lost');
+
+        Route::get('reports/{report?}', [PrReportController::class, 'security'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(SecurityReportService::REPORTS))->name('reports');
     });
 
     Route::prefix('correspondence')->name('correspondence.')->group(function () {

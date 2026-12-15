@@ -130,6 +130,23 @@
                     + \App\Models\TravelRequest::toRetire()->where('traveller_id', $user->id)->count();
             @endphp
             <x-sidebar-link route="travel.index" match="travel.*" icon="briefcase" label="Travel" :count="$travelCount ?: null" />
+            @php
+                $prAll = \App\Support\PrAccess::seesAll($user);
+                $secAll = \App\Support\SecurityAccess::seesAll($user);
+                $passesToMe = \App\Models\GatePass::where('status', 'requested')->where('approver_id', $user->id)->count();
+            @endphp
+            @unless($prAll)
+                <x-sidebar-link route="pr.requests.index" match="pr.requests.*" icon="megaphone" label="Ask Public Relations" />
+                <x-sidebar-link route="pr.releases.index" match="pr.releases.*" icon="document" label="Press releases"
+                                :count="\App\Models\PressRelease::where('status', 'submitted')->where('approver_id', $user->id)->count() ?: null" />
+                @if(\App\Support\PrAccess::seesCoverage($user))
+                    <x-sidebar-link route="pr.coverage.index" match="pr.coverage.*" icon="search" label="Media coverage" />
+                @endif
+            @endunless
+            @unless($secAll)
+                <x-sidebar-link route="security.passes.index" match="security.passes.*" icon="key" label="Gate passes" :count="$passesToMe ?: null" />
+                <x-sidebar-link route="security.incidents.create" match="security.incidents.*" icon="exclamation" label="Report an incident" />
+            @endunless
             @if(\App\Support\ReportScope::for($user))
                 <x-sidebar-link route="reports.index" match="reports.*" icon="chart" label="Reports" />
             @endif
@@ -219,6 +236,46 @@
                 <x-sidebar-link route="legal.reports" match="legal.reports" icon="chart" :label="$user->canSeeAllLegal() ? 'Court diary and reports' : 'Legal report'" />
             @endif
         </div>
+
+        @if($prAll)
+            @php
+                $prOfficer = \App\Support\PrAccess::isOfficer($user);
+                $prRequests = $prOfficer ? \App\Models\PrRequest::where('status', 'new')->count() : 0;
+                $prReleases = \App\Models\PressRelease::where('status', 'submitted')->where('approver_id', $user->id)->count()
+                    + ($prOfficer ? \App\Models\PressRelease::whereIn('status', ['approved', 'returned'])->count() : 0);
+                $prCampaigns = ($user->isEc() ? \App\Models\PrCampaign::where('status', 'submitted')->count() : 0)
+                    + ($prOfficer ? \App\Models\PrCampaign::where('status', 'approved')->where('ends_on', '<', today()->toDateString())->count() : 0);
+                $prLate = $prOfficer ? \App\Models\PrCalendarItem::where('status', 'planned')->where('happens_on', '<', today()->toDateString())->count() : 0;
+                $prCoverage = \App\Models\MediaCoverage::where('response_status', 'needed')->count();
+            @endphp
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Public Relations</p>
+                <x-sidebar-link route="pr.requests.index" match="pr.requests.*" icon="inbox" label="Requests" :count="$prRequests ?: null" />
+                <x-sidebar-link route="pr.releases.index" match="pr.releases.*" icon="megaphone" label="Press releases" :count="$prReleases ?: null" />
+                <x-sidebar-link route="pr.campaigns.index" match="pr.campaigns.*" icon="star" label="Campaigns" :count="$prCampaigns ?: null" />
+                <x-sidebar-link route="pr.calendar.index" match="pr.calendar.*" icon="calendar" label="Publication calendar" :count="$prLate ?: null" />
+                <x-sidebar-link route="pr.coverage.index" match="pr.coverage.*" icon="search" label="Media coverage" :count="$prCoverage ?: null" />
+                <x-sidebar-link route="pr.reports" match="pr.reports" icon="chart" label="PR reports" />
+            </div>
+        @endif
+
+        @if($secAll)
+            @php
+                $secOfficer = \App\Support\SecurityAccess::isOfficer($user);
+                $secInside = \App\Models\GateEntry::onPremises()->count();
+                $secPasses = $passesToMe + ($secOfficer ? \App\Models\GatePass::where('status', 'out')->whereNotNull('expected_return_on')->where('expected_return_on', '<', today()->toDateString())->count() : 0);
+                $secIncidents = \App\Models\SecurityIncident::where('status', 'reported')->count();
+                $secKeys = \App\Models\KeyIssue::out()->where('due_back_at', '<', now())->count();
+            @endphp
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Security</p>
+                <x-sidebar-link route="security.gate.index" match="security.gate.*" icon="building" label="Gate log" :count="$secInside ?: null" />
+                <x-sidebar-link route="security.passes.index" match="security.passes.*" icon="key" label="Gate passes" :count="$secPasses ?: null" />
+                <x-sidebar-link route="security.incidents.index" match="security.incidents.*" icon="exclamation" label="Incidents" :count="$secIncidents ?: null" />
+                <x-sidebar-link route="security.keys.index" match="security.keys.*" icon="key" label="Keys" :count="$secKeys ?: null" />
+                <x-sidebar-link route="security.reports" match="security.reports" icon="chart" label="Security reports" />
+            </div>
+        @endif
 
         @if(\App\Support\InternalAuditAccess::seesMenu($user))
             @php

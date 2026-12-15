@@ -40,6 +40,7 @@ files and approvals moving online between directorates.
 | 17 | HR discipline and training: queries to officers by their heads or the discipline officers, with a date to reply; the reply considered, then closed, sent for a decision or referred to a disciplinary panel with a hearing; minor penalties decided by the Director of Human Capital Management, heavier ones and cases on Directors by the EC; appeals to the EC; the officer sees only what concerns them; query, decision and appeal letters (PDF) filed in the personal file; the yearly training plan approved by the EC; requests, nominations, approval and places; attendance; reports back, with the training put on the HR record; reminders and reports | **Done** |
 | 18 | HR appraisal, promotion and ID cards: the yearly appraisal opened by HR for every officer, with a self-assessment, scores on ten factors by the reporting officer, the countersigning officer's view, and the officer's signature as seen (or a disagreement settled by HR); the appraisal form (PDF); the promotion exercise: officers due by years on grade, with their appraisal scores, open cases, penalties and the examination, recommended by HR and approved by the EC, then put on the records with a promotion letter (PDF); staff ID cards asked for, approved, printed with the photo and a QR code, handed over, replaced, renewed and withdrawn, with a public page to check a card; reminders and reports | **Done** |
 | 19 | Letters and records: standard letter and memo templates with the writer's details filled in and blanks to complete before sending; outgoing letters emailed with copies (cc), the enclosures within a size limit, a log of every email and *Email again*; the text of attachments and scans read so they can be searched (OCR when Tesseract is installed); one search across documents, files, papers, dispatches, circulars, meetings, staff, taxpayers and the case registers, each by its own access rules; retention rules by kind of file, closed files due listed for review, the archive with box and shelf, and destruction only on a list approved by the EC, with a certificate (PDF); a weekly reminder | **Done** |
+| 20 | Public Relations and Security: requests to PR from any unit; press releases drafted, approved by the EC (or the head of PR, by setting), issued with a signed release on the letterhead (PDF), withdrawn if need be; publicity campaigns approved by the EC, with their calendar items and a report at the end; the publication calendar by month; media coverage with tone and responses; the gate log of visitors, vehicles and contractors; gate passes for property leaving the premises, approved by the head of unit and checked out and back at the gate (PDF); incident reports from any member of staff, investigated and closed by the head of Security (PDF); the keys register with keys signed out and due back each evening; reminders and reports | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -1810,6 +1811,76 @@ To read scanned pages, install Tesseract and Poppler on the server (`tesseract-o
 DEPLOY.md. Reading scans, the OCR language and pages, the email size limit, and the retention notice and dormant
 years are under *Settings → Letters and records*.
 
+## What Phase 20 contains: public relations and security
+
+Public Relations is the EC's unit PRU and Security is SEU (set by `EOFFICE_PR_DEPARTMENT` and
+`EOFFICE_SECURITY_DEPARTMENT`). Their heads, and staff with the *PR officer* or *security officer* role, do the
+work; the EC sees everything in both.
+
+- **Requests to Public Relations** (*Ask Public Relations*, for every member of staff): a press release, publicity, a
+  media appearance, coverage of an event, an advert, or other. The request goes to PR, who take it
+  up (with the officer handling it) or decline it with a reason. A press release or campaign started from a request
+  closes it when issued or completed. The requester and their head of unit follow it. PR has 2 working days to take
+  a request up (a setting).
+- **Press releases:**
+  - Drafted by PR (from a request or a campaign, or on their own), with attachments and comments.
+  - Sent for approval to the EC by default; *Settings → Who approves press releases* can make the head of PR the
+    approver. The head's own releases still go to the EC. A release returned needs a note.
+  - Once approved, *Issue* records the outlets it went to and any embargo. The signed release (PDF, on the
+    letterhead with the PRU band, *FOR IMMEDIATE RELEASE* or the embargo, *- ENDS -*, the signer and the enquiries
+    line) is then open to all staff. A release can be withdrawn with a reason; the PDF then says *WITHDRAWN*.
+- **Publicity campaigns:** objective, audience, channels, dates and budget; sent to the EC for approval; calendar
+  items under it; completed with a report and the reach, or cancelled (its planned items are cancelled too). The
+  report is due 14 days after the campaign ends (a setting).
+- **Publication calendar** (by month, filtered by channel): what goes out where and when (newspaper, radio, television,
+  online, social media, print, event, other), the officer responsible, and whether it was done, missed or
+  cancelled, with the outcome. Items not recorded after their day show as late.
+- **Media coverage:** stories about the Service with the outlet, medium, date, tone (positive, neutral, negative)
+  and attachments. A negative story, or one needing a response, tells the head of PR and the EC; the response is
+  recorded on it. Directors and above can read coverage.
+- **Gate log** (Security only): visitors, vehicles (with the plate number), deliveries, contractors and staff out of hours signed in at
+  a gate, with the officer they came to see; *Sign out* as they leave; who is on the premises now. The gates are a
+  setting (*Main gate, Back gate*).
+- **Gate passes** (every member of staff): property leaving the premises (items, reason, whether it comes back and
+  when). Approved by the head of the officer's unit (a head's own pass by their ED, an ED's by the EC); declining
+  needs a note. Security lets it out at the gate and records its return; property not back on time is chased.
+  The pass prints for the gate officer (PDF).
+- **Incident reports** (every member of staff): theft, trespass, damage, fire, accident, assault, threat, lost
+  property, something suspicious or other, with the severity, place and time. Security is told; a high or critical incident also tells the EC.
+  Security assigns an officer, records whether the police were told (station and reference), and the head of
+  Security (or the EC) closes it with findings and the action taken; the reporter is told. It can be reopened.
+  The report prints on the letterhead (PDF).
+- **Keys register:** keys with their tag, label, place, copies and who keeps the spare (the register is kept by
+  the head of Security). Security signs a key out to an officer; it is due back at 18:00 the same day (the time is a setting;
+  after that time, the next day). Keys returned, lost (the key cannot go out again until found) and the history of
+  each key.
+- **Reminders:** `pr:reminders` (weekdays, 09:02) tells PR of requests not taken up, releases waiting for approval,
+  calendar items today and not recorded, coverage needing a response and campaign reports due.
+  `security:reminders` (weekdays, 08:17) chases property not back on gate passes and incidents not assigned;
+  `security:reminders --keys` (weekdays, 18:40) tells holders of keys not returned, and Security.
+- **Reports:** PR: releases, requests, coverage and campaigns; Security: the gate log, gate passes, incidents and
+  keys; each by dates, with CSV and PDF export.
+- **Dashboard and sidebar:** PR and Security see their own panels and sections; the EC sees releases and campaigns
+  to approve and serious incidents; every member of staff has *Ask Public Relations*, *Press releases*, *Gate
+  passes* and *Report an incident*.
+- **Demo data:** DEMO-0068 (head of PR), DEMO-0069 (PR officer), DEMO-0070 (head of Security), DEMO-0071 and DEMO-0072
+  (security officers). Three requests, three releases (one issued, one with the EC, one draft), two campaigns with
+  their calendar, three stories (one negative needing a response), eight keys (one out and late), five gate entries,
+  four gate passes (one to approve by DEMO-0051, one overdue for DEMO-0035) and three incidents.
+
+### Upgrading an existing install to Phase 20
+
+```bash
+php artisan migrate                                          # PR and Security tables
+php artisan db:seed --class=RolesAndPermissionsSeeder --force   # PR officer and security officer roles
+php artisan optimize
+```
+
+Then make the head of Public Relations and the head of Security the heads of PRU and SEU (*Admin → Directorates*),
+and give their staff the *PR officer* or *security officer* role. Who approves press releases, the gates, the key
+return time and the other periods are under *Settings → Public Relations and Security*. If the units have other
+abbreviations, set `EOFFICE_PR_DEPARTMENT` and `EOFFICE_SECURITY_DEPARTMENT` in `.env`.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -1834,7 +1905,7 @@ replies due and overdue, replies awaited past their date) and `diary:programme` 
 for each office, engagements for those invited, appointment requests waiting) and `travel:reminders` (weekdays, 08:35: travel to recommend or approve, advances to pay,
 retirements to check, due and overdue) and `internal-audit:reminders` (weekdays, 08:40: audit query replies and finding
 responses due and overdue, actions to verify, vouchers waiting for the check, audits running late) and `procurement:reminders` (weekdays, 08:45: requests waiting for a
-decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
+decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC) and `pr:reminders` (weekdays, 09:02: requests not taken up, releases to approve, calendar items not recorded, coverage needing a response, campaign reports due) and `security:reminders` (weekdays, 08:17: property not back on gate passes, incidents not assigned; with `--keys` at 18:40, keys not returned). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -2044,4 +2115,12 @@ app/Console/Commands/{BackupRun,BackupRestore,SystemCheck}.php   eoffice:backup,
 app/Http/Controllers/Admin/SystemController.php   Admin → Backups and System health
 resources/views/layouts/app.blade.php  sidebar layout
 tests/                                 feature and unit tests
+app/Models/{PressRelease,PrRequest,PrCampaign,PrCalendarItem,MediaCoverage,UnitEvent}.php   Public Relations
+app/Models/{GateEntry,GatePass,SecurityIncident,SecurityKey,KeyIssue}.php   Security
+app/Support/{PrAccess,SecurityAccess}.php   who sees and decides what in PR and Security
+app/Services/PublicRelations/{PrService,PrPdf,PrReportService}.php
+app/Services/Security/{SecurityService,SecurityPdf,SecurityReportService}.php
+app/Services/Concerns/KeepsUnitTrail.php   the trail, comments and notices shared by both units
+app/Http/Controllers/{PublicRelations,Security}/
+app/Console/Commands/{PrReminders,SecurityReminders}.php
 ```

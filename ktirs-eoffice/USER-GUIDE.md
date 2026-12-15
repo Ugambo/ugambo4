@@ -351,6 +351,29 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
   return it to HR. You can read every appraisal.
 - **Anyone checking a card:** scan the QR code on the back. The page says whether the card is valid.
 
+## Public Relations
+
+- **Everyone:** *Ask Public Relations* to request a press release, publicity, a media appearance, coverage of an
+  event, an advert or other help; follow it on the request page. *Press releases* lists the releases issued (open or print the PDF).
+- **PR officers and the head of PR:** take up or decline requests; draft press releases, *Send for approval*, and
+  once approved *Issue* them (the outlets, one per line, and any embargo); plan campaigns and *Send to the EC*; keep
+  the *Publication calendar* (add items, then record each as done, missed or cancelled); record *Media coverage*
+  and the response to stories that need one. Write the campaign report when it ends.
+- **Executive Chairman:** releases and campaigns to approve appear on your dashboard. Approve, or return with a
+  note. You are told of negative coverage.
+- **Directors and above** can read the media coverage.
+
+## Security
+
+- **Everyone:** *Gate passes → New gate pass* before taking property out (say whether it comes back and when); your
+  head of unit approves it and the gate officer lets it out. *Report an incident* for anything that happened on
+  the premises; you are told when it is closed.
+- **Heads of unit:** gate passes waiting for you appear in the sidebar. Approve, or decline with a note.
+- **Security officers:** the *Gate log* (sign people and vehicles in and out), let approved passes out and record
+  their return, assign and follow up incidents, and sign keys out and in on the *Keys register*.
+- **Head of Security:** add and change keys, close incidents with the findings and action taken, and see the
+  reports.
+
 ## Registry: visitors at the front desk
 
 *Records → Visitors (front desk)*: sign in each visitor for the EC or an ED (pick the office, or an appointment expected

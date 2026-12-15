@@ -20,6 +20,7 @@ use App\Models\EnforcementCase;
 use App\Models\FixedAsset;
 use App\Models\FleetJob;
 use App\Models\FleetVehicle;
+use App\Models\GatePass;
 use App\Models\IctAsset;
 use App\Models\IctTicket;
 use App\Models\IdCard;
@@ -32,12 +33,16 @@ use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
 use App\Models\Payment;
+use App\Models\PrCampaign;
+use App\Models\PressRelease;
 use App\Models\PromotionCandidate;
+use App\Models\PrRequest;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Refund;
 use App\Models\RoadListItem;
 use App\Models\RoadPaper;
+use App\Models\SecurityIncident;
 use App\Models\ServiceCase;
 use App\Models\Setting;
 use App\Models\StockVoucher;
@@ -277,6 +282,29 @@ final class ReferenceNumber
     }
 
     /** Disposal (destruction of closed files) reference, e.g. KTIRS/REG/DIS/2027/0001. */
+    /** Public Relations: request (PRQ), press release (PR) or campaign (CMP), e.g. KTIRS/PRU/PR/2027/0001. */
+    public static function publicRelations(string $type): string
+    {
+        $taken = match ($type) {
+            'PRQ' => fn (string $ref) => PrRequest::where('number', $ref)->exists(),
+            'PR' => fn (string $ref) => PressRelease::where('number', $ref)->exists(),
+            'CMP' => fn (string $ref) => PrCampaign::where('number', $ref)->exists(),
+        };
+
+        return self::make((string) config('eoffice.pr_department', 'PRU'), $type, $taken);
+    }
+
+    /** Security: gate pass (GP) or incident report (INC), e.g. KTIRS/SEU/INC/2027/0001. */
+    public static function security(string $type): string
+    {
+        $taken = match ($type) {
+            'GP' => fn (string $ref) => GatePass::where('number', $ref)->exists(),
+            'INC' => fn (string $ref) => SecurityIncident::where('number', $ref)->exists(),
+        };
+
+        return self::make((string) config('eoffice.security_department', 'SEU'), $type, $taken);
+    }
+
     public static function disposal(): string
     {
         return self::make(self::REGISTRY, 'DIS', fn (string $ref) => Disposal::where('reference', $ref)->exists());

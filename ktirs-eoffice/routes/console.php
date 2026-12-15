@@ -57,6 +57,10 @@ Schedule::command('meetings:reminders')->weekdays()->at('07:45');
 Schedule::command('correspondence:reminders')->weekdays()->at('07:35');
 Schedule::command('diary:programme')->weekdays()->at('07:10');
 Schedule::command('travel:reminders')->weekdays()->at('08:35');
+Schedule::command('pr:reminders')->weekdays()->at('09:02');
+Schedule::command('security:reminders')->weekdays()->at('08:17');
+// After the key return time in Settings (18:00 by default)
+Schedule::command('security:reminders --keys')->weekdays()->at('18:40');
 
 // Backups: nightly, and within a minute of "Back up now" (Admin → Backups); old ones are deleted after the days to keep
 Schedule::command('eoffice:backup')->dailyAt('01:30')->withoutOverlapping(120);
