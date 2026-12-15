@@ -12,12 +12,14 @@ use App\Models\AuditEngagement;
 use App\Models\AuditQuery;
 use App\Models\Circular;
 use App\Models\DataRequest;
+use App\Models\Directive;
 use App\Models\DisciplinaryCase;
 use App\Models\Dispatch;
 use App\Models\Disposal;
 use App\Models\Document;
 use App\Models\DocumentSequence;
 use App\Models\EnforcementCase;
+use App\Models\ExecutiveDirectorate;
 use App\Models\FixedAsset;
 use App\Models\FleetJob;
 use App\Models\FleetVehicle;
@@ -50,11 +52,13 @@ use App\Models\ServiceCase;
 use App\Models\Setting;
 use App\Models\StateRemittance;
 use App\Models\StockVoucher;
+use App\Models\Task;
 use App\Models\TccApplication;
 use App\Models\TinRegistration;
 use App\Models\TrainingProgramme;
 use App\Models\TravelRequest;
 use App\Models\TripRequest;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -336,6 +340,31 @@ final class ReferenceNumber
     public static function disposal(): string
     {
         return self::make(self::REGISTRY, 'DIS', fn (string $ref) => Disposal::where('reference', $ref)->exists());
+    }
+
+    /** A directive, by the issuer's office: e.g. KTIRS/EC/DIR/2027/0001, KTIRS/FOD/DIR/2027/0003. */
+    public static function directive(User $issuer): string
+    {
+        return self::make(self::officeOf($issuer), 'DIR', fn (string $ref) => Directive::where('number', $ref)->exists());
+    }
+
+    /** A task, by the office of the officer doing it: e.g. KTIRS/FOD/TSK/2027/0012. */
+    public static function task(User $assignee): string
+    {
+        return self::make(self::officeOf($assignee), 'TSK', fn (string $ref) => Task::where('number', $ref)->exists());
+    }
+
+    /** The short name of a person's office: EC, an ED's directorate, or their department. */
+    public static function officeOf(User $user): string
+    {
+        if ($user->isEc()) {
+            return 'EC';
+        }
+        if ($user->isEd() && ($ed = ExecutiveDirectorate::where('ed_user_id', $user->id)->first())) {
+            return (string) ($ed->abbreviation ?: 'ED');
+        }
+
+        return (string) ($user->directorate?->abbreviation ?: 'EC');
     }
 
     private static function make(string $dir, string $type, callable $taken): string

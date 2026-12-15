@@ -33,6 +33,8 @@ use App\Models\DataRequest;
 use App\Models\Delegation;
 use App\Models\Department;
 use App\Models\DiaryEntry;
+use App\Models\Directive;
+use App\Models\DirectiveAssignment;
 use App\Models\Directorate;
 use App\Models\DisciplinaryCase;
 use App\Models\Dispatch;
@@ -103,6 +105,7 @@ use App\Models\StockLevel;
 use App\Models\StockVoucher;
 use App\Models\Store;
 use App\Models\Supplier;
+use App\Models\Task;
 use App\Models\TaxCollection;
 use App\Models\TaxHead;
 use App\Models\Taxpayer;
@@ -482,6 +485,12 @@ class SeederTest extends TestCase
         $this->assertSame(10, PlanActivity::count());
         $this->assertSame(5, DataRequest::count());
         $this->assertSame('DEMO-0075', DataRequest::where('status', DataRequestStatus::AwaitingApproval->value)->sole()->approver->staff_id);
+        // Directives and tasks: parts in every state, one passed on as a task, boards with work
+        $this->assertSame(4, Directive::count());
+        $this->assertSame('completed', Directive::where('subject', 'Update the nominal roll')->sole()->status->value);
+        $this->assertSame('DEMO-0013', DirectiveAssignment::where('status', 'submitted')->whereHas('directive', fn ($d) => $d->where('subject', 'like', 'Fourth-quarter%'))->sole()->user->staff_id);
+        $this->assertSame('DEMO-0041', Task::whereNotNull('directive_assignment_id')->sole()->assignee->staff_id);
+        $this->assertSame(11, Task::count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -495,6 +504,7 @@ class SeederTest extends TestCase
         $this->assertSame($users, User::count());
         $this->assertSame(1, LeaveRecord::where('note', 'not like', 'Absence on %')->orWhereNull('note')->count());
         $this->assertSame($attendance, AttendanceDay::count());
+        $this->assertSame(4, Directive::count());
         $this->assertSame(5, Dispatch::count());
         $this->assertSame(9, DiaryEntry::count());
         $this->assertSame(10, TravelRequest::count());

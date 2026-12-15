@@ -48,6 +48,7 @@ use App\Models\Circular;
 use App\Models\DataRequest;
 use App\Models\Delegation;
 use App\Models\DiaryEntry;
+use App\Models\DirectiveAssignment;
 use App\Models\Directorate;
 use App\Models\DisciplinaryCase;
 use App\Models\Dispatch;
@@ -100,6 +101,7 @@ use App\Models\Setting;
 use App\Models\StockLevel;
 use App\Models\StockVoucher;
 use App\Models\Store;
+use App\Models\Task;
 use App\Models\TccApplication;
 use App\Models\TinRegistration;
 use App\Models\TrainingNomination;
@@ -173,6 +175,7 @@ class DashboardController extends Controller
             $user->staffRecord ? ['label' => 'Apply for leave', 'icon' => 'calendar', 'url' => route('documents.create', ['type' => 'leave'])] : null,
             ['label' => 'Requisition', 'icon' => 'cube', 'url' => route('documents.create', ['type' => 'store_requisition'])],
             ['label' => 'Travel request', 'icon' => 'truck', 'url' => route('travel.create')],
+            ['label' => 'New task', 'icon' => 'check', 'url' => route('tasks.create')],
             $user->staffRecord ? ['label' => 'My attendance', 'icon' => 'clock', 'url' => route('attendance.index')] : null,
             ['label' => 'My ID card', 'icon' => 'id-card', 'url' => route('hr.id-cards.index')],
             $user->staffRecord ? ['label' => 'My HR record', 'icon' => 'user', 'url' => route('hr.my-record')] : null,
@@ -196,6 +199,17 @@ class DashboardController extends Controller
                 'to_confirm' => AttendanceOutsideDuty::where('status', 'pending')->where('confirmer_id', $user->id)->count(),
             ];
         }
+
+        // Directives and tasks: what I still have to do, and what waits for me to accept
+        $workPanel = [
+            'parts' => DirectiveAssignment::where('user_id', $user->id)->whereIn('status', ['assigned', 'acknowledged', 'in_progress'])
+                ->whereHas('directive', fn ($d) => $d->where('status', 'open'))->with('directive')->get()
+                ->sortBy(fn ($a) => $a->directive->due_on)->take(5)->values(),
+            'tasks' => Task::where('assigned_to', $user->id)->whereIn('status', ['todo', 'in_progress'])
+                ->orderByRaw('case when due_on is null then 1 else 0 end')->orderBy('due_on')->limit(5)->get(),
+            'reviewParts' => DirectiveAssignment::where('status', 'submitted')->whereHas('directive', fn ($d) => $d->where('status', 'open')->where('issued_by', $user->id))->count(),
+            'reviewTasks' => Task::where('assigned_by', $user->id)->where('assigned_to', '!=', $user->id)->where('status', 'review')->count(),
+        ];
 
         $awaiting = (clone $inbox)->inboxOrder()->with('holder', 'creator', 'directorate', 'latestTransfer.from')->withCount('attachments')->limit(8)->get();
 
@@ -562,6 +576,7 @@ class DashboardController extends Controller
             'quick' => $quick,
             'clock' => $clock,
             'attendancePanel' => $attendancePanel,
+            'workPanel' => $workPanel,
             'awaiting' => $awaiting,
             'orgWide' => $orgWide,
             'oldest' => $oldest,

@@ -45,6 +45,7 @@ files and approvals moving online between directorates.
 | 22 | Finishing touches and go-live checks: a strict content security policy (no inline scripts); the EC's P.A. keeps the EDs' diaries too; ICT equipment disposed of only after approval (the EC, by setting the ED or the Director); Revenue Accounting's payments into the State account by month and revenue head, a monthly schedule certified by the Director and sent to the Accountant-General, and its acknowledgment; text message (SMS) alerts for what cannot wait, by opt-in; the whole suite and the demo data checked on MySQL/MariaDB | **Done** |
 | 23 | The look of the earlier KTIRS-DAS system: the staff ID card in its portrait design (front and back, blue bands, photo, staff ID number, Directorate, department and unit, employment date, expiry, blood group, card number; on the back the terms, emergency contact, QR check, address and the Executive Chairman's signature), with its colours, wording and signature as settings and a preview on the card's page; blood group on the HR record; the sidebar with the person's card and office, a trail and a large title on every page, the dashboard banner, figures with icons and quick actions, the split sign-in page, and the Inter font served by the e-Office | **Done** |
 | 24 | Attendance: clocking in and out (from the dashboard or *Attendance*), working hours 08:00–16:00 with 15 minutes' grace, lateness and leaving early recorded; each working day closed after hours (absent, on leave, on confirmed outside duty or approved travel; weekends and public holidays skipped); officers explain, HR decides (excused, outside duty, a day of leave, warned, query, no further action); official duty outside the office confirmed by the head; days recorded or corrected by HR or the head; daily and monthly registers (CSV, PDF) and a summary by officer | **Done** |
+| 25 | Directives and tasks: directives from the EC, EDs, Directors and heads of units (or their P.A.s) to officers under them, with urgency, a due date and papers; each officer's part acknowledged on opening, worked with progress, reported done with evidence and accepted or returned by the issuer, the directive completed when every part is accepted; officers added, the date changed, closed or withdrawn; a part passed on as a task; tasks kept for oneself or given to officers under one, on a board (to do, in progress, for review, done) or a list, with comments, evidence, review, reassigning and cancelling; a report by officer (completed, finished late, overdue now, on time; CSV); daily reminders | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -2069,6 +2070,40 @@ Then, under *Admin → Settings → Attendance*, check the hours and the ranks t
 networks if clocking in should only work in the office, and set *Mark absences from* to the day attendance starts
 counting. Until that date is set nobody is marked absent.
 
+## What Phase 25 contains: directives and tasks
+
+- **Who directs whom.** The EC may give a directive to anyone; an ED to the departments they supervise; a Director
+  to their department; a head of unit to their unit and the units under it. A P.A. or anyone with a current
+  delegation gives and follows up directives in the principal's name (*New directive*, *Directive from*). Each
+  directive has a number (e.g. `KTIRS/EC/DIR/2026/0001`), a subject, the instruction, urgency, a due date (10
+  working days by default, 3 if urgent; *Settings → Directives and tasks*), papers, and may be linked to a document.
+- **Each officer's part.** Opening the directive acknowledges it. The officer records progress, then reports it done
+  with what was done and any evidence; the issuer accepts it or returns it with what more is needed. When every part
+  is accepted the directive is completed. The issuer can add officers, change the due date, close it (parts not
+  accepted are closed) or withdraw it, and both sides can add notes with papers. Everything is in the history.
+- **Passing a part on.** An officer who heads others can give their part, or a piece of it, to someone under them
+  as a task; the task shows the directive it came from and the directive shows who it was passed to. The officer
+  stays answerable and reports their part done themselves.
+- **Tasks.** Anyone keeps tasks for themselves (only they see them; *Done* finishes them). Heads give tasks to
+  officers under them: the officer starts, records progress and reports it done with a note and evidence; whoever gave
+  it accepts or returns it, can change the title, dates and urgency, give it to someone else (it starts afresh), or
+  cancel it. *Tasks* shows a board (to do, in progress, for review, done in the last 14 days) or a list; *Given by me*
+  and *My team* show what heads have given.
+- **The report.** *Directives → Report* (EC, EDs, Directors, heads): for each officer under you, over a period, the
+  directive parts and tasks given, completed, finished late and overdue now, and the share done on time (CSV).
+- **Where it shows.** *Directives* and *Tasks* in the sidebar with counts, a *Directives and tasks* panel and a
+  *New task* button on the dashboard.
+- **Reminders.** `directives:reminders` (weekdays, 08:52): one note to each officer with parts and tasks overdue or
+  due by the next working day, and one to each issuer with work reported done and waiting longer than the review
+  period (2 working days).
+
+### Upgrading an existing install to Phase 25
+
+```bash
+php artisan migrate      # directives, their parts and history; tasks and their comments
+php artisan optimize
+```
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -2093,7 +2128,7 @@ replies due and overdue, replies awaited past their date) and `diary:programme` 
 for each office, engagements for those invited, appointment requests waiting) and `travel:reminders` (weekdays, 08:35: travel to recommend or approve, advances to pay,
 retirements to check, due and overdue) and `internal-audit:reminders` (weekdays, 08:40: audit query replies and finding
 responses due and overdue, actions to verify, vouchers waiting for the check, audits running late) and `procurement:reminders` (weekdays, 08:45: requests waiting for a
-decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC) and `pr:reminders` (weekdays, 09:02: requests not taken up, releases to approve, calendar items not recorded, coverage needing a response, campaign reports due) and `security:reminders` (weekdays, 08:17: property not back on gate passes, incidents not assigned; with `--keys` at 18:40, keys not returned) and `ntr:reminders` (weekdays, 09:06: follow-ups due, returns to check, MDAs behind) and `planning:reminders` (weekdays, 09:08: quarterly progress reports, requests for data due, data waiting for approval, a plan waiting for the EC) and `revenue:remittance-reminders` (weekdays, 07:54: months not fully paid into the State account or without a schedule sent) and `attendance:reminders` (weekdays, 09:10: explanations due, explanations to decide, outside duty to confirm); `attendance:close-day` (weekdays, 17:35) closes each working day (absences, leave, outside duty, missing clock-outs). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
+decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC) and `pr:reminders` (weekdays, 09:02: requests not taken up, releases to approve, calendar items not recorded, coverage needing a response, campaign reports due) and `security:reminders` (weekdays, 08:17: property not back on gate passes, incidents not assigned; with `--keys` at 18:40, keys not returned) and `ntr:reminders` (weekdays, 09:06: follow-ups due, returns to check, MDAs behind) and `planning:reminders` (weekdays, 09:08: quarterly progress reports, requests for data due, data waiting for approval, a plan waiting for the EC) and `revenue:remittance-reminders` (weekdays, 07:54: months not fully paid into the State account or without a schedule sent) and `attendance:reminders` (weekdays, 09:10: explanations due, explanations to decide, outside duty to confirm) and `directives:reminders` (weekdays, 08:52: directive parts and tasks overdue or due, work reported done waiting for the issuer); `attendance:close-day` (weekdays, 17:35) closes each working day (absences, leave, outside duty, missing clock-outs). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -2122,6 +2157,8 @@ app/Http/Controllers/{SignatureController,DocumentPdfController,VerifyController
 app/Models/{StaffRecord,Posting,LeaveType,LeaveRecord,...}.php   HR data; StaffRecord::syncToUser() keeps the login in step
 app/Policies/StaffRecordPolicy.php     who may see, see personal details of, and change a staff record
 app/Services/Hr/{PostingService,LeaveService,Handover,AccountProvisioner,AttendanceService}.php
+app/Services/Work/{DirectiveService,TaskService}.php   directives, parts, review; tasks (personal and given)
+app/Support/DirectiveAccess.php                     who directs whom, who sees what
 app/Http/Controllers/Hr/               roll, record tabs, import, postings, leave, leave types, overview and reports
 app/Console/Commands/{ApplyPostings,RetirementReminders}.php
 app/Models/Dispatch.php, app/Enums/{DeliveryMethod,DispatchStatus}.php   dispatch register

@@ -63,6 +63,12 @@
             <x-sidebar-link route="sent.index" icon="send" label="Sent" />
             <x-sidebar-link route="drafts.index" icon="pencil" label="Drafts" />
             <x-sidebar-link route="copied.index" icon="copy" label="Copied to me" />
+            <x-sidebar-link route="directives.index" :match="['directives.*']" icon="megaphone" label="Directives"
+                            :count="(\App\Models\DirectiveAssignment::where('user_id', $user->id)->whereIn('status', ['assigned', 'acknowledged', 'in_progress'])->whereHas('directive', fn ($d) => $d->where('status', 'open'))->count()
+                                + \App\Models\DirectiveAssignment::where('status', 'submitted')->whereHas('directive', fn ($d) => $d->where('status', 'open')->where('issued_by', $user->id))->count()) ?: null" />
+            <x-sidebar-link route="tasks.index" match="tasks.*" icon="check" label="Tasks"
+                            :count="(\App\Models\Task::where('assigned_to', $user->id)->whereIn('status', ['todo', 'in_progress'])->count()
+                                + \App\Models\Task::where('assigned_by', $user->id)->where('assigned_to', '!=', $user->id)->where('status', 'review')->count()) ?: null" />
             @if(\App\Models\Document::canOpenRegister($user))
                 <x-sidebar-link route="register.index" icon="book" label="Department register" />
             @endif

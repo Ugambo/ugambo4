@@ -145,6 +145,9 @@ use App\Http\Controllers\Travel\TravelRateController;
 use App\Http\Controllers\Travel\TravelReportController;
 use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\VerifyController;
+use App\Http\Controllers\Work\DirectiveController;
+use App\Http\Controllers\Work\TaskController;
+use App\Http\Controllers\Work\WorkReportController;
 use App\Services\Diary\DiaryReportService;
 use App\Services\Finance\FinanceReportService;
 use App\Services\Ict\IctReportService;
@@ -219,6 +222,36 @@ Route::middleware('auth')->group(function () {
 
     // HR department: personnel records, postings, leave (access checked by StaffRecordPolicy)
     Route::get('/my-hr-record', MyRecordController::class)->name('hr.my-record');
+
+    // Directives and tasks (access in DirectiveAccess)
+    Route::prefix('directives')->name('directives.')->controller(DirectiveController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('create', 'create')->name('create');
+        Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+        Route::get('report', WorkReportController::class)->name('report');
+        Route::get('{directive}', 'show')->name('show');
+        Route::post('{directive}/note', 'note')->name('note');
+        Route::post('{directive}/officers', 'officers')->name('officers');
+        Route::post('{directive}/due', 'due')->name('due');
+        Route::post('{directive}/close', 'close')->name('close');
+        Route::get('{directive}/papers/{attachment}', 'paper')->name('paper');
+        Route::post('parts/{assignment}/report', 'report')->name('parts.report');
+        Route::post('parts/{assignment}/review', 'review')->name('parts.review');
+        Route::post('parts/{assignment}/task', 'delegate')->name('parts.task');
+    });
+    Route::prefix('tasks')->name('tasks.')->controller(TaskController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('create', 'create')->name('create');
+        Route::post('/', 'store')->middleware('throttle:30,1')->name('store');
+        Route::get('{task}', 'show')->name('show');
+        Route::put('{task}', 'update')->name('update');
+        Route::post('{task}/progress', 'progress')->name('progress');
+        Route::post('{task}/review', 'review')->name('review');
+        Route::post('{task}/comment', 'comment')->name('comment');
+        Route::post('{task}/cancel', 'cancel')->name('cancel');
+        Route::post('{task}/reopen', 'reopen')->name('reopen');
+        Route::get('{task}/papers/{attachment}', 'paper')->name('paper');
+    });
 
     // Attendance: clocking in and out, exceptions, official duty outside, registers (access in AttendanceAccess)
     Route::prefix('attendance')->name('attendance.')->controller(AttendanceController::class)->group(function () {

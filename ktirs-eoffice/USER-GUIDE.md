@@ -151,6 +151,9 @@ in *Admin → Settings → Organisation*.
 | Clock in and out | *Clock in* on the dashboard banner when you arrive, *Clock out* when you leave (or *Staff → Attendance*). Hours are 08:00–16:00 with 15 minutes' grace. *My attendance* shows your days this month. |
 | Explain lateness or an absence | You are told when you were late, left early, were absent or did not clock out. Explain it under *Staff → Attendance → To explain* within two working days; HR decides and tells you. |
 | Say you were on official duty outside the office | *Staff → Attendance*, *Official duty outside the office*: the days, where and the work. Your head confirms it. Approved travel and granted leave count on their own. |
+| Act on a directive | *Directives* lists those given to you, with the due date. Open it (that tells the issuer you have seen it), record progress under *Your part*, then *Report it done* with what was done and any evidence. The issuer accepts it or returns it with what more is needed. |
+| Keep a to-do list | *Tasks → New task* and pick yourself. Only you see your own tasks; *Done* finishes one, and you can reopen it. |
+| Work on a task given to you | *Tasks* shows your board. *Start* it, record progress on its page, and *Report it done* with a note and any evidence; whoever gave it accepts it or returns it. Comment on it to ask a question. |
 | Read circulars | *Staff → Circulars* (a number shows unread ones). |
 | Report a computer, printer or network problem | *ICT → My ICT requests*. You can rate the fix afterwards. |
 | See the equipment issued to you | *ICT → My equipment*. |
@@ -180,6 +183,11 @@ in *Admin → Settings → Organisation*.
 - **Attendance** (*Staff → Attendance*): confirm your people's official duty outside the office (*Outside duty*), see
   who is in today (*Daily register*, also on your dashboard), the month on one page (*Monthly register*, CSV or PDF)
   and the *Summary* for any period. *Record a day* for someone who could not clock in, with the reason.
+- **Directives and tasks**: *New directive* to officers in your department or unit (urgency, due date, papers).
+  Accept or return each officer's part when they report it done; add officers, change the date, close or withdraw
+  it. Pass your own part of a directive on as a task to someone under you. *New task* gives a task to one officer;
+  *Tasks → Given by me* and *My team* show what is open, and *Directives → Report* shows each officer's record over a
+  period (CSV). Your P.A., with a delegation, can give and follow up directives in your name.
 - Your dashboard shows your units' pending and overdue items. Chase overdue items: reminders go out every weekday.
 - Directors who run a unit with its own register (Part 3) also see that unit's menus and reports.
 

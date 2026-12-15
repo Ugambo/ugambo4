@@ -99,6 +99,32 @@
             </div>
         </section>
 
+        @if($workPanel['parts']->isNotEmpty() || $workPanel['tasks']->isNotEmpty() || $workPanel['reviewParts'] || $workPanel['reviewTasks'])
+            <section class="card">
+                <div class="card-header"><h3 class="flex items-center gap-2 font-semibold"><x-icon name="megaphone" class="h-4 w-4 text-brand-600" /> Directives and tasks</h3><a href="{{ route('tasks.index') }}" class="text-sm text-brand-700 hover:underline">My tasks</a></div>
+                <ul class="divide-y divide-gray-100 text-sm">
+                    @foreach($workPanel['parts'] as $a)
+                        <li class="px-4 py-2">
+                            <a href="{{ route('directives.show', $a->directive) }}" class="block truncate font-medium text-gray-900 hover:underline">{{ $a->directive->subject }}</a>
+                            <span class="text-xs text-gray-500">Directive · {{ $a->status->label() }} · <span @class(['font-semibold text-red-700' => $a->directive->isOverdue()])>due {{ $a->directive->due_on->format('j M') }}</span></span>
+                        </li>
+                    @endforeach
+                    @foreach($workPanel['tasks'] as $t)
+                        <li class="px-4 py-2">
+                            <a href="{{ route('tasks.show', $t) }}" class="block truncate text-gray-800 hover:underline">{{ $t->title }}</a>
+                            <span class="text-xs text-gray-500">Task · {{ $t->status->label() }}@if($t->due_on) · <span @class(['font-semibold text-red-700' => $t->isOverdue()])>due {{ $t->due_on->format('j M') }}</span>@endif</span>
+                        </li>
+                    @endforeach
+                </ul>
+                @if($workPanel['reviewParts'] || $workPanel['reviewTasks'])
+                    <div class="flex flex-wrap gap-3 border-t border-gray-100 px-4 py-2 text-xs">
+                        @if($workPanel['reviewParts'])<a href="{{ route('directives.index', ['view' => 'given', 'status' => 'review']) }}" class="text-brand-700 hover:underline">{{ $workPanel['reviewParts'] }} directive {{ Str::plural('part', $workPanel['reviewParts']) }} to accept</a>@endif
+                        @if($workPanel['reviewTasks'])<a href="{{ route('tasks.index', ['view' => 'given']) }}" class="text-brand-700 hover:underline">{{ $workPanel['reviewTasks'] }} {{ Str::plural('task', $workPanel['reviewTasks']) }} to accept</a>@endif
+                    </div>
+                @endif
+            </section>
+        @endif
+
         @if($attendancePanel)
             <section class="card">
                 <div class="card-header"><h3 class="flex items-center gap-2 font-semibold"><x-icon name="clock" class="h-4 w-4 text-brand-600" /> Attendance today</h3><a href="{{ route('attendance.register') }}" class="text-sm text-brand-700 hover:underline">Register</a></div>

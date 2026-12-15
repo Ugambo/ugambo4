@@ -189,6 +189,10 @@ return [
     'attendance_explain_days' => 2,
     'attendance_exempt' => 'ec',
     'attendance_networks' => null,
+    // Directives and tasks (Phase 25)
+    'directive_days' => 10,
+    'directive_urgent_days' => 3,
+    'directive_review_days' => 2,
     // ID card design (Phase 23): the portrait card of the earlier KTIRS-DAS system
     'id_card_primary' => '#1266B1',
     'id_card_dark' => '#103B68',

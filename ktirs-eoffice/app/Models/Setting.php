@@ -207,6 +207,13 @@ class Setting extends Model
             'attendance_networks' => ['Clock in only from these networks', 'textarea', ['nullable', 'string', 'max:1000', 'regex:/^[0-9A-Fa-f:.\\/\\s,]*$/'], 'Attendance',
                 'Addresses or ranges of the office networks (e.g. 102.89.4.20, 10.10.0.0/16), separated by commas. Leave blank to allow clocking in from anywhere.'],
 
+            'directive_days' => ['Working days usually given for a directive', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Directives and tasks',
+                'Suggested as the due date of a directive or task of normal urgency; whoever gives it can change it.'],
+            'directive_urgent_days' => ['Working days for an urgent directive', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Directives and tasks',
+                'Suggested as the due date of an urgent or very urgent directive or task.'],
+            'directive_review_days' => ['Working days to review work reported done', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Directives and tasks',
+                'Work reported done and not accepted or returned within this many working days is shown as waiting, and whoever gave it is reminded.'],
+
             'meeting_action_days' => ['Working days usually given for an action point', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Meetings',
                 'Suggested as the due date when an action point is recorded; the secretary can change it.'],
             'meeting_minutes_days' => ['Working days to get minutes approved', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Meetings',
