@@ -78,13 +78,19 @@ Then point the site at the `public` folder:
 
 ### Copy the code
 
-With Git (cPanel → *Git Version Control*, or in Terminal):
+With Git (cPanel → *Git Version Control*, or in Terminal). The e-Office is on the branch
+`claude/new-session-juk113`; the repository's default branch holds other work, so name the branch:
 
 ```bash
 cd ~
-git clone <repository-url> ugambo4
-ln -s ~/ugambo4/ktirs-eoffice ~/ktirs-eoffice     # optional: a shorter path
+git clone -b claude/new-session-juk113 https://github.com/ugambo/ugambo4.git ugambo4
+ln -s ~/ugambo4/ktirs-eoffice ~/ktirs-eoffice     # a shorter path, used in the rest of this guide
 ```
+
+If the repository is private, the server needs a read-only **deploy key**: in Terminal run
+`ssh-keygen -t ed25519 -f ~/.ssh/ktirs_deploy -N ""`, add the contents of `~/.ssh/ktirs_deploy.pub` on GitHub under
+the repository's *Settings → Deploy keys* (leave *Allow write access* off), then clone with
+`GIT_SSH_COMMAND="ssh -i ~/.ssh/ktirs_deploy" git clone -b claude/new-session-juk113 git@github.com:ugambo/ugambo4.git ugambo4`.
 
 Or upload a zip of the `ktirs-eoffice` folder with *File Manager* and extract it in your home folder.
 
@@ -256,6 +262,9 @@ browser's console: a "Content Security Policy" message means something was added
 
 ## 7. First sign-in and set-up
 
+With `APP_ENV=production` every link the e-Office makes starts with `https://`, so turn HTTPS on (section 6)
+**before** the first sign-in: over plain `http://` the sign-in page shows, but signing in goes nowhere.
+
 1. Open the site and sign in as `ICT-ADMIN` with the printed password. You are asked to choose a new password
    (at least 8 characters, with upper and lower case letters and a number; use a long one).
 2. Set up two-step sign-in (*Profile → Two-step sign-in*): Super Admins must use it (section 8).
@@ -266,6 +275,16 @@ browser's console: a "Content Security Policy" message means something was added
 5. Staff: HR enters the nominal roll (*HR → Nominal roll*, or its CSV import), then ICT
    creates accounts from *Admin → Staff without accounts*, choosing each person's rank and roles. Each new account gets a
    temporary password, to be changed at first sign-in.
+
+   **On the first day there is no HR officer yet**, so ICT starts it:
+   1. *Admin → Users → System Administrator → Edit*: tick the **HR** role for yourself and save.
+   2. *HR → Nominal roll → Register staff*: register the HR officer(s) (file number, names, gender, type of employment,
+      rank, email, posting).
+   3. *Admin → Staff without accounts*: tick them and *Create accounts for ticked staff*. Print or copy the temporary
+      passwords (shown once) and hand them over privately.
+   4. Give the new accounts the **HR** role (*Admin → Users → the person → Edit*), then edit your own account again and
+      untick **HR**. From then on HR registers everyone else, or imports the nominal roll from CSV
+      (*HR → Nominal roll → Import*, with its template).
 6. Create a **second Super Admin** (another ICT officer), so ICT is not locked out when one is away.
 7. Give each module's roles to the right people (*Admin → Users → a user → Edit → Functional roles and access*): registry, HR, stores,
    revenue accounting, finance, tax audit, road taxes, tax administration, taxpayer service, ICT, transport,
@@ -399,6 +418,7 @@ previous code (`git checkout <previous commit>`).
 |---|---|
 | A white page or "500 Server Error" | Look at the newest file in `storage/logs/`. Common causes: `storage` or `bootstrap/cache` not writable (`chmod -R u+rwX storage bootstrap/cache`), a missing PHP extension, `.env` changed without `php artisan optimize`. Never turn `APP_DEBUG` on for the live site to see the error; read the log instead. |
 | Every page except the home page shows "Not Found" | The document root is not the `public` folder, or `public/.htaccess` was not uploaded (it is a hidden file: turn on *Show Hidden Files* in File Manager). |
+| The sign-in page shows but signing in does nothing, or links fail | HTTPS is not on yet: production makes every link `https://`. Run AutoSSL and turn on *Force HTTPS Redirect* (section 6). |
 | "419 Page Expired" on a form | The session ended (idle longer than the timeout) — sign in again. If it happens at once, `SESSION_SECURE_COOKIE=true` is set while the site is opened over `http://`. |
 | No emails | `MAIL_*` settings, then `php artisan queue:failed`. Make sure the cron entry runs. |
 | *System health*: scheduler never ran | The cron entry's path or PHP path is wrong. Run the command from the cron entry in Terminal to see the error. |
