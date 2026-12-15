@@ -75,13 +75,13 @@
             @endif
 
             @if($officer && in_array($trip->status->value, ['approved', 'allocated'], true))
-                <form method="POST" action="{{ route('transport.trips.allocate', $trip) }}" class="card card-body space-y-2 text-sm" x-data="{ drivers: @js($vehicles->pluck('driver_id', 'id')) }">@csrf
+                <form method="POST" action="{{ route('transport.trips.allocate', $trip) }}" class="card card-body space-y-2 text-sm" x-data="fillFrom(@jsv((object) $vehicles->pluck('driver_id', 'id')->all()))">@csrf
                     <p class="font-semibold">{{ $trip->vehicle ? 'Change the vehicle or driver' : 'Allocate a vehicle and driver' }}</p>
-                    <select name="fleet_vehicle_id" required aria-label="Vehicle" class="form-input" x-on:change="if (drivers[$event.target.value]) $refs.driver.value = drivers[$event.target.value]">
+                    <select name="fleet_vehicle_id" required aria-label="Vehicle" class="form-input" x-on:change="fill($event)">
                         <option value="">Vehicle…</option>
                         @foreach($vehicles as $v)<option value="{{ $v['id'] }}" @disabled($v['blocked']) @selected((int) old('fleet_vehicle_id', $trip->fleet_vehicle_id) === $v['id'])>{{ $v['label'] }}</option>@endforeach</select>
                     @error('fleet_vehicle_id')<p class="form-error">{{ $message }}</p>@enderror
-                    <select name="driver_id" required aria-label="Driver" class="form-input" x-ref="driver"><option value="">Driver…</option>
+                    <select name="driver_id" required aria-label="Driver" class="form-input" x-ref="target"><option value="">Driver…</option>
                         @foreach($drivers as $d)<option value="{{ $d['id'] }}" @disabled($d['blocked']) @selected((int) old('driver_id', $trip->driver_id) === $d['id'])>{{ $d['label'] }}</option>@endforeach</select>
                     @error('driver_id')<p class="form-error">{{ $message }}</p>@enderror
                     <input name="note" maxlength="1000" placeholder="Note for the driver (optional)" aria-label="Note" class="form-input">
@@ -107,7 +107,7 @@
             @endif
 
             @if($canCancel)
-                <form method="POST" action="{{ route('transport.trips.cancel', $trip) }}" class="card card-body space-y-2 text-sm" onsubmit="return confirm('Cancel this request?')">@csrf
+                <form method="POST" action="{{ route('transport.trips.cancel', $trip) }}" class="card card-body space-y-2 text-sm" data-confirm="Cancel this request?">@csrf
                     <p class="font-semibold">Cancel the request</p>
                     <input name="reason" required maxlength="1000" placeholder="Why" aria-label="Reason" class="form-input">
                     <button class="btn-secondary btn-sm">Cancel the request</button>

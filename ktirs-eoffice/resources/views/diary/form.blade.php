@@ -7,7 +7,7 @@
     <x-slot name="header">{{ $editing ? 'Change an engagement' : 'Add to the diary' }} · {{ \App\Support\Office::label($office) }}</x-slot>
     @include('diary.partials.nav')
 
-    <form method="POST" action="{{ $editing ? route('diary.entries.update', $entry) : route('diary.store') }}" class="card max-w-3xl space-y-4 p-5" x-data="{ kind: @js($kind) }">
+    <form method="POST" action="{{ $editing ? route('diary.entries.update', $entry) : route('diary.store') }}" class="card max-w-3xl space-y-4 p-5" x-data="{ kind: @jsv($kind) }">
         @csrf @if($editing) @method('PUT') @endif
         @if($errors->has('starts_at'))
             <div class="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="alert">

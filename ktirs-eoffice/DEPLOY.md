@@ -148,6 +148,8 @@ EOFFICE_TWO_FACTOR_RANKS=ec,ed,director,hod,staff  # who must use two-step sign-
 EOFFICE_BACKUP_PASSWORD=a-long-backup-password   # section 9
 EOFFICE_BACKUP_KEEP_DAYS=14
 EOFFICE_BACKUP_COPY_TO=                          # optional second folder
+
+SMS_DRIVER=log                                   # text alerts: log (sends nothing) or http (section 6)
 ```
 
 Other settings (all optional, with sensible defaults) are listed in `.env.example` and `config/eoffice.php`,
@@ -167,6 +169,8 @@ does nothing until `php artisan optimize` is run again.)
 
 1. cPanel → *MySQL Databases* (or *Manage My Databases*): create a database, create a user with a strong
    password, and add the user to the database with **All Privileges**. Put the names in `.env` (section 3).
+   The database must use `utf8mb4` (the default on MySQL 8 and MariaDB 10.4+). The e-Office's tests and demo
+   data have been run on MariaDB 10.11 as well as SQLite.
 2. Create the tables and the first records:
 
    ```bash
@@ -227,6 +231,28 @@ php artisan tinker --execute="Illuminate\Support\Facades\Mail::raw('Test from th
 
 Emails are sent by the queue, so they leave within a minute of the cron running. Failed emails are listed
 by `php artisan queue:failed` and retried with `php artisan queue:retry all`.
+
+**Text messages (optional).** Staff who tick *Text me (SMS)* on their profile get a text for urgent documents, a
+visitor waiting and serious security incidents. With `SMS_DRIVER=log` (the default) nothing is sent: the text goes
+to the log. To send real texts, take an account with an SMS gateway that accepts a JSON POST, and set:
+
+```ini
+SMS_DRIVER=http
+SMS_HTTP_URL=https://the-gateway/api/send   # from the gateway's documentation
+SMS_HTTP_TOKEN=the-api-token                # sent as "Authorization: Bearer …"
+SMS_SENDER=KTIRS                            # the sender name registered with the gateway
+SMS_HTTP_TO_FIELD=to                        # the gateway's field names, if different
+SMS_HTTP_FROM_FIELD=from
+SMS_HTTP_TEXT_FIELD=message
+```
+
+then `php artisan optimize`, and *Admin → System health → Send a test text to me* (your profile needs your phone
+number). Every text and its result is listed there. `SMS_ENABLED=false` stops all texts.
+
+**Scripts and the content security policy.** The e-Office runs no inline scripts: the browser is told to run only
+scripts from the e-Office's own address. If a page's buttons or forms stop working after a change, open the
+browser's console: a "Content Security Policy" message means something was added inline. Build the assets
+(`npm ci && npm run build`) only from the repository's code; `public/build` is already built in the repository.
 
 ## 7. First sign-in and set-up
 
@@ -335,6 +361,8 @@ Test a restore once a year on a spare cPanel account or a local copy, so you kno
 - [ ] The site opens only on `https://`, with Force HTTPS on and `SESSION_SECURE_COOKIE=true`.
 - [ ] The cron entry runs: *System health* shows the scheduler ran in the last minutes.
 - [ ] Email arrives (password reset test).
+- [ ] Text messages: either `SMS_DRIVER=log` on purpose, or the gateway set up and *Send a test text to me* arrives.
+- [ ] A few pages checked with the browser's console open: no "Content Security Policy" errors.
 - [ ] `EOFFICE_BACKUP_PASSWORD` is set; the backup password and `APP_KEY` are written down and kept safe; a
       backup has been made (*Back up now*) and downloaded once to check it opens.
 - [ ] Two Super Admins, both with two-step sign-in on. `ICT-ADMIN` has a new password (or is deactivated once

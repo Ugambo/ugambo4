@@ -105,7 +105,7 @@
                 </form>
             @endif
             @if($manager && in_array($status, ['planned', 'fieldwork'], true))
-                <form method="POST" action="{{ route('internal-audit.engagements.cancel', $engagement) }}" class="card card-body space-y-2 text-sm" onsubmit="return confirm('Cancel this audit?')">@csrf
+                <form method="POST" action="{{ route('internal-audit.engagements.cancel', $engagement) }}" class="card card-body space-y-2 text-sm" data-confirm="Cancel this audit?">@csrf
                     <p class="font-semibold">Cancel the audit</p>
                     <input name="reason" required maxlength="1000" placeholder="Why" aria-label="Reason" class="form-input">
                     @error('reason')<p class="form-error">{{ $message }}</p>@enderror

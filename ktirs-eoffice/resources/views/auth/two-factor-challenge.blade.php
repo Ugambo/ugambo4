@@ -1,5 +1,5 @@
 <x-guest-layout>
-    <div x-data="{ recovery: {{ $errors->has('recovery_code') ? 'true' : 'false' }} }">
+    <div x-data="twoFactorChallenge({{ $errors->has('recovery_code') ? 'true' : 'false' }})">
         <h2 class="mb-1 text-lg font-semibold text-gray-900">Two-step sign-in</h2>
 
         <div x-show="! recovery">
@@ -12,7 +12,7 @@
                     <x-input-error :messages="$errors->get('code')" class="mt-2" />
                 </div>
                 <div class="flex items-center justify-between gap-3 pt-1">
-                    <button type="button" class="text-sm text-brand-700 underline hover:text-brand-900" x-on:click="recovery = true; $nextTick(() => $refs.rc.focus())">Lost your phone? Use a recovery code</button>
+                    <button type="button" class="text-sm text-brand-700 underline hover:text-brand-900" x-on:click="useRecovery()">Lost your phone? Use a recovery code</button>
                     <x-primary-button>Continue</x-primary-button>
                 </div>
             </form>

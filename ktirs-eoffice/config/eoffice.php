@@ -97,6 +97,7 @@ return [
     'ict_days_low' => 5,
     'ict_autoclose_days' => 5,
     'ict_licence_notice_days' => 30,
+    'ict_disposal_approver' => 'ec',
     'transport_department' => env('EOFFICE_TRANSPORT_DEPARTMENT', 'AGSD'),
 
     // Travel: the directorate whose staff set the allowance rates and day trip rules (with Super Admins)
@@ -116,6 +117,24 @@ return [
     'pr_department' => env('EOFFICE_PR_DEPARTMENT', 'PRU'),
     'security_department' => env('EOFFICE_SECURITY_DEPARTMENT', 'SEU'),
     'ntr_department' => env('EOFFICE_NTR_DEPARTMENT', 'NTRD'),
+    // Text messages (SMS). Staff opt in on their profile. The "log" driver (the default) sends nothing: it writes the
+    // message to the log. "http" posts to a generic SMS gateway; set its address, token and field names below in .env.
+    'sms' => [
+        'enabled' => (bool) env('SMS_ENABLED', true),
+        'driver' => env('SMS_DRIVER', 'log'),
+        'sender' => env('SMS_SENDER', 'KTIRS'),
+        'country_code' => env('SMS_COUNTRY_CODE', '234'),
+        'http' => [
+            'url' => env('SMS_HTTP_URL'),
+            'token' => env('SMS_HTTP_TOKEN'),
+            'to_field' => env('SMS_HTTP_TO_FIELD', 'to'),
+            'from_field' => env('SMS_HTTP_FROM_FIELD', 'from'),
+            'text_field' => env('SMS_HTTP_TEXT_FIELD', 'message'),
+        ],
+    ],
+    'revenue_accounting_department' => env('EOFFICE_REVENUE_ACCOUNTING_DEPARTMENT', 'RAD'),
+    'remittance_due_day' => 10,
+    'remittance_addressee' => "The Accountant-General\nOffice of the Accountant-General\nKatsina State",
     'planning_department' => env('EOFFICE_PLANNING_DEPARTMENT', 'PRSD'),
     'internal_audit_query_days' => 10,
     'internal_audit_response_days' => 10,

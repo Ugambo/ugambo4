@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\SmsMessage;
+use App\Models\User;
+use App\Services\Sms\SmsSender;
 use App\Services\System\BackupService;
 use App\Services\System\SystemHealth;
 use Illuminate\Http\RedirectResponse;
@@ -60,6 +63,32 @@ class SystemController extends Controller
             'groups' => collect($checks)->groupBy('group'),
             'overall' => SystemHealth::overall($checks),
             'counts' => collect($checks)->countBy('status'),
+            'sms' => [
+                'enabled' => (bool) config('eoffice.sms.enabled', true),
+                'driver' => (string) config('eoffice.sms.driver', 'log'),
+                'opted_in' => User::where('is_active', true)->where('sms_alerts', true)->count(),
+                'recent' => SmsMessage::with('user')->latest('id')->limit(15)->get(),
+                'failed_week' => SmsMessage::where('status', 'failed')->where('created_at', '>=', now()->subWeek())->count(),
+            ],
         ]);
+    }
+
+    /** Sends a test text to the administrator's own phone, to check the SMS gateway. */
+    public function testSms(Request $request, SmsSender $sender): RedirectResponse
+    {
+        $user = $request->user();
+        if (SmsSender::normalise($user->phone) === null) {
+            return back()->withErrors(['sms' => 'Put a valid phone number on your profile first.']);
+        }
+        $message = $sender->send($user, (string) $user->phone, 'KTIRS e-Office: this is a test text sent from System health at '.now()->format('H:i, j M Y').'.');
+        activity('system')->causedBy($user)->withProperties(['status' => $message->status])->log('Sent a test text message');
+
+        if ($message->status === 'failed') {
+            return back()->withErrors(['sms' => 'The test text failed: '.$message->error]);
+        }
+
+        return back()->with('status', $message->status === 'sent'
+            ? 'Test text sent to '.$message->to.' through the SMS gateway.'
+            : 'Test text written to the log (the SMS driver is "log", so nothing left the server).');
     }
 }

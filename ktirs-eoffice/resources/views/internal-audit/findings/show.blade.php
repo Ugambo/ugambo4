@@ -96,7 +96,7 @@
             @endif
 
             @if($manager && $open)
-                <form method="POST" action="{{ route('internal-audit.findings.accept-risk', $finding) }}" class="card card-body space-y-2 text-sm" onsubmit="return confirm('Close this finding as a risk management accepted?')">@csrf
+                <form method="POST" action="{{ route('internal-audit.findings.accept-risk', $finding) }}" class="card card-body space-y-2 text-sm" data-confirm="Close this finding as a risk management accepted?">@csrf
                     <p class="font-semibold">Management accepts the risk</p>
                     <textarea name="note" rows="2" required maxlength="5000" aria-label="Who accepted the risk and why" placeholder="Who accepted the risk, and why" class="form-input"></textarea>
                     <button class="btn-secondary btn-sm">Close as risk accepted</button>

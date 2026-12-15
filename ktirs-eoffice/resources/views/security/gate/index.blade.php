@@ -56,7 +56,7 @@
 
         @if($officer)
             <aside class="order-first min-w-0 lg:order-none">
-                <form method="POST" action="{{ route('security.gate.store') }}" class="card card-body space-y-3 text-sm lg:sticky lg:top-4" x-data="{ kind: @js(old('kind', 'visitor')) }">@csrf
+                <form method="POST" action="{{ route('security.gate.store') }}" class="card card-body space-y-3 text-sm lg:sticky lg:top-4" x-data="{ kind: @jsv(old('kind', 'visitor')) }">@csrf
                     <p class="font-semibold">Sign in at the gate</p>
                     <div class="grid grid-cols-2 gap-2">
                         <div><label for="kind" class="form-label">Kind</label><select id="kind" name="kind" x-model="kind" class="form-input">@foreach($kinds as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select></div>

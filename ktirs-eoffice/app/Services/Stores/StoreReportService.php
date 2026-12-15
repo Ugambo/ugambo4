@@ -80,7 +80,7 @@ class StoreReportService
         $since = now()->subDays(90);
         $used = StockMovement::where('moved_at', '>=', $since)->where('change', '<', 0)
             ->whereHas('voucher', fn ($v) => $v->where('kind', StockVoucherKind::Issue->value))
-            ->groupBy('store_id', 'stock_item_id')->selectRaw('store_id, stock_item_id, -sum(change) as q')->get()
+            ->groupBy('store_id', 'stock_item_id')->selectRaw('store_id, stock_item_id, -sum(stock_movements.change) as q')->get()
             ->keyBy(fn ($r) => $r->store_id.'-'.$r->stock_item_id);
 
         $low = StockLevel::low()->with(['item', 'store'])->when($f['store'] ?? null, fn ($q, $s) => $q->where('store_id', $s))

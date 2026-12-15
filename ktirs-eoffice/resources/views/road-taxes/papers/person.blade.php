@@ -3,8 +3,7 @@
     @include('road-taxes.partials.nav')
 
     <form method="POST" action="{{ route('road-taxes.papers.person.store') }}" class="card mx-auto max-w-3xl"
-          x-data="{ kind: @js(old('kind', 'drivers_licence')), fees: @js($fees),
-                    hint() { const f = this.fees[this.kind]; return f && f.amount !== null ? 'Blank = ₦' + Number(f.amount).toLocaleString('en-NG', {minimumFractionDigits: 2}) + (f.expires_on ? ', to ' + f.expires_on : '') : 'Not in the fee schedule: enter it'; } }">@csrf
+          x-data="feeHint(@jsv(old('kind', 'drivers_licence')), @jsv((object) collect($fees)->all()))">@csrf
         <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div><label for="kind" class="form-label">Paper</label><select id="kind" name="kind" x-model="kind" class="form-input">@foreach($kinds as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select></div>
             <div><label for="revenue_centre_id" class="form-label">Office</label><select id="revenue_centre_id" name="revenue_centre_id" required class="form-input">@foreach($offices as $o)<option value="{{ $o->id }}" @selected((int) old('revenue_centre_id') === $o->id)>{{ $o->name }}</option>@endforeach</select></div>

@@ -92,6 +92,7 @@ use App\Http\Controllers\Registry\IncomingController;
 use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\Revenue\BankController;
 use App\Http\Controllers\Revenue\CollectionController as RevenueCollectionController;
+use App\Http\Controllers\Revenue\RemittanceController;
 use App\Http\Controllers\Revenue\ReturnController;
 use App\Http\Controllers\Revenue\RevenueReportController;
 use App\Http\Controllers\Revenue\RevenueSetupController;
@@ -494,6 +495,16 @@ Route::middleware('auth')->group(function () {
         Route::get('collections/template', [RevenueCollectionController::class, 'template'])->name('collections.template');
         Route::post('collections/import', [RevenueCollectionController::class, 'import'])->middleware('throttle:10,1')->name('collections.import.store');
 
+        Route::get('remittances', [RemittanceController::class, 'index'])->name('remittances.index');
+        Route::post('remittances', [RemittanceController::class, 'store'])->name('remittances.store');
+        Route::delete('remittances/{remittance}', [RemittanceController::class, 'destroy'])->name('remittances.destroy');
+        Route::post('remittances/schedule', [RemittanceController::class, 'prepare'])->name('remittances.prepare');
+        Route::post('remittances/schedules/{schedule}/certify', [RemittanceController::class, 'certify'])->name('remittances.certify');
+        Route::post('remittances/schedules/{schedule}/reopen', [RemittanceController::class, 'reopen'])->name('remittances.reopen');
+        Route::post('remittances/schedules/{schedule}/sent', [RemittanceController::class, 'sent'])->name('remittances.sent');
+        Route::post('remittances/schedules/{schedule}/acknowledged', [RemittanceController::class, 'acknowledged'])->name('remittances.acknowledged');
+        Route::get('remittances/schedules/{schedule}/pdf', [RemittanceController::class, 'pdf'])->middleware('throttle:60,1')->name('remittances.pdf');
+
         Route::get('bank', [BankController::class, 'index'])->name('bank.index');
         Route::get('bank/import', [BankController::class, 'importForm'])->name('bank.import');
         Route::get('bank/template', [BankController::class, 'template'])->name('bank.template');
@@ -715,6 +726,8 @@ Route::middleware('auth')->group(function () {
         Route::post('assets/{asset}/assign', [IctAssetController::class, 'assign'])->name('assets.assign');
         Route::post('assets/{asset}/move', [IctAssetController::class, 'move'])->name('assets.move');
         Route::post('assets/{asset}/action', [IctAssetController::class, 'action'])->name('assets.action');
+        Route::post('assets/{asset}/disposal/propose', [IctAssetController::class, 'proposeDisposal'])->name('assets.disposal.propose');
+        Route::post('assets/{asset}/disposal/decide', [IctAssetController::class, 'decideDisposal'])->name('assets.disposal.decide');
         Route::post('assets/{asset}/dispose', [IctAssetController::class, 'dispose'])->name('assets.dispose');
         Route::get('assets/{asset}/handover', [IctAssetController::class, 'handover'])->middleware('throttle:60,1')->name('assets.handover');
 
@@ -1279,6 +1292,7 @@ Route::middleware('auth')->group(function () {
             Route::get('backups/{name}', [SystemController::class, 'download'])->where('name', 'ktirs-eoffice-[0-9-]+\.zip')
                 ->middleware(['password.confirm', 'throttle:10,1'])->name('backups.download');
             Route::get('health', [SystemController::class, 'health'])->name('health');
+            Route::post('health/sms-test', [SystemController::class, 'testSms'])->middleware('throttle:3,10')->name('health.sms-test');
         });
 
         // Admins with audit rights and the Executive Chairman

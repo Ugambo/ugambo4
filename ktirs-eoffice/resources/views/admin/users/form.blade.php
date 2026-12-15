@@ -6,7 +6,7 @@
     <x-slot name="header">{{ $editing ? 'Edit user: '.$user->name : 'New login account' }}</x-slot>
 
     <form method="POST" action="{{ $editing ? route('admin.users.update', $user) : route('admin.users.store') }}" class="mx-auto max-w-4xl space-y-6"
-          x-data="{ dir: '{{ old('directorate_id', $user->directorate_id) }}', dept: '{{ old('department_id', $user->department_id) }}', map: @js($deptMap) }">
+          x-data="unitChooser(@jsv((string) old('directorate_id', $user->directorate_id)), @jsv((string) old('department_id', $user->department_id)), @jsv((object) collect($deptMap)->all()))">
         @csrf
         @if($editing) @method('PUT') @endif
 
@@ -61,8 +61,8 @@
                     <label for="department_id" class="form-label">Unit / Area Revenue Office</label>
                     <select id="department_id" name="department_id" class="form-input" x-model="dept" :disabled="!dir">
                         <option value="">None</option>
-                        <template x-for="d in (map[dir] || [])" :key="d.id">
-                            <option :value="d.id" x-text="d.name" :selected="String(d.id) === String(dept)"></option>
+                        <template x-for="d in units" :key="d.id">
+                            <option :value="d.id" x-text="d.name" :selected="$str(d.id) === dept"></option>
                         </template>
                     </select>
                     @error('department_id')<p class="form-error">{{ $message }}</p>@enderror

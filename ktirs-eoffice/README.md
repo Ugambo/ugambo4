@@ -42,6 +42,7 @@ files and approvals moving online between directorates.
 | 19 | Letters and records: standard letter and memo templates with the writer's details filled in and blanks to complete before sending; outgoing letters emailed with copies (cc), the enclosures within a size limit, a log of every email and *Email again*; the text of attachments and scans read so they can be searched (OCR when Tesseract is installed); one search across documents, files, papers, dispatches, circulars, meetings, staff, taxpayers and the case registers, each by its own access rules; retention rules by kind of file, closed files due listed for review, the archive with box and shelf, and destruction only on a list approved by the EC, with a certificate (PDF); a weekly reminder | **Done** |
 | 20 | Public Relations and Security: requests to PR from any unit; press releases drafted, approved by the EC (or the head of PR, by setting), issued with a signed release on the letterhead (PDF), withdrawn if need be; publicity campaigns approved by the EC, with their calendar items and a report at the end; the publication calendar by month; media coverage with tone and responses; the gate log of visitors, vehicles and contractors; gate passes for property leaving the premises, approved by the head of unit and checked out and back at the gate (PDF); incident reports from any member of staff, investigated and closed by the head of Security (PDF); the keys register with keys signed out and due back each evening; reminders and reports | **Done** |
 | 21 | Non-tax revenue and planning: the register of MDAs that collect fees for the State, with their revenue items, contact and desk officer; their monthly (or quarterly) returns, checked by a second officer and queried if need be; returns outstanding by MDA, reminder letters on the letterhead (PDF) and a follow-up log of calls, visits and letters; the annual plan, its activities by unit approved by the EC (PDF), and quarterly progress reported by the heads of units; requests for data from units and from outside the Service, with approval before data leaves the Service; one page of figures for the EC (revenue, non-tax revenue, the plan and office work), with CSV and PDF; reminders and reports | **Done** |
+| 22 | Finishing touches and go-live checks: a strict content security policy (no inline scripts); the EC's P.A. keeps the EDs' diaries too; ICT equipment disposed of only after approval (the EC, by setting the ED or the Director); Revenue Accounting's payments into the State account by month and revenue head, a monthly schedule certified by the Director and sent to the Accountant-General, and its acknowledgment; text message (SMS) alerts for what cannot wait, by opt-in; the whole suite and the demo data checked on MySQL/MariaDB | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -1940,6 +1941,57 @@ Then make the Directors of Non-Tax Revenue and of Planning, Research & Statistic
 The due day of returns, the days to check them and to reply to a reminder, the days to report on the plan and to
 answer a request for data, and who approves releasing data are under *Settings → Non-Tax Revenue and Planning*.
 
+## What Phase 22 contains: finishing touches and go-live checks
+
+- **A strict content security policy.** Pages no longer run any inline script: `script-src 'self'`, without
+  `unsafe-inline` or `unsafe-eval`. The page behaviour moved into `resources/js/components.js` (Alpine's CSP build:
+  forms with running totals, pickers, tabs, the travel and vehicle forms, and more), and confirmations, prompts,
+  printing and *change to submit* are `data-` attributes handled there. A test fails if a view adds an `on…=`
+  handler, an inline `<script>` or `@js(` (use `@jsv(` for JSON in an Alpine attribute).
+- **The EC's P.A. and the EDs' diaries.** The Executive Chairman's P.A. can add, change and cancel engagements in an
+  ED's diary, as the EC can; the ED and the ED's P.A. are told it was booked "for the Executive Chairman". An ED's
+  P.A. still cannot touch the EC's diary.
+- **Approval before ICT equipment is disposed of.** An ICT manager proposes disposing of an item (the method and the
+  reason); the approver (*Settings → ICT help desk*: the EC by default, or the ED supervising ICT, or the Director)
+  approves it or keeps it on the register with a note, and the proposer is told. Only then can the disposal be
+  recorded, on or after the approval date. The item's history shows each step.
+- **Payments into the State account** (*Revenue → State account*, for Revenue Accounting): each payment from the
+  collection accounts into the State's account, by month and revenue head (bank, account, transfer reference,
+  amount; numbered RAD/SAP). The month's schedule (RAD/SCH) compares what the offices' accepted returns say was
+  collected with what was paid in, by head; once the month has ended Revenue Accounting prepares it, the Director of
+  Revenue Accounting (the EC if the department has no head) certifies it, which closes the month to new payments; it
+  prints as a letter to the Accountant-General (*Settings → Revenue*), is marked sent and, later, acknowledged with
+  the reference. A certified schedule not yet sent can be opened again with a reason. Collections are due in the
+  State account by the 10th of the next month (*Settings*); `revenue:remittance-reminders` (weekdays, 07:54) tells
+  Revenue Accounting of months not fully paid in or without a schedule sent, the day after the due date and then on
+  Mondays. A *State account* report, a dashboard panel and a sidebar count of schedules to certify.
+- **Text message (SMS) alerts.** Anyone who gives a phone number can tick *Text me (SMS) for what cannot wait* on
+  their profile: an urgent or very urgent document arriving in their inbox, a visitor waiting to see them, and a
+  serious (high or critical) security incident. The driver is set in `.env`: `log` (the default) sends nothing and
+  writes the text to the log; `http` posts to a generic SMS gateway (`SMS_HTTP_URL`, a bearer token, configurable
+  field names). Every text is recorded; *Admin → System health* shows the driver, the latest texts with their result,
+  and *Send a test text to me*.
+- **MySQL.** The whole test suite and the demo seed run on MariaDB 10.11 as well as SQLite. Two index names were over
+  MySQL's 64-character limit, and one Stores report used a reserved word unquoted; both fixed.
+- **Demo data:** DEMO-0077 (Director, Revenue Accounting) certifies schedules; DEMO-0036 (Revenue Accountant) has six
+  months of payments, three schedules acknowledged, one sent, the month before last paid in short and waiting for
+  DEMO-0077, and last month part paid. One ICT item disposed of after the EC's approval and one proposed and waiting
+  for DEMO-0001. DEMO-0001 and DEMO-0032 asked for text alerts (see *System health* after a few actions).
+
+### Upgrading an existing install to Phase 22
+
+```bash
+php artisan migrate                       # disposal approval, State account payments and schedules, SMS opt-in and log
+npm ci && npm run build                   # only if you build the assets yourself (public/build is in the repository)
+php artisan optimize
+```
+
+Then make the Director of Revenue Accounting the head of RAD (*Admin → Directorates*) and check the due day and the
+addressee under *Settings → Revenue*, and who approves ICT disposals under *Settings → ICT help desk*. For real text
+messages add the `SMS_*` settings from `.env.example` to `.env` (`SMS_DRIVER=http` and the gateway's URL and token),
+run `php artisan optimize`, and use *Send a test text to me* on *Admin → System health*. ICT items already proposed for
+disposal before this update need the approver's decision before the disposal can be recorded.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -1964,7 +2016,7 @@ replies due and overdue, replies awaited past their date) and `diary:programme` 
 for each office, engagements for those invited, appointment requests waiting) and `travel:reminders` (weekdays, 08:35: travel to recommend or approve, advances to pay,
 retirements to check, due and overdue) and `internal-audit:reminders` (weekdays, 08:40: audit query replies and finding
 responses due and overdue, actions to verify, vouchers waiting for the check, audits running late) and `procurement:reminders` (weekdays, 08:45: requests waiting for a
-decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC) and `pr:reminders` (weekdays, 09:02: requests not taken up, releases to approve, calendar items not recorded, coverage needing a response, campaign reports due) and `security:reminders` (weekdays, 08:17: property not back on gate passes, incidents not assigned; with `--keys` at 18:40, keys not returned) and `ntr:reminders` (weekdays, 09:06: follow-ups due, returns to check, MDAs behind) and `planning:reminders` (weekdays, 09:08: quarterly progress reports, requests for data due, data waiting for approval, a plan waiting for the EC). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
+decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC) and `pr:reminders` (weekdays, 09:02: requests not taken up, releases to approve, calendar items not recorded, coverage needing a response, campaign reports due) and `security:reminders` (weekdays, 08:17: property not back on gate passes, incidents not assigned; with `--keys` at 18:40, keys not returned) and `ntr:reminders` (weekdays, 09:06: follow-ups due, returns to check, MDAs behind) and `planning:reminders` (weekdays, 09:08: quarterly progress reports, requests for data due, data waiting for approval, a plan waiting for the EC) and `revenue:remittance-reminders` (weekdays, 07:54: months not fully paid into the State account or without a schedule sent). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -2189,4 +2241,10 @@ app/Services/NonTaxRevenue/{NtrService,NtrReportService}.php
 app/Services/Planning/{PlanningService,FiguresService,UnitPdf,PlanningReportService}.php   FiguresService builds the EC's page
 app/Http/Controllers/{NonTaxRevenue,Planning}/
 app/Console/Commands/{NtrReminders,PlanningReminders}.php
+app/Models/{StateRemittance,RemittanceSchedule,SmsMessage}.php   Phase 22
+app/Support/RemittanceAccess.php   Revenue Accounting, the certifier
+app/Services/Revenue/{RemittanceService,RemittancePdf}.php
+app/Services/Sms/SmsSender.php, app/Notifications/Channels/SmsChannel.php   text messages (log or HTTP gateway)
+app/Console/Commands/RemittanceReminders.php
+resources/js/components.js   all page behaviour (Alpine CSP build); no inline scripts in views
 ```

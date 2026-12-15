@@ -44,7 +44,7 @@
                 </form>
             @endif
             @if($objection->status->isOpen() && $isManager)
-                <form method="POST" action="{{ route('tax-admin.objections.decide', $objection) }}" x-data="{ outcome: '{{ old('outcome', 'refused') }}' }" class="card card-body space-y-2 text-sm">@csrf
+                <form method="POST" action="{{ route('tax-admin.objections.decide', $objection) }}" x-data="{ outcome: @jsv((string) old('outcome', 'refused')) }" class="card card-body space-y-2 text-sm">@csrf
                     <p class="font-semibold">Decide</p>
                     <label for="outcome" class="form-label">Outcome</label>
                     <select id="outcome" name="outcome" x-model="outcome" class="form-input">

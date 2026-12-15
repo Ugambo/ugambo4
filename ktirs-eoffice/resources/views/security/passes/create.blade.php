@@ -2,7 +2,7 @@
     <x-slot name="header">Ask for a gate pass</x-slot>
     @include('security.nav')
 
-    <form method="POST" action="{{ route('security.passes.store') }}" class="mx-auto max-w-3xl space-y-5" x-data="{ back: @js((bool) old('returnable', true)) }">@csrf
+    <form method="POST" action="{{ route('security.passes.store') }}" class="mx-auto max-w-3xl space-y-5" x-data="{ back: @jsv((bool) old('returnable', true)) }">@csrf
         <div class="card card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div class="sm:col-span-2">
                 <label for="items" class="form-label">Items to take out<span class="text-red-600"> *</span></label>

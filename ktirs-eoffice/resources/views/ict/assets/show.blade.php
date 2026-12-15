@@ -34,8 +34,26 @@
                         @if($asset->notes)<div class="sm:col-span-2"><dt class="text-gray-500">Notes</dt><dd class="whitespace-pre-line">{{ $asset->notes }}</dd></div>@endif
                     @endif
                     @if($asset->disposed_on)<div class="border-t border-gray-100 pt-3 sm:col-span-2"><dt class="text-gray-500">Disposed of {{ $asset->disposed_on->format('j M Y') }} · {{ $asset->disposal_method?->label() }} · {{ $asset->disposer?->name }}</dt><dd class="whitespace-pre-line">{{ $asset->disposal_note }}</dd></div>@endif
+                    @if($asset->disposal_requested_at)
+                        <div class="border-t border-gray-100 pt-3 sm:col-span-2"><dt class="text-gray-500">Disposal proposed {{ $asset->disposal_requested_at->format('j M Y') }} by {{ $asset->disposalRequester?->name ?? '—' }} · {{ $asset->disposal_proposed_method?->label() }}</dt>
+                            <dd class="whitespace-pre-line">{{ $asset->disposal_reason }}</dd>
+                            <dd class="mt-1 text-xs {{ $asset->disposal_approved_at ? 'text-green-800' : 'text-gold-900' }}">
+                                @if($asset->disposal_approved_at)Approved {{ $asset->disposal_approved_at->format('j M Y') }} by {{ $asset->disposalApprover?->name }}{{ $asset->disposal_approval_note ? ': '.$asset->disposal_approval_note : '' }}
+                                @else Waiting for approval by {{ $disposalApprover?->name ?? 'the Executive Chairman' }}@endif</dd></div>
+                    @endif
                 </dl>
             </section>
+
+            @if($approver && $asset->awaitsDisposalApproval())
+                <form method="POST" action="{{ route('ict.assets.disposal.decide', $asset) }}" class="card card-body space-y-2 text-sm">@csrf
+                    <p class="font-semibold">Approve disposing of {{ $asset->tag }}?</p>
+                    <p class="text-gray-600">{{ $asset->disposalRequester?->name }} proposes {{ mb_strtolower($asset->disposal_proposed_method?->label() ?? '') }}: {{ $asset->disposal_reason }}</p>
+                    <textarea name="note" rows="2" maxlength="2000" placeholder="Note (needed if you keep it on the register)" aria-label="Note" class="form-input">{{ old('note') }}</textarea>
+                    @error('note')<p class="form-error">{{ $message }}</p>@enderror @error('decision')<p class="form-error">{{ $message }}</p>@enderror
+                    <div class="flex flex-wrap gap-2"><button name="decision" value="approve" class="btn-primary btn-sm">Approve the disposal</button>
+                        <button name="decision" value="refuse" class="btn-secondary btn-sm">Keep it on the register</button></div>
+                </form>
+            @endif
 
             <section class="card">
                 <div class="card-header"><h2 class="font-semibold">History</h2></div>
@@ -107,16 +125,29 @@
                 </form>
 
                 @if($manager && in_array($s, ['in_store', 'faulty', 'under_repair'], true))
-                    <form method="POST" action="{{ route('ict.assets.dispose', $asset) }}" class="card card-body space-y-2 text-sm" onsubmit="return confirm('Dispose of {{ $asset->tag }}? It stays in the records but leaves the register.')">@csrf
-                        <p class="font-semibold">Dispose of</p>
-                        <select name="method" aria-label="How" class="form-input">@foreach($methods as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select>
-                        @error('method')<p class="form-error">{{ $message }}</p>@enderror
-                        <input name="disposed_on" type="date" required max="{{ today()->toDateString() }}" value="{{ today()->toDateString() }}" aria-label="Date" class="form-input">
-                        @error('disposed_on')<p class="form-error">{{ $message }}</p>@enderror
-                        <textarea name="disposal_note" rows="2" required maxlength="2000" placeholder="Approval (memo or board reference) and any proceeds" aria-label="Approval and proceeds" class="form-input"></textarea>
-                        @error('disposal_note')<p class="form-error">{{ $message }}</p>@enderror
-                        <button class="btn-secondary btn-sm">Dispose of</button>
-                    </form>
+                    @if($asset->disposalApproved())
+                        <form method="POST" action="{{ route('ict.assets.dispose', $asset) }}" class="card card-body space-y-2 text-sm" data-confirm="Record {{ $asset->tag }} as disposed of? It stays in the records but leaves the register.">@csrf
+                            <p class="font-semibold">Record the disposal</p>
+                            <p class="text-xs text-gray-500">Approved by {{ $asset->disposalApprover?->name }}. Record it once it has been done.</p>
+                            <select name="method" aria-label="How" class="form-input">@foreach($methods as $v => $l)<option value="{{ $v }}" @selected(old('method', $asset->disposal_proposed_method?->value) === $v)>{{ $l }}</option>@endforeach</select>
+                            @error('method')<p class="form-error">{{ $message }}</p>@enderror
+                            <input name="disposed_on" type="date" required max="{{ today()->toDateString() }}" value="{{ today()->toDateString() }}" aria-label="Date" class="form-input">
+                            @error('disposed_on')<p class="form-error">{{ $message }}</p>@enderror
+                            <textarea name="disposal_note" rows="2" required maxlength="2000" placeholder="Buyer and proceeds, or the certificate of destruction" aria-label="How it went" class="form-input"></textarea>
+                            @error('disposal_note')<p class="form-error">{{ $message }}</p>@enderror
+                            <button class="btn-secondary btn-sm">Record the disposal</button>
+                        </form>
+                    @elseif(! $asset->awaitsDisposalApproval())
+                        <form method="POST" action="{{ route('ict.assets.disposal.propose', $asset) }}" class="card card-body space-y-2 text-sm">@csrf
+                            <p class="font-semibold">Propose disposing of it</p>
+                            <p class="text-xs text-gray-500">{{ $disposalApprover?->name ?? 'The Executive Chairman' }} approves it first.</p>
+                            <select name="proposed_method" aria-label="How" class="form-input">@foreach($methods as $v => $l)<option value="{{ $v }}" @selected(old('proposed_method') === $v)>{{ $l }}</option>@endforeach</select>
+                            @error('proposed_method')<p class="form-error">{{ $message }}</p>@enderror
+                            <textarea name="reason" rows="2" required maxlength="2000" placeholder="Why: beyond economic repair, obsolete, stolen…" aria-label="Reason" class="form-input">{{ old('reason') }}</textarea>
+                            @error('reason')<p class="form-error">{{ $message }}</p>@enderror
+                            <button class="btn-secondary btn-sm">Propose disposal</button>
+                        </form>
+                    @endif
                 @endif
             </aside>
         @endif

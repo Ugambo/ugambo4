@@ -3,13 +3,12 @@
     @include('road-taxes.partials.nav')
 
     <form method="POST" action="{{ route('road-taxes.offences.store') }}" class="card mx-auto max-w-3xl"
-          x-data="{ offence: @js(old('offence', 'no_licence')), fines: @js($fines),
-                    hint() { const f = this.fines[this.offence]; return f !== null && f !== undefined ? 'Blank = ₦' + Number(f).toLocaleString('en-NG', {minimumFractionDigits: 2}) + ' (fee schedule)' : 'Not in the fee schedule: enter it'; } }">@csrf
+          x-data="feeHint(@jsv(old('offence', 'no_licence')), @jsv((object) collect($fines)->all()))">@csrf
         @if($vehicle)
             <div class="border-b border-gray-100 px-4 py-3 text-sm">On the register: <a href="{{ route('road-taxes.vehicles.show', $vehicle) }}" class="font-mono text-brand-700 hover:underline">{{ $vehicle->plate_number }}</a> · {{ $vehicle->description() }} · {{ $vehicle->owner_name }}</div>
         @endif
         <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div><label for="offence" class="form-label">Offence</label><select id="offence" name="offence" x-model="offence" class="form-input">@foreach($offences as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select></div>
+            <div><label for="offence" class="form-label">Offence</label><select id="offence" name="offence" x-model="kind" class="form-input">@foreach($offences as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select></div>
             <div><label for="revenue_centre_id" class="form-label">Office</label><select id="revenue_centre_id" name="revenue_centre_id" required class="form-input">@foreach($offices as $o)<option value="{{ $o->id }}" @selected((int) old('revenue_centre_id', $vehicle?->revenue_centre_id) === $o->id)>{{ $o->name }}</option>@endforeach</select></div>
             <div><label for="offence_on" class="form-label">Date</label><input id="offence_on" name="offence_on" type="date" required value="{{ old('offence_on', today()->toDateString()) }}" max="{{ today()->toDateString() }}" class="form-input"></div>
             <div><label for="location" class="form-label">Where</label><input id="location" name="location" required value="{{ old('location') }}" maxlength="200" placeholder="e.g. Funtua motor park" class="form-input"></div>

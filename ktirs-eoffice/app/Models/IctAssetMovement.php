@@ -18,6 +18,9 @@ class IctAssetMovement extends Model
         'repair' => 'Sent for repair',
         'repaired' => 'Back from repair',
         'faulty' => 'Reported faulty',
+        'disposal_proposed' => 'Proposed for disposal',
+        'disposal_approved' => 'Disposal approved',
+        'disposal_refused' => 'Disposal not approved',
         'disposed' => 'Disposed of',
     ];
 

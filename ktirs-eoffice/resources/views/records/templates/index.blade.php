@@ -41,7 +41,7 @@
                                 <td class="text-xs text-gray-500">{{ $t->updated_at->format('j M Y') }}{{ $t->editor ? ' by '.$t->editor->name : '' }}</td>
                                 <td class="whitespace-nowrap text-right">
                                     <a href="{{ route('records.templates.edit', $t) }}" class="text-sm text-brand-700 hover:underline">Edit</a>
-                                    <form method="POST" action="{{ route('records.templates.destroy', $t) }}" class="ml-2 inline" onsubmit="return confirm('Remove this template?')">@csrf @method('DELETE')<button class="text-sm text-red-700 hover:underline">Remove</button></form>
+                                    <form method="POST" action="{{ route('records.templates.destroy', $t) }}" class="ml-2 inline" data-confirm="Remove this template?">@csrf @method('DELETE')<button class="text-sm text-red-700 hover:underline">Remove</button></form>
                                 </td>
                             </tr>
                         @endforeach

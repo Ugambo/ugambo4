@@ -47,7 +47,7 @@
                     @csrf
                     <label for="reason" class="form-label">Reverse this payment</label>
                     <textarea id="reason" name="reason" rows="2" required maxlength="500" class="form-input" placeholder="Why: recorded in error, transfer failed and was returned…"></textarea>
-                    <button class="btn-danger btn-sm" onclick="return confirm('Reverse this payment? The voucher will wait for payment again.')">Reverse</button>
+                    <button class="btn-danger btn-sm" data-confirm="Reverse this payment? The voucher will wait for payment again.">Reverse</button>
                 </form>
             @endif
             @if($canClose)

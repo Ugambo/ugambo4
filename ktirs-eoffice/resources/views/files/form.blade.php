@@ -3,7 +3,7 @@
     <x-slot name="header">{{ $editing ? 'Edit file '.$file->file_number : 'Open a file' }}</x-slot>
 
     <form method="POST" action="{{ $editing ? route('files.update', $file) : route('files.store') }}" class="mx-auto max-w-3xl space-y-6"
-          x-data="{ dir: @js((string) old('directorate_id', $file->directorate_id)), category: @js(old('category', $file->category?->value)) }">
+          x-data="{ dir: @jsv((string) old('directorate_id', $file->directorate_id)), category: @jsv(old('category', $file->category?->value)) }">
         @csrf
         @if($editing) @method('PUT') @endif
 

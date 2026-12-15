@@ -156,6 +156,7 @@ class CorrespondenceTest extends RegistryTestCase
         $this->assertSame($theirs->id, $tracker->answer_document_id);
         $this->assertTrue($tracker->answeredOnTime());
         Notification::assertSentTo([$this->staffA, $this->paEd], OfficeNotice::class, fn ($n) => str_starts_with($n->headline, 'Reply received'));
+        $this->assertTrue($this->staffA->can('view', $theirs->fresh()), 'the officer following up can open the reply the notice links to');
         $this->actingAs($this->dirA)->get(route('documents.show', $theirs))->assertSee('Their reply to our letter');
     }
 

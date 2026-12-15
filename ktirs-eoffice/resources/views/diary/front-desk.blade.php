@@ -36,7 +36,7 @@
             @error('visitor')<p class="form-error px-4 pb-3">{{ $message }}</p>@enderror
         </section>
 
-        <form method="POST" action="{{ route('diary.front-desk.store') }}" class="card space-y-3 self-start p-4" x-data="{ appt: '{{ old('diary_entry_id') }}' }">@csrf
+        <form method="POST" action="{{ route('diary.front-desk.store') }}" class="card space-y-3 self-start p-4" x-data="{ appt: @jsv((string) old('diary_entry_id')) }">@csrf
             <h3 class="font-semibold">Sign in a visitor</h3>
             @if($expected->isNotEmpty())
                 <div><label for="diary_entry_id" class="form-label">Expected today</label>

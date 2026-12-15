@@ -82,10 +82,10 @@ class AssetController extends Controller
     {
         $user = $request->user();
         abort_unless(IctAccess::canSeeAsset($user, $asset), 403);
-        $asset->load('holder', 'department', 'directorate', 'creator', 'disposer', 'movements.user', 'movements.fromUser', 'movements.toUser', 'movements.department', 'movements.directorate');
+        $asset->load('holder', 'department', 'directorate', 'creator', 'disposer', 'disposalRequester', 'disposalApprover', 'movements.user', 'movements.fromUser', 'movements.toUser', 'movements.department', 'movements.directorate');
 
         return view('ict.assets.show', [
-            'asset' => $asset, 'officer' => IctAccess::isOfficer($user), 'manager' => IctAccess::isManager($user), 'register' => $user->canSeeIctRegister(),
+            'asset' => $asset, 'officer' => IctAccess::isOfficer($user), 'manager' => IctAccess::isManager($user), 'approver' => IctAccess::approvesDisposal($user), 'disposalApprover' => IctAccess::disposalApprover(), 'register' => $user->canSeeIctRegister(),
             'tickets' => $asset->tickets()->with('requester')->limit(15)->get(), 'methods' => DisposalMethod::options(),
         ] + (IctAccess::isOfficer($user) ? $this->places() : []));
     }
@@ -142,11 +142,29 @@ class AssetController extends Controller
         return back()->with('status', 'Recorded.');
     }
 
+    public function proposeDisposal(Request $request, IctAsset $asset): RedirectResponse
+    {
+        $data = $request->validate([
+            'proposed_method' => ['required', Rule::enum(DisposalMethod::class)], 'reason' => ['required', 'string', 'max:2000'],
+        ], ['reason.required' => 'Say why it should be disposed of.']);
+        $this->service->proposeDisposal($asset, $data['proposed_method'], $data['reason'], $request->user());
+
+        return back()->with('status', $asset->fresh()->disposalApproved() ? 'Disposal approved: record it once it is done.' : 'Disposal proposed; the approver has been told.');
+    }
+
+    public function decideDisposal(Request $request, IctAsset $asset): RedirectResponse
+    {
+        $data = $request->validate(['decision' => ['required', 'in:approve,refuse'], 'note' => ['nullable', 'string', 'max:2000']]);
+        $this->service->decideDisposal($asset, $data['decision'] === 'approve', $data['note'] ?? null, $request->user());
+
+        return back()->with('status', $data['decision'] === 'approve' ? 'Disposal approved.' : 'Kept on the register.');
+    }
+
     public function dispose(Request $request, IctAsset $asset): RedirectResponse
     {
         $data = $request->validate([
             'method' => ['required', Rule::enum(DisposalMethod::class)], 'disposed_on' => ['required', 'date'], 'disposal_note' => ['required', 'string', 'max:2000'],
-        ], ['disposal_note.required' => 'Give the approval (memo or board reference) and any proceeds.']);
+        ], ['disposal_note.required' => 'Say how it went: buyer and proceeds, or the certificate of destruction.']);
         $this->service->dispose($asset, $data['method'], $data['disposed_on'], $data['disposal_note'], $request->user());
 
         return back()->with('status', $asset->tag.' disposed of.');

@@ -42,7 +42,7 @@
                     <p class="text-gold-800">Not linked to an HR record.</p>
                     @if($unlinkedRecords->isNotEmpty())
                         <form method="POST" action="{{ route('admin.users.link-staff', $user) }}" class="mt-3 flex flex-wrap items-end gap-2"
-                              onsubmit="return confirm('Link this account to the chosen HR record? The account will take its name, staff ID, rank and posting from HR.')">
+                              data-confirm="Link this account to the chosen HR record? The account will take its name, staff ID, rank and posting from HR.">
                             @csrf
                             <div>
                                 <label for="staff_record_id" class="form-label">HR record (without a login)</label>
@@ -80,18 +80,18 @@
         <div class="card">
             <div class="card-header"><h2 class="font-semibold">Account actions</h2></div>
             <div class="card-body flex flex-wrap gap-3">
-                <form method="POST" action="{{ route('admin.users.reset-password', $user) }}" onsubmit="return confirm('Issue a new temporary password for {{ addslashes($user->name) }}? Their current password stops working.')">
+                <form method="POST" action="{{ route('admin.users.reset-password', $user) }}" data-confirm="Issue a new temporary password for {{ $user->name }}? Their current password stops working.">
                     @csrf
                     <button class="btn-secondary">Issue temporary password</button>
                 </form>
                 @if (\App\Support\TwoFactor::isOn($user) && ! $user->is(auth()->user()))
-                    <form method="POST" action="{{ route('admin.users.reset-two-factor', $user) }}" onsubmit="return confirm('Reset two-step sign-in for {{ addslashes($user->name) }}? Do this only when they have lost their phone and their recovery codes, and you have confirmed who they are.')">
+                    <form method="POST" action="{{ route('admin.users.reset-two-factor', $user) }}" data-confirm="Reset two-step sign-in for {{ $user->name }}? Do this only when they have lost their phone and their recovery codes, and you have confirmed who they are.">
                         @csrf
                         <button class="btn-secondary">Reset two-step sign-in</button>
                     </form>
                 @endif
                 @unless($user->is(auth()->user()))
-                    <form method="POST" action="{{ route('admin.users.toggle-active', $user) }}" onsubmit="return confirm('{{ $user->is_active ? 'Deactivate' : 'Reactivate' }} {{ addslashes($user->name) }}?')">
+                    <form method="POST" action="{{ route('admin.users.toggle-active', $user) }}" data-confirm="{{ $user->is_active ? 'Deactivate' : 'Reactivate' }} {{ $user->name }}?">
                         @csrf @method('PATCH')
                         <button class="{{ $user->is_active ? 'btn-danger' : 'btn-primary' }}">{{ $user->is_active ? 'Deactivate account' : 'Reactivate account' }}</button>
                     </form>

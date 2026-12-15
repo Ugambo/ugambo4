@@ -85,6 +85,7 @@ use App\Models\PrRequest;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Refund;
+use App\Models\RemittanceSchedule;
 use App\Models\ReplyTracker;
 use App\Models\RevenueCentre;
 use App\Models\RevenueReturn;
@@ -110,6 +111,7 @@ use App\Services\Diary\DiaryService;
 use App\Services\Finance\BudgetService;
 use App\Services\Finance\PaymentService;
 use App\Services\Records\RetentionService;
+use App\Services\Revenue\RemittanceService;
 use App\Services\Revenue\ReturnService;
 use App\Services\RoadTax\CollectionService;
 use App\Support\AppraisalAccess;
@@ -129,6 +131,7 @@ use App\Support\PlanningAccess;
 use App\Support\PrAccess;
 use App\Support\ProcurementAccess;
 use App\Support\RecordsAccess;
+use App\Support\RemittanceAccess;
 use App\Support\RevenueAccess;
 use App\Support\RoadTaxAccess;
 use App\Support\SecurityAccess;
@@ -489,12 +492,14 @@ class DashboardController extends Controller
         $prPanel = $this->prPanel($user);
         $securityPanel = $this->securityPanel($user);
         $planningPanel = $this->planningPanel($user);
+        $stateAccountPanel = $this->stateAccountPanel($user);
 
         return view('dashboard', [
             'recordsPanel' => $recordsPanel,
             'prPanel' => $prPanel,
             'securityPanel' => $securityPanel,
             'planningPanel' => $planningPanel,
+            'stateAccountPanel' => $stateAccountPanel,
             'hrCasesPanel' => $hrCasesPanel,
             'careerPanel' => $careerPanel,
             'meetingsPanel' => $meetingsPanel,
@@ -661,6 +666,25 @@ class DashboardController extends Controller
     }
 
     /** Non-Tax Revenue and Planning: returns to check and MDAs behind; the plan, progress reports due and requests for data. */
+    /** Revenue Accounting and its Director: last month in the State account, and schedules to certify. */
+    private function stateAccountPanel(User $user): ?array
+    {
+        $officer = RemittanceAccess::isOfficer($user);
+        $certifies = RemittanceAccess::canCertify($user);
+        $toCertify = $certifies ? RemittanceSchedule::where('status', 'draft')->count() : 0;
+        if (! $officer && ! $toCertify) {
+            return null;
+        }
+        $last = today()->toImmutable()->startOfMonth()->subMonthNoOverflow();
+        $figures = app(RemittanceService::class)->figures($last->year, $last->month);
+
+        return [
+            'month' => $last, 'collected' => $figures['collected'], 'remitted' => $figures['remitted'], 'toCertify' => $toCertify,
+            'schedule' => RemittanceSchedule::firstWhere(['year' => $last->year, 'month' => $last->month]),
+            'due' => RemittanceSchedule::dueDate($last->year, $last->month),
+        ];
+    }
+
     private function planningPanel(User $user): ?array
     {
         $ntr = NtrAccess::isOfficer($user);

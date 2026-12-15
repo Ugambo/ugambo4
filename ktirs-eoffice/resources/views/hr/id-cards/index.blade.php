@@ -79,7 +79,7 @@
                     <p><a href="{{ route('hr.id-cards.show', $pending) }}" class="text-brand-700 hover:underline">{{ $pending->kind->label() }}</a>: {{ $pending->status->label() }}</p>
                 @endif
                 @if($staff && ! $pending && $staff->status?->allowsLogin())
-                    <form method="POST" action="{{ route('hr.id-cards.store') }}" class="space-y-2 border-t border-gray-100 pt-2" x-data="{ reason: '{{ old('reason') }}' }">@csrf
+                    <form method="POST" action="{{ route('hr.id-cards.store') }}" class="space-y-2 border-t border-gray-100 pt-2" x-data="{ reason: @jsv((string) old('reason')) }">@csrf
                         @if($current && ! $current->isExpiring() && ! $current->isExpired())
                             <label for="reason" class="form-label">Ask for a replacement</label>
                             <select id="reason" name="reason" x-model="reason" required class="form-input"><option value="">Why?</option>@foreach($reasons as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select>
@@ -112,7 +112,7 @@
                 <form method="POST" action="{{ route('hr.id-cards.approve-all') }}" class="card card-body space-y-2 text-sm">@csrf
                     <p class="font-semibold">Cards for everyone without one</p>
                     <p class="text-gray-600">{{ $withoutCard }} officers in service have no card in use or on its way. This approves a card for each of them, and a renewal for every card expiring within {{ \App\Models\Setting::get('id_card_notice_days', 30) }} days.</p>
-                    <button class="btn-secondary btn-sm" onclick="return confirm('Approve cards for all of them?')">Approve them all</button>
+                    <button class="btn-secondary btn-sm" data-confirm="Approve cards for all of them?">Approve them all</button>
                 </form>
             @endif
         </aside>

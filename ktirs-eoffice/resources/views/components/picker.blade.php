@@ -1,7 +1,7 @@
 {{-- Searchable person picker. Submits name="{{ $name }}" (or name[] when multiple). --}}
 @props(['name', 'options' => [], 'selected' => null, 'multiple' => false, 'placeholder' => 'Type a name, rank or department…', 'id' => null])
 @php $id ??= str_replace(['[', ']', '.'], '_', $name).'_'.\Illuminate\Support\Str::random(4); @endphp
-<div x-data="picker(@js($options), @js($selected), {{ $multiple ? 'true' : 'false' }}, @js($name))" class="relative" @click.outside="open = false" @picker-set.window="setFromEvent($event.detail)" {{ $attributes }}>
+<div x-data="picker(@jsv($options), @jsv($selected), {{ $multiple ? 'true' : 'false' }}, @jsv($name))" class="relative" @click.outside="open = false" @picker-set.window="setFromEvent($event.detail)" {{ $attributes }}>
     <template x-for="id in selected" :key="id">
         <input type="hidden" name="{{ $multiple ? $name.'[]' : $name }}" :value="id">
     </template>
@@ -13,14 +13,14 @@
                 <button type="button" class="text-brand-700 hover:text-red-600" @click="remove(person.id)" :aria-label="'Remove ' + person.name">&times;</button>
             </span>
         </template>
-        <input id="{{ $id }}" type="text" x-model="query" autocomplete="off"
+        <input id="{{ $id }}" x-ref="input" type="text" x-model="query" autocomplete="off"
                x-show="multiple || selected.length === 0"
-               @focus="open = true" @input="open = true; active = 0"
-               @keydown.arrow-down.prevent="open = true; move(1)" @keydown.arrow-up.prevent="move(-1)"
+               @focus="open = true" @input="typed()"
+               @keydown.arrow-down.prevent="down()" @keydown.arrow-up.prevent="move(-1)"
                @keydown.enter.prevent="choose(matches[active])" @keydown.escape="open = false"
-               @keydown.backspace="if (query === '' && selected.length) remove(selected[selected.length - 1])"
+               @keydown.backspace="backspace()"
                class="min-w-[8rem] flex-1 border-0 p-1 text-sm focus:ring-0" placeholder="{{ $placeholder }}">
-        <button type="button" x-show="!multiple && selected.length" @click="selected = []; $nextTick(() => document.getElementById('{{ $id }}').focus())" class="ml-auto text-xs text-brand-700 hover:underline">Change</button>
+        <button type="button" x-show="!multiple && selected.length" @click="clear()" class="ml-auto text-xs text-brand-700 hover:underline">Change</button>
     </div>
 
     <ul x-cloak x-show="open && matches.length" class="absolute z-30 mt-1 max-h-64 w-full overflow-auto rounded-md border border-gray-200 bg-white py-1 text-sm shadow-lg" role="listbox">

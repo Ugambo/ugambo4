@@ -8,7 +8,7 @@
             <div class="card border-2 border-gold-400" x-data>
                 <div class="card-header flex items-center justify-between gap-3">
                     <h2 class="font-semibold">Your recovery codes</h2>
-                    <button type="button" class="btn-secondary btn-sm print:hidden" x-on:click="window.print()">Print</button>
+                    <button type="button" class="btn-secondary btn-sm print:hidden" data-print>Print</button>
                 </div>
                 <div class="card-body space-y-3 text-sm">
                     <p>If you lose your phone, each of these codes lets you sign in <strong>once</strong>. Print them or write them down and keep them somewhere safe, away from your phone. <strong>They will not be shown again.</strong></p>
@@ -37,7 +37,7 @@
                             <button class="btn-secondary btn-sm">Make new recovery codes</button>
                         </form>
                         <form method="POST" action="{{ route('profile.two-factor.destroy') }}"
-                              onsubmit="return confirm('{{ $required ? 'Set up two-step sign-in again on a new phone? The app on your old phone will stop working.' : 'Turn off two-step sign-in?' }}')">
+                              data-confirm="{{ $required ? 'Set up two-step sign-in again on a new phone? The app on your old phone will stop working.' : 'Turn off two-step sign-in?' }}">
                             @csrf
                             @method('DELETE')
                             <button class="btn-secondary btn-sm">{{ $required ? 'Move to a new phone' : 'Turn off' }}</button>

@@ -39,7 +39,7 @@
 
         <aside class="order-first min-w-0 space-y-4 lg:order-none">
             @if($canEdit)
-                <form method="POST" action="{{ route('hr.promotions.candidates.recommend', $c) }}" class="card card-body space-y-2 text-sm" x-data="{ a: '{{ old('action', $c->status->value === 'not_recommended' ? 'not_recommend' : 'recommend') }}' }">@csrf
+                <form method="POST" action="{{ route('hr.promotions.candidates.recommend', $c) }}" class="card card-body space-y-2 text-sm" x-data="{ a: @jsv((string) old('action', $c->status->value === 'not_recommended' ? 'not_recommend' : 'recommend')) }">@csrf
                     <p class="font-semibold">HR's recommendation</p>
                     <div class="grid grid-cols-2 gap-2">
                         <div><label for="to_grade" class="form-label">New grade</label><input id="to_grade" name="to_grade" type="number" min="2" max="17" required value="{{ old('to_grade', $c->to_grade) }}" class="form-input"></div>
@@ -58,7 +58,7 @@
                     <button class="btn-primary btn-sm">Save</button>
                 </form>
                 <form method="POST" action="{{ route('hr.promotions.candidates.remove', $c) }}" class="card card-body text-sm">@csrf @method('DELETE')
-                    <button class="btn-secondary btn-sm" onclick="return confirm('Take this officer off the list?')">Take off the list</button>
+                    <button class="btn-secondary btn-sm" data-confirm="Take this officer off the list?">Take off the list</button>
                 </form>
             @else
                 <dl class="card card-body space-y-2 text-sm">

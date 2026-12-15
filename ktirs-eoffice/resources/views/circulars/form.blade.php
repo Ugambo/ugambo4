@@ -10,7 +10,7 @@
 
     <form method="POST" enctype="multipart/form-data" action="{{ $editing ? route('circulars.update', $circular) : route('circulars.store') }}"
           class="mx-auto max-w-4xl space-y-5"
-          x-data="{ audience: @js($audience), issuer: @js($issuerId), me: @js($user->id) }">
+          x-data="{ audience: @jsv($audience), issuer: @jsv($issuerId), me: @jsv($user->id) }">
         @csrf
         @if($editing) @method('PUT') @endif
 
@@ -134,7 +134,7 @@
             <button name="intent" value="draft" class="btn-secondary" formnovalidate>Save draft</button>
             @if($editing)
                 <a href="{{ route('circulars.pdf', $circular) }}" target="_blank" class="btn-secondary">Preview PDF</a>
-                <button type="submit" form="delete-draft" class="ml-auto text-sm text-red-700 hover:underline" onclick="return confirm('Delete this draft?')">Delete draft</button>
+                <button type="submit" form="delete-draft" class="ml-auto text-sm text-red-700 hover:underline" data-confirm="Delete this draft?">Delete draft</button>
             @endif
         </div>
     </form>

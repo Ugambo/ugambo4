@@ -7,13 +7,11 @@
     @include('road-taxes.partials.nav')
 
     <form method="POST" action="{{ route('road-taxes.vehicles.store') }}" class="mx-auto max-w-4xl space-y-6"
-          x-data="{
-              type: @js(old('vehicle_type', 'private_car')), office: @js((string) old('revenue_centre_id', $offices->count() === 1 ? $offices->first()->id : '')),
-              plateId: @js((string) old('plate_id', '')), withLicence: @js((bool) old('with_licence', ! $existing)),
-              plates: @js($plateList), categories: @js($plateCategories), fees: @js($fees),
-              get choices() { return this.plates.filter(p => p.category === this.categories[this.type] && (String(p.office) === this.office || p.office === null)); },
-              fee(kind) { const f = (this.fees[this.type] || {})[kind]; return f && f.amount !== null ? '₦' + Number(f.amount).toLocaleString('en-NG', {minimumFractionDigits: 2}) : 'not in the fee schedule: enter it'; },
-          }">
+          x-data="vehicleForm(@jsv([
+              'type' => old('vehicle_type', 'private_car'), 'office' => (string) old('revenue_centre_id', $offices->count() === 1 ? $offices->first()->id : ''),
+              'plateId' => (string) old('plate_id', ''), 'withLicence' => (bool) old('with_licence', ! $existing),
+              'plates' => $plateList, 'categories' => (object) collect($plateCategories)->all(), 'fees' => (object) collect($fees)->all(),
+          ]))">
         @csrf
         <input type="hidden" name="mode" value="{{ $mode }}">
 
@@ -55,7 +53,7 @@
                     <div><label for="plate_id" class="form-label">Plate from stock</label>
                         <select id="plate_id" name="plate_id" x-model="plateId" class="form-input">
                             <option value="">— None: enter the number —</option>
-                            <template x-for="p in choices" :key="p.id"><option :value="String(p.id)" x-text="p.number + (p.office === null ? ' (headquarters)' : '')"></option></template>
+                            <template x-for="p in choices" :key="p.id"><option :value="$str(p.id)" x-text="plateLabel(p)"></option></template>
                         </select>
                         <p class="mt-1 text-xs text-gray-500" x-show="office && choices.length === 0">No plates of this category in stock at this office.</p></div>
                     <div x-show="plateId === ''"><label for="plate_number" class="form-label">Or plate number (issued elsewhere)</label><input id="plate_number" name="plate_number" value="{{ old('plate_number') }}" maxlength="20" class="form-input font-mono uppercase"></div>

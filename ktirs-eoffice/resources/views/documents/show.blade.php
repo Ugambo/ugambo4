@@ -5,7 +5,7 @@
 <x-app-layout :title="$document->displayReference()">
     <x-slot name="header">{{ $document->displayReference() }}</x-slot>
 
-    <div x-data="{ panel: @js(old('action') ?? ($errors->has('grant') ? 'grant' : null)) }" class="pb-24 lg:pb-0">
+    <div x-data="{ panel: @jsv(old('action') ?? ($errors->has('grant') ? 'grant' : null)) }" class="pb-24 lg:pb-0">
         <div class="mb-4 flex flex-wrap items-center gap-2">
             <x-doc.badges :document="$document" />
             @if($document->isOpen() && $document->isOverdue($sla))<span class="badge bg-red-100 text-red-800">Overdue</span>@endif
@@ -15,7 +15,7 @@
                     {{ $document->pdfs->isNotEmpty() ? 'Signed PDF (v'.$document->pdfs->last()->version.')' : 'Print copy (PDF)' }}
                 </a>
                 @if($canRecall)
-                    <form method="POST" action="{{ route('documents.recall', $document) }}" onsubmit="return confirm('Recall this document? It becomes a draft again.')">
+                    <form method="POST" action="{{ route('documents.recall', $document) }}" data-confirm="Recall this document? It becomes a draft again.">
                         @csrf <button class="btn-secondary btn-sm">Recall</button>
                     </form>
                 @endif
@@ -91,7 +91,7 @@
                 @endif
 
                 @if($canFile)
-                    <form method="POST" action="{{ route('documents.file', $document) }}" class="card card-body space-y-2" x-data="{ open: @js($errors->has('file_id') && ! old('action')) }">
+                    <form method="POST" action="{{ route('documents.file', $document) }}" class="card card-body space-y-2" x-data="{ open: @jsv($errors->has('file_id') && ! old('action')) }">
                         @csrf
                         <button type="button" class="flex w-full items-center justify-between text-left" @click="open = !open">
                             <span class="form-label mb-0">{{ $document->file_id ? 'Move to another file' : 'File it' }}</span>

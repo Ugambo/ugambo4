@@ -497,6 +497,22 @@
         </section>
     @endif
 
+    @if($stateAccountPanel)
+        @php $sa = $stateAccountPanel; $short = round($sa['collected'] - $sa['remitted'], 2); @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">State account</h3>
+                <a href="{{ route('revenue.remittances.index', ['month' => $sa['month']->format('Y-m')]) }}" class="text-sm text-brand-700 hover:underline">{{ $sa['month']->format('F Y') }}</a></div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-4">
+                <div><dt class="text-gray-500">Collected (accepted returns)</dt><dd class="text-lg font-bold tabular-nums">₦{{ number_format($sa['collected'], 2) }}</dd></div>
+                <div><dt class="text-gray-500">Paid in</dt><dd class="text-lg font-bold tabular-nums">₦{{ number_format($sa['remitted'], 2) }}</dd></div>
+                <div><dt class="text-gray-500">Not yet paid in · due {{ $sa['due']->format('j M') }}</dt>
+                    <dd @class(['text-lg font-bold tabular-nums', 'text-red-700' => $short > 0.004 && today()->isAfter($sa['due'])])>₦{{ number_format(max($short, 0), 2) }}</dd></div>
+                <div><dt class="text-gray-500">{{ $sa['toCertify'] ? 'Schedules to certify' : 'Schedule' }}</dt>
+                    <dd class="font-semibold">@if($sa['toCertify'])<span class="text-2xl text-gold-800">{{ $sa['toCertify'] }}</span>@else{{ $sa['schedule']?->statusLabel() ?? 'Not prepared' }}@endif</dd></div>
+            </dl>
+        </section>
+    @endif
+
     @if($planningPanel)
         @php $pp21 = $planningPanel; @endphp
         <section class="card mt-6">

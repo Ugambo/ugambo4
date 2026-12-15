@@ -2,7 +2,7 @@
     <x-slot name="header">{{ $officer ? 'New request for data' : 'Ask Planning, Research & Statistics for data' }}</x-slot>
     @include('planning.nav')
 
-    <form method="POST" action="{{ route('planning.requests.store') }}" enctype="multipart/form-data" class="mx-auto max-w-3xl space-y-5" x-data="{ src: '{{ old('source', 'internal') }}' }">
+    <form method="POST" action="{{ route('planning.requests.store') }}" enctype="multipart/form-data" class="mx-auto max-w-3xl space-y-5" x-data="{ src: @jsv((string) old('source', 'internal')) }">
         @csrf
         @if($officer)
             <div class="card card-body space-y-2 text-sm">

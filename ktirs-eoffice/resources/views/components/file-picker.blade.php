@@ -1,28 +1,16 @@
 {{-- Searches the files the user may put a document into. Submits name="{{ $name }}". --}}
-{{-- confidentialWhen: an Alpine expression from the surrounding form (e.g. "conf") that limits the list to confidential files. --}}
+{{-- confidentialWhen: an Alpine expression from the surrounding form (e.g. "conf") that limits the list to confidential files;
+     it sets data-confidential on the root, which the search reads. --}}
 @props(['name' => 'file_id', 'confidential' => false, 'required' => false, 'selected' => null, 'confidentialWhen' => null])
 @php
     $chosen = $selected ? ['id' => $selected->id, 'number' => $selected->file_number, 'title' => $selected->title] : null;
-    $confExpr = $confidentialWhen ?: ($confidential ? 'true' : 'false');
 @endphp
-<div x-data="{
-        q: '', open: false, results: [], chosen: @js($chosen), loading: false, timer: null,
-        search() {
-            clearTimeout(this.timer);
-            this.timer = setTimeout(async () => {
-                this.loading = true;
-                const url = @js(route('files.lookup')) + '?q=' + encodeURIComponent(this.q) + (({{ $confExpr }}) ? '&confidential=1' : '');
-                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-                this.results = res.ok ? await res.json() : [];
-                this.loading = false; this.open = true;
-            }, 200);
-        },
-        choose(f) { this.chosen = f; this.open = false; this.q = ''; },
-     }" class="relative" @click.outside="open = false">
+<div x-data="filePicker(@jsv($chosen), @jsv(route('files.lookup')))" class="relative" @click.outside="open = false"
+     @if($confidentialWhen) :data-confidential="({{ $confidentialWhen }}) ? '1' : ''" @elseif($confidential) data-confidential="1" @endif>
     <input type="hidden" name="{{ $name }}" :value="chosen ? chosen.id : ''">
     <div x-show="chosen" class="flex items-center gap-2 rounded-md border border-brand-300 bg-brand-50 px-3 py-2 text-sm">
-        <span class="min-w-0 flex-1"><span class="font-mono text-xs font-semibold" x-text="chosen?.number"></span> <span x-text="chosen?.title"></span></span>
-        <button type="button" class="text-xs text-brand-700 hover:underline" @click="chosen = null; $nextTick(() => $refs.q.focus())">Change</button>
+        <span class="min-w-0 flex-1"><span class="font-mono text-xs font-semibold" x-text="number"></span> <span x-text="title"></span></span>
+        <button type="button" class="text-xs text-brand-700 hover:underline" @click="change()">Change</button>
     </div>
     <input x-show="!chosen" x-ref="q" type="search" x-model="q" @focus="search()" @input="search()" autocomplete="off"
            class="form-input" placeholder="Type a file number, title or tag…" aria-label="Find a file" @if($required === true) :required="!chosen" @elseif($required) :required="!chosen && ({{ $required }})" @endif>

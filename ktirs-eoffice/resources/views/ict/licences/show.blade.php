@@ -60,7 +60,7 @@
                     </form>
                 @endif
                 @if($manager)
-                    <form method="POST" action="{{ route('ict.licences.destroy', $licence) }}" class="card card-body text-sm" onsubmit="return confirm('Delete this entry and its renewals? Use this only for an entry made in error.')">@csrf @method('DELETE')
+                    <form method="POST" action="{{ route('ict.licences.destroy', $licence) }}" class="card card-body text-sm" data-confirm="Delete this entry and its renewals? Use this only for an entry made in error.">@csrf @method('DELETE')
                         <button class="text-left text-red-700 hover:underline">Delete this entry (made in error)</button>
                     </form>
                 @endif

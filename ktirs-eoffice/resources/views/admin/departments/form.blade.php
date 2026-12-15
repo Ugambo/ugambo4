@@ -4,7 +4,7 @@
 
     <div class="mx-auto max-w-3xl space-y-6">
         <form method="POST" action="{{ $editing ? route('admin.departments.update', $department) : route('admin.departments.store') }}" class="card"
-              x-data="{ type: @js(old('type', $department->type)) }">
+              x-data="{ type: @jsv(old('type', $department->type)) }">
             @csrf
             @if($editing) @method('PUT') @endif
             <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -38,7 +38,7 @@
 
         @if($editing)
             <form method="POST" action="{{ route('admin.departments.destroy', $department) }}" class="card card-body flex flex-wrap items-center justify-between gap-3"
-                  onsubmit="return confirm('Archive this unit? Only allowed when no staff are posted to it and it has no desks.')">
+                  data-confirm="Archive this unit? Only allowed when no staff are posted to it and it has no desks.">
                 @csrf @method('DELETE')
                 <p class="text-sm text-gray-600">Archive a unit created by mistake. Otherwise mark it inactive.</p>
                 <button class="btn-danger btn-sm">Archive</button>

@@ -112,7 +112,7 @@
                 </form>
             @endif
             @if($advice->status->isOpen() && ($isRequester || $manager))
-                <form method="POST" action="{{ route('legal.advice.withdraw', $advice) }}" class="card card-body space-y-2 text-sm" onsubmit="return confirm('Withdraw this request?')">@csrf
+                <form method="POST" action="{{ route('legal.advice.withdraw', $advice) }}" class="card card-body space-y-2 text-sm" data-confirm="Withdraw this request?">@csrf
                     <p class="font-semibold">No longer needed?</p>
                     <input name="reason" required maxlength="1000" placeholder="Why" aria-label="Reason" class="form-input">
                     @error('reason')<p class="form-error">{{ $message }}</p>@enderror

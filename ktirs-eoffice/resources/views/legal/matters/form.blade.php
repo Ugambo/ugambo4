@@ -4,7 +4,7 @@
     @include('legal.partials.nav')
 
     <form method="POST" action="{{ $new ? route('legal.matters.store') : route('legal.matters.update', $matter) }}" enctype="multipart/form-data" class="card mx-auto max-w-4xl"
-          x-data="{ sides: @js($sideDefaults) }">@csrf
+          x-data="fillFrom(@jsv((object) collect($sideDefaults)->all()))">@csrf
         @unless($new) @method('PUT') @endunless
         @if($audit)<input type="hidden" name="audit_case_id" value="{{ $audit->id }}">@endif
         @if($enforcement)<input type="hidden" name="enforcement_case_id" value="{{ $enforcement->id }}">@endif
@@ -16,9 +16,9 @@
                 </div>
             @endif
             <div><label for="kind" class="form-label">Kind</label>
-                <select id="kind" name="kind" class="form-input" x-on:change="$refs.side.value = sides[$event.target.value]">@foreach($kinds as $v => $l)<option value="{{ $v }}" @selected(old('kind', $matter->kind?->value) === $v)>{{ $l }}</option>@endforeach</select></div>
+                <select id="kind" name="kind" class="form-input" x-on:change="fill($event)">@foreach($kinds as $v => $l)<option value="{{ $v }}" @selected(old('kind', $matter->kind?->value) === $v)>{{ $l }}</option>@endforeach</select></div>
             <div><label for="our_side" class="form-label">KTIRS's side</label>
-                <select id="our_side" name="our_side" x-ref="side" class="form-input">@foreach($sides as $v => $l)<option value="{{ $v }}" @selected(old('our_side', $matter->our_side) === $v)>{{ $l }}</option>@endforeach</select></div>
+                <select id="our_side" name="our_side" x-ref="target" class="form-input">@foreach($sides as $v => $l)<option value="{{ $v }}" @selected(old('our_side', $matter->our_side) === $v)>{{ $l }}</option>@endforeach</select></div>
             <div><label for="directorate_id" class="form-label">Department concerned</label>
                 <select id="directorate_id" name="directorate_id" class="form-input"><option value="">{{ ($audit || $enforcement) ? 'Tax Audit & Compliance' : 'None (the Service as a whole)' }}</option>
                     @foreach($directorates as $d)<option value="{{ $d->id }}" @selected((int) old('directorate_id', $matter->directorate_id) === $d->id)>{{ $d->name }}</option>@endforeach</select>

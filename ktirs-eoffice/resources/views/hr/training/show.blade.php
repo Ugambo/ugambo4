@@ -101,7 +101,7 @@
                 <section class="card card-body space-y-2 text-sm">
                     <a href="{{ route('hr.training.programmes.edit', $programme) }}" class="btn-secondary btn-sm">Change the details</a>
                     @if($programme->status->value === 'planned' && $programme->plan->status->value === 'draft')
-                        <form method="POST" action="{{ route('hr.training.programmes.destroy', $programme) }}" onsubmit="return confirm('Remove this programme from the plan?')">@csrf @method('DELETE')
+                        <form method="POST" action="{{ route('hr.training.programmes.destroy', $programme) }}" data-confirm="Remove this programme from the plan?">@csrf @method('DELETE')
                             <button class="btn-secondary btn-sm w-full">Remove from the plan</button></form>
                     @endif
                     @error('programme')<p class="form-error">{{ $message }}</p>@enderror

@@ -5,7 +5,7 @@
 
     <div class="mb-4 flex flex-wrap items-center gap-2">
         <form method="GET" class="flex items-center gap-2 text-sm"><label for="year" class="text-gray-600">Year</label>
-            <select id="year" name="year" class="form-input w-28" onchange="this.form.submit()">@foreach($years as $y)<option value="{{ $y }}" @selected($y === $year)>{{ $y }}</option>@endforeach</select></form>
+            <select id="year" name="year" class="form-input w-28" data-autosubmit>@foreach($years as $y)<option value="{{ $y }}" @selected($y === $year)>{{ $y }}</option>@endforeach</select></form>
         @if($plan)<span class="badge {{ $plan->status->badgeClasses() }}">{{ $plan->status->label() }}</span>
             @if($plan->approved_at)<span class="text-xs text-gray-500">Approved by {{ $plan->approver?->name }} on {{ $plan->approved_at->format('j M Y') }}</span>@endif
         @endif

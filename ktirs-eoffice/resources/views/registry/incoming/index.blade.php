@@ -60,7 +60,11 @@
             @forelse($letters as $d)
                 <tr>
                     <td class="whitespace-nowrap">
-                        <a href="{{ route('documents.show', $d) }}" class="font-mono text-xs font-semibold text-brand-800 hover:underline">{{ $d->reference }}</a>
+                        @can('view', $d)
+                            <a href="{{ route('documents.show', $d) }}" class="font-mono text-xs font-semibold text-brand-800 hover:underline">{{ $d->reference }}</a>
+                        @else
+                            <span class="font-mono text-xs font-semibold text-gray-700" title="Only those it was sent to can open it">{{ $d->reference }}</span>
+                        @endif
                         <div class="text-xs text-gray-500">{{ $d->received_at?->format('j M Y, H:i') }}@if($d->received_via) · {{ Str::before($d->received_via->label(), ' ') }}@endif</div>
                     </td>
                     <td>

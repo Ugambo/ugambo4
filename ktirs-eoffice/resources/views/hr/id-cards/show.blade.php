@@ -85,7 +85,7 @@
                     </select>
                     <textarea name="note" rows="2" required maxlength="2000" aria-label="Note" placeholder="Note" class="form-input"></textarea>
                     @error('status')<p class="form-error">{{ $message }}</p>@enderror
-                    <button class="btn-secondary btn-sm" onclick="return confirm('The card will show as not valid when checked. Go on?')">Record</button>
+                    <button class="btn-secondary btn-sm" data-confirm="The card will show as not valid when checked. Go on?">Record</button>
                 </form>
             @endif
 

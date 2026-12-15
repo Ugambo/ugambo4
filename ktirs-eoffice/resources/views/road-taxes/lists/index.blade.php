@@ -53,7 +53,7 @@
                                         <button class="btn-secondary btn-sm">Save</button>
                                     </form>
                                     @if(! $e->is_builtin && ! $n)
-                                        <form method="POST" action="{{ route('road-taxes.lists.destroy', $e) }}" class="mt-2" onsubmit="return confirm('Remove {{ addslashes($e->label) }}?')">@csrf @method('DELETE')<button class="text-xs text-red-700 hover:underline">Remove</button></form>
+                                        <form method="POST" action="{{ route('road-taxes.lists.destroy', $e) }}" class="mt-2" data-confirm="Remove {{ $e->label }}?">@csrf @method('DELETE')<button class="text-xs text-red-700 hover:underline">Remove</button></form>
                                     @endif
                                 </details>
                             </td>

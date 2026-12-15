@@ -64,6 +64,10 @@ class Setting extends Model
 
             'revenue_return_due_day' => ['Monthly collection returns due by day', 'int', ['required', 'integer', 'min:1', 'max:28'], 'Revenue',
                 'Each office\'s return for a month is due by this day of the following month. Offices that have not sent it are reminded the next day.'],
+            'remittance_due_day' => ['Collections paid into the State account by day', 'int', ['required', 'integer', 'min:1', 'max:28'], 'Revenue',
+                'A month\'s collections are due in the State account by this day of the following month, with the certified schedule. Revenue Accounting is reminded after it.'],
+            'remittance_addressee' => ['Remittance schedule goes to', 'textarea', ['required', 'string', 'max:300'], 'Revenue',
+                'The addressee printed on the monthly schedule of payments into the State account, one line each.'],
 
             'voucher_admin_code' => ['Payment voucher: administrative sector code', 'text', ['nullable', 'string', 'max:14', 'regex:/^[0-9]*$/'], 'Finance',
                 'Printed in the boxes of the KTT 44 payment voucher. The economic sector code comes from the voucher\'s budget line.'],
@@ -113,6 +117,9 @@ class Setting extends Model
                 'If the person who asked neither confirms nor says it is still not fixed, the request is closed (unrated) after this time.'],
             'ict_licence_notice_days' => ['Days before a licence expires to start reminding', 'int', ['required', 'integer', 'min:7', 'max:180'], 'ICT help desk',
                 'The ICT managers and the officer responsible are reminded at this many days, then 14, 7 and 1 day before, and on the day.'],
+            'ict_disposal_approver' => ['Who approves disposing of ICT equipment', 'select', ['required', 'in:ec,ed,director'], 'ICT help desk',
+                'An ICT manager proposes the disposal; this person approves it before it is carried out.',
+                ['ec' => 'The Executive Chairman', 'ed' => 'The ED over ICT', 'director' => 'The Director of ICT']],
 
             'transport_papers_notice_days' => ['Days before vehicle papers or a driver\'s licence expire to start reminding', 'int', ['required', 'integer', 'min:7', 'max:180'], 'Transport',
                 'Insurance, vehicle licence and roadworthiness. The transport officers are reminded at this many days, then 14, 7 and 1 day before, and on the day. A vehicle whose papers have expired cannot be given a trip.'],

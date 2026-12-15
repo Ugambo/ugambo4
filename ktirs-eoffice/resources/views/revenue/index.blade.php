@@ -30,7 +30,7 @@
 
     <form method="GET" class="mb-3 flex flex-wrap items-end gap-2">
         <div><label for="period" class="form-label">Month</label>
-            <select id="period" name="period" class="form-input" onchange="this.form.submit()">@foreach($months as $v => $l)<option value="{{ $v }}" @selected($v === $period)>{{ $l }}</option>@endforeach</select></div>
+            <select id="period" name="period" class="form-input" data-autosubmit>@foreach($months as $v => $l)<option value="{{ $v }}" @selected($v === $period)>{{ $l }}</option>@endforeach</select></div>
         <noscript><button class="btn-secondary">Show</button></noscript>
         <p class="pb-2 text-sm text-gray-600">Due by {{ $due->format('j F Y') }}.</p>
     </form>

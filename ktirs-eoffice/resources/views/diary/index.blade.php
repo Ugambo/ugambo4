@@ -10,7 +10,7 @@
             <a href="{{ route('diary.index', $q + ['week' => $monday->copy()->addWeek()->toDateString()]) }}" class="btn-secondary btn-sm" aria-label="Next week">&rarr;</a>
             @unless($monday->isSameDay(today()->startOfWeek()))<a href="{{ route('diary.index', $q) }}" class="text-brand-700 hover:underline">This week</a>@endunless
             <form method="GET" class="flex items-center gap-1">@if($q)<input type="hidden" name="office" value="{{ $office->id }}">@endif
-                <label for="week" class="sr-only">Go to the week of</label><input id="week" type="date" name="week" value="{{ $monday->toDateString() }}" class="form-input py-1 text-sm" onchange="this.form.submit()"></form>
+                <label for="week" class="sr-only">Go to the week of</label><input id="week" type="date" name="week" value="{{ $monday->toDateString() }}" class="form-input py-1 text-sm" data-autosubmit></form>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             @include('diary.partials.office-switch')

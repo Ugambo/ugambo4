@@ -42,11 +42,13 @@ use App\Models\PrRequest;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Refund;
+use App\Models\RemittanceSchedule;
 use App\Models\RoadListItem;
 use App\Models\RoadPaper;
 use App\Models\SecurityIncident;
 use App\Models\ServiceCase;
 use App\Models\Setting;
+use App\Models\StateRemittance;
 use App\Models\StockVoucher;
 use App\Models\TccApplication;
 use App\Models\TinRegistration;
@@ -317,6 +319,18 @@ final class ReferenceNumber
     public static function dataRequest(): string
     {
         return self::make((string) config('eoffice.planning_department', 'PRSD'), 'DR', fn (string $ref) => DataRequest::where('number', $ref)->exists());
+    }
+
+    /** Revenue Accounting: a payment into the State account, e.g. KTIRS/RAD/SAP/2027/0001. */
+    public static function remittance(): string
+    {
+        return self::make((string) config('eoffice.revenue_accounting_department', 'RAD'), 'SAP', fn (string $ref) => StateRemittance::withTrashed()->where('reference', $ref)->exists());
+    }
+
+    /** Revenue Accounting: the monthly schedule to the Accountant-General, e.g. KTIRS/RAD/SCH/2027/0001. */
+    public static function remittanceSchedule(): string
+    {
+        return self::make((string) config('eoffice.revenue_accounting_department', 'RAD'), 'SCH', fn (string $ref) => RemittanceSchedule::where('reference', $ref)->exists());
     }
 
     public static function disposal(): string

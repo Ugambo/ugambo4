@@ -39,7 +39,7 @@
                         <ul>@foreach($case->attachments as $a)<li><a href="{{ route('tax-audit.enforcement.attachment', [$case, $a]) }}" class="text-brand-700 hover:underline">{{ $a->original_name }}</a></li>@endforeach</ul></div>
                 @endif
                 @if($canWork)
-                    <form method="POST" action="{{ route('tax-audit.enforcement.steps', $case) }}" enctype="multipart/form-data" class="grid grid-cols-2 gap-3 border-t border-gray-100 p-4 text-sm sm:grid-cols-4" x-data="{ a: '{{ old('action', 'reminder') }}' }">@csrf
+                    <form method="POST" action="{{ route('tax-audit.enforcement.steps', $case) }}" enctype="multipart/form-data" class="grid grid-cols-2 gap-3 border-t border-gray-100 p-4 text-sm sm:grid-cols-4" x-data="{ a: @jsv((string) old('action', 'reminder')) }">@csrf
                         <div><label for="s_action" class="form-label">Step</label><select id="s_action" name="action" x-model="a" class="form-input">@foreach($actions as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select></div>
                         <div><label for="s_on" class="form-label">Date</label><input id="s_on" name="done_on" type="date" required value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" class="form-input"></div>
                         <div x-show="a === 'demand_notice' || a === 'payment'"><label for="s_amount" class="form-label" x-text="a === 'payment' ? 'Amount paid (₦)' : 'Amount demanded (₦)'">Amount (₦)</label><input id="s_amount" name="amount" type="number" step="0.01" min="0.01" class="form-input"></div>

@@ -45,6 +45,7 @@ class User extends Authenticatable
         'is_active',
         'must_change_password',
         'email_notifications',
+        'sms_alerts',
         'password',
     ];
 
@@ -83,6 +84,7 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
             'email_notifications' => 'boolean',
+            'sms_alerts' => 'boolean',
             'signature_updated_at' => 'datetime',
             'pin_set_at' => 'datetime',
         ];

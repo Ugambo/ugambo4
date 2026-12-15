@@ -6,7 +6,7 @@
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-gray-600">{{ $line->directorate?->name ?? 'Agency-wide' }} · {{ $line->category->label() }}@unless($line->is_active) · <span class="font-medium text-red-700">inactive</span>@endunless</p>
         <form method="GET" class="flex items-center gap-2"><label for="year" class="text-sm text-gray-600">Year</label>
-            <select id="year" name="year" onchange="this.form.submit()" class="form-input w-28">@foreach(range(now()->year + 1, now()->year - 5) as $y)<option value="{{ $y }}" @selected($y === $year)>{{ $y }}</option>@endforeach</select>
+            <select id="year" name="year" data-autosubmit class="form-input w-28">@foreach(range(now()->year + 1, now()->year - 5) as $y)<option value="{{ $y }}" @selected($y === $year)>{{ $y }}</option>@endforeach</select>
             <noscript><button class="btn-secondary btn-sm">Show</button></noscript></form>
     </div>
 
@@ -89,7 +89,7 @@
                     </form>
                 </section>
 
-                <section class="card" x-data="{ kind: '{{ old('kind', 'supplementary') }}' }">
+                <section class="card" x-data="{ kind: @jsv((string) old('kind', 'supplementary')) }">
                     <div class="card-header"><h3 class="font-semibold">Change the budget</h3></div>
                     <form method="POST" action="{{ route('finance.budget.adjust', $line) }}" class="card-body space-y-3">
                         @csrf

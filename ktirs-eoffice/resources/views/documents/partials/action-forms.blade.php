@@ -7,7 +7,7 @@
     $earlierOptions = $earlier->mapWithKeys(fn ($u) => [$u->id => $u->name.' — '.($u->designation ?: $u->rank->label())]);
 @endphp
 <div class="card-header">
-    <h2 class="font-semibold" x-text="@js($titles)[panel] ?? ''"></h2>
+    <h2 class="font-semibold" x-data="{ titles: @jsv($titles) }" x-text="titles[panel] || ''"></h2>
     <button type="button" class="text-gray-500 hover:text-gray-800" @click="panel = null" aria-label="Close"><x-icon name="x" /></button>
 </div>
 
@@ -139,7 +139,7 @@
 {{-- Reject --}}
 @if($canApprove)
     <form x-show="panel === 'reject'" method="POST" action="{{ route('documents.act', $document) }}" class="card-body space-y-3"
-          onsubmit="return confirm('Reject this {{ strtolower($document->type->label()) }}? This ends its journey.')">
+          data-confirm="Reject this {{ strtolower($document->type->label()) }}? This ends its journey.">
         @csrf <input type="hidden" name="action" value="reject">
         <div>
             <label class="form-label" for="rj-minute">Reason for rejection <span class="text-red-600">*</span></label>

@@ -99,7 +99,7 @@
             <div class="space-y-6 lg:col-span-2">
                 @if($dispatch->status === DispatchStatus::Pending)
                     <form method="POST" action="{{ route('dispatch.dispatched', $dispatch) }}" enctype="multipart/form-data" class="card"
-                          x-data="{ method: @js(old('method', $dispatch->addressee_email && ! $dispatch->addressee_address ? 'email' : 'hand')), emailNow: @js((bool) old('email_now', $hasSignedPdf)) }">
+                          x-data="{ method: @jsv(old('method', $dispatch->addressee_email && ! $dispatch->addressee_address ? 'email' : 'hand')), emailNow: @jsv((bool) old('email_now', $hasSignedPdf)) }">
                         @csrf
                         <div class="card-header"><h2 class="font-semibold">Record the dispatch</h2></div>
                         <div class="card-body space-y-3">
@@ -148,7 +148,7 @@
                         </div>
                     </form>
                 @elseif($dispatch->status === DispatchStatus::Dispatched)
-                    <form method="POST" action="{{ route('dispatch.confirm', $dispatch) }}" enctype="multipart/form-data" class="card" x-data="{ outcome: @js(old('outcome', 'delivered')) }">
+                    <form method="POST" action="{{ route('dispatch.confirm', $dispatch) }}" enctype="multipart/form-data" class="card" x-data="{ outcome: @jsv(old('outcome', 'delivered')) }">
                         @csrf
                         <div class="card-header"><h2 class="font-semibold">Confirm delivery</h2></div>
                         <div class="card-body space-y-3">

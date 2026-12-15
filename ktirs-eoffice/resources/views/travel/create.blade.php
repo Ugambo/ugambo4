@@ -9,20 +9,12 @@
         $first = $travellers->first();
     @endphp
     <form method="POST" action="{{ route('travel.store') }}" enctype="multipart/form-data" class="card mx-auto max-w-3xl"
-          x-data="{
-            bands: @js($bands), days: @js($days), reasonShares: @js($reasonShares), grades: @js($grades), routes: @js($routes),
-            reason: '{{ old('travel_reason_id') }}', km: '{{ old('distance_km') }}',
-            traveller: '{{ old('traveller_id', $first->id) }}', scope: '{{ old('scope', 'outside_state') }}',
-            from: '{{ old('departs_on') }}', to: '{{ old('returns_on') }}', fare: '{{ old('fare') }}', other: '{{ old('other_costs') }}',
-            get grade() { return this.grades[this.traveller] },
-            get rate() { const b = this.bands.find(b => b.from <= this.grade && b.to >= this.grade); return b ? b[this.scope] : 0 },
-            get nights() { if (! this.from || ! this.to) return 0; const n = Math.round((new Date(this.to) - new Date(this.from)) / 86400000); return n > 0 ? n : 0 },
-            get bandShare() { const k = parseInt(this.km); if (! k) return 0; const d = this.days.find(d => d.from <= k && (d.to === null || d.to >= k)); return d ? d.share : 0 },
-            get dayShare() { if (this.scope === 'abroad' || ! this.km) return 0; return this.bandShare * (this.reason ? this.reasonShares[this.reason] : 100) / 100 },
-            get allowance() { return this.nights > 0 ? this.rate * this.nights : Math.round(this.rate * this.dayShare) / 100 },
-            get estimate() { return this.allowance + (parseFloat(this.fare) || 0) + (parseFloat(this.other) || 0) },
-            naira(n) { return '₦' + n.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
-          }">@csrf
+          x-data="travelForm(@jsv([
+            'bands' => $bands, 'days' => $days, 'reasonShares' => (object) $reasonShares->all(), 'grades' => (object) collect($grades)->all(), 'routes' => (object) collect($routes)->all(),
+            'reason' => (string) old('travel_reason_id', ''), 'km' => (string) old('distance_km', ''),
+            'traveller' => (string) old('traveller_id', $first->id), 'scope' => (string) old('scope', 'outside_state'),
+            'from' => (string) old('departs_on', ''), 'to' => (string) old('returns_on', ''), 'fare' => (string) old('fare', ''), 'other' => (string) old('other_costs', ''),
+          ]))">@csrf
         <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
             @if($travellers->count() > 1)
                 <div class="sm:col-span-2"><label for="traveller_id" class="form-label">Who is travelling</label>
@@ -68,8 +60,8 @@
                 <input id="other_note" name="other_note" maxlength="255" value="{{ old('other_note') }}" placeholder="e.g. conference registration, local transport" class="form-input"></div>
 
             <div class="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700 sm:col-span-2" aria-live="polite">
-                <div x-show="nights > 0">Allowance at GL <span x-text="String(grade).padStart(2, '0')"></span>: <span x-text="nights"></span> night(s) × <span x-text="naira(rate)"></span> = <strong x-text="naira(allowance)"></strong></div>
-                <div x-show="nights === 0">Day trip allowance at GL <span x-text="String(grade).padStart(2, '0')"></span>: <span x-text="+dayShare.toFixed(2)"></span>% of <span x-text="naira(rate)"></span> = <strong x-text="naira(allowance)"></strong></div>
+                <div x-show="nights > 0">Allowance at GL <span x-text="gl"></span>: <span x-text="nights"></span> night(s) × <span x-text="naira(rate)"></span> = <strong x-text="naira(allowance)"></strong></div>
+                <div x-show="nights === 0">Day trip allowance at GL <span x-text="gl"></span>: <span x-text="pct"></span>% of <span x-text="naira(rate)"></span> = <strong x-text="naira(allowance)"></strong></div>
                 <div>Estimate: <strong x-text="naira(estimate)"></strong></div>
                 <p class="mt-1 text-xs text-gray-500">From the <a href="{{ route('travel.rates.index') }}" class="underline">allowance rates</a>. A day trip (back the same day) gets a share of the night rate, by the kilometres covered and the reason for the trip.</p>
             </div>

@@ -62,6 +62,9 @@ Top-right menu → *Profile*:
   of it on white paper, and choose a 6-digit PIN. You need both to approve or sign anything. Five wrong PINs
   block signing for 15 minutes.
 - **Email notifications**: on by default. You also see every notification under the bell at the top.
+- **Text me (SMS) for what cannot wait**: tick it, with your phone number above, to also get a text when an urgent
+  or very urgent document reaches your inbox, when a visitor is waiting to see you, and for a serious security
+  incident. Nothing else is sent by text.
 - **Two-step sign-in** (above).
 
 ## The screen
@@ -229,7 +232,7 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
   told they are waiting. Record whether they were seen; the front desk signs them out.
 - *Reports*: the visitors register, engagements by office and appointment requests, in Excel (CSV) or PDF. The EC
   sees every office's diary and reports, and can also book, change and cancel in the EDs' diaries: the ED and their
-  P.A.s are told each time.
+  P.A.s are told each time. The EC's P.A. can do the same for the EC; an ED's P.A. cannot change the EC's diary.
 
 ## Travel: recommending, approving, and Finance & Accounts
 
@@ -386,6 +389,18 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
 - **The Director:** checks returns, and sees the reports: what each MDA collected and paid in, returns outstanding
   and the follow-up.
 
+## Revenue Accounting: the State account
+
+- **Officers** (*Revenue → State account*): pick the month and *Record the payment* for each transfer from the
+  collection accounts into the State's account (the date, bank, account, transfer reference, amount and revenue
+  head). The page compares, by head, what the offices' accepted returns say was collected with what was paid in.
+- Once the month has ended, *Prepare* the schedule (*Update* brings it up to date). When the Director has certified it, *PDF* prints the letter to the
+  Accountant-General; *Record as sent* with the date, and *Record the acknowledgment* when their reply comes. A
+  certified month takes no more payments; if a figure is wrong, ask the Director to open it again.
+- **The Director of Revenue Accounting:** *Certify the schedule* (the sidebar shows how many wait), or *Open again*
+  with a reason before it is sent.
+- You are reminded of months not fully paid in, or without a schedule sent, after the due day (the 10th).
+
 ## Planning, Research & Statistics
 
 - **Everyone:** *Ask for data* for figures you need, saying what for and by when. You are told when the data is sent.
@@ -448,7 +463,7 @@ and sees its reports. Daily reminders tell officers about items due or overdue.
 | **Road Taxes** | *Road taxes* | Vehicle register, registrations and renewals, papers and permits, number plate stock, daily collections against banking, offences and fines, agents, reports. |
 | **Tax Administration** | *Tax administration* | Taxpayers, assessments and notices, objections, tax clearance certificate files (assessment of the three years with adjustments, the file sent with minutes, the Director's approval, then the number of the certificate issued on the TCC platform), refunds, reports. |
 | **Taxpayer Service** | *Taxpayer service* | The service desk for enquiries, complaints and requests (refer to the right office, deadlines, the taxpayer's rating), records of taxpayer registration on TMS (papers and the TIN TMS gave), outreach and education, reports. Staff who receive a referred case see *Cases referred to me*. |
-| **ICT** | *ICT → Help desk, Asset register, Licences* | Help desk requests (assigned to technicians, deadlines by priority), the equipment register with issue, repair and disposal, licences and renewals, reports. |
+| **ICT** | *ICT → Help desk, Asset register, Licences* | Help desk requests (assigned to technicians, deadlines by priority), the equipment register with issue, repair and disposal, licences and renewals, reports. Disposing of equipment is proposed first (*Propose disposing of it*) and approved by the EC (or whoever *Settings* names) before *Record the disposal*. |
 | **Transport** | *Transport → Vehicle requests, Fleet* | Allocates a vehicle and driver to approved requests (the e-Office refuses clashes, expired papers and expired licences), the trip authority, fleet papers, services, fuel and repairs, reports. |
 | **Legal Services** | *Legal → Requests for advice, Matters, Agreements* | Requests for advice (deadlines, a signed advice), matters in court with the court diary, sittings, judgments and recovery, referrals from Tax Audit, the register of the Service's agreements, reports. |
 
@@ -466,7 +481,7 @@ The *Admin* menu (Super Admins and those given the admin roles):
 | **Delegations** | Let a P.A. or officer act for someone for a period. Revoke when no longer needed. |
 | **Settings** | Letterhead details, reference formats, working days and public holidays, upload limits, idle sign-out, logo and stamp, unit settings. |
 | **Backups** | The nightly backups; *Back up now*; download a backup (asks for your password again and is recorded). Download one each week to the encrypted drive kept off-site. |
-| **System health** | Checks the server set-up, the scheduler, emails, backups and accounts. Look at it each week and after any change on the server. |
+| **System health** | Checks the server set-up, the scheduler, emails, backups and accounts. Look at it each week and after any change on the server. *Text messages (SMS)* shows whether texts really go out (the `log` driver sends none), the latest texts and failures, and *Send a test text to me*. |
 | **Audit Log** | Every sign-in, view of a confidential item, action, download and admin change, with filters and exports. |
 
 Rules for administrators:

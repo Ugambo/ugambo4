@@ -166,7 +166,7 @@
             @endif
 
             @if($can['consider'])
-                <form method="POST" action="{{ route('hr.discipline.consider', $case) }}" class="card card-body space-y-2 text-sm" x-data="{ o: '{{ old('outcome', $s === 'query' ? 'decide' : 'close') }}' }">@csrf
+                <form method="POST" action="{{ route('hr.discipline.consider', $case) }}" class="card card-body space-y-2 text-sm" x-data="{ o: @jsv((string) old('outcome', $s === 'query' ? 'decide' : 'close')) }">@csrf
                     <p class="font-semibold">{{ $s === 'query' ? 'No reply by the date given' : 'Consider the reply' }}</p>
                     @if($s !== 'query')<label class="flex items-center gap-2"><input type="radio" name="outcome" value="close" x-model="o"> Accept the reply: no further action</label>@endif
                     <label class="flex items-center gap-2"><input type="radio" name="outcome" value="decide" x-model="o"> Send for a decision</label>
@@ -238,7 +238,7 @@
             @endif
 
             @if($can['appealDecision'])
-                <form method="POST" action="{{ route('hr.discipline.appeal-decision', $case) }}" class="card card-body space-y-2 text-sm" x-data="{ o: '{{ old('outcome', 'upheld') }}' }">@csrf
+                <form method="POST" action="{{ route('hr.discipline.appeal-decision', $case) }}" class="card card-body space-y-2 text-sm" x-data="{ o: @jsv((string) old('outcome', 'upheld')) }">@csrf
                     <p class="font-semibold">Decide the appeal</p>
                     @foreach(\App\Models\DisciplinaryCase::APPEAL_OUTCOMES as $v => $l)<label class="flex items-center gap-2"><input type="radio" name="outcome" value="{{ $v }}" x-model="o"> {{ $l }}</label>@endforeach
                     <div x-show="o === 'varied'"><select name="penalty" aria-label="New penalty" class="form-input"><option value="">New penalty…</option>
@@ -254,7 +254,7 @@
                 <form method="POST" action="{{ route('hr.discipline.withdraw', $case) }}" class="card card-body space-y-2 text-sm">@csrf
                     <p class="font-semibold">Withdraw the query</p>
                     <textarea name="note" rows="2" required maxlength="2000" placeholder="Why" aria-label="Why it is withdrawn" class="form-input"></textarea>
-                    <button class="btn-secondary btn-sm" onclick="return confirm('Withdraw this query?')">Withdraw</button>
+                    <button class="btn-secondary btn-sm" data-confirm="Withdraw this query?">Withdraw</button>
                 </form>
             @endif
         </aside>

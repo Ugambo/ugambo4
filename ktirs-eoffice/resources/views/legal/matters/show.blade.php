@@ -214,7 +214,7 @@
             @endif
 
             @if($manager && $open)
-                <form method="POST" action="{{ route('legal.matters.close', $matter) }}" class="card card-body space-y-2 text-sm" onsubmit="return confirm('Close this matter?')">@csrf
+                <form method="POST" action="{{ route('legal.matters.close', $matter) }}" class="card card-body space-y-2 text-sm" data-confirm="Close this matter?">@csrf
                     <p class="font-semibold">Close the matter</p>
                     <select name="outcome" required aria-label="Outcome" class="form-input">@foreach($outcomes as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select>
                     <textarea name="note" rows="2" required maxlength="2000" placeholder="Why it is closed" aria-label="Note" class="form-input"></textarea>

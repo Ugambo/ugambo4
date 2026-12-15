@@ -61,8 +61,7 @@
 
                 @if($canWork)
                     <form method="POST" action="{{ route('road-taxes.vehicles.papers', $vehicle) }}" class="grid grid-cols-1 gap-3 border-t border-gray-100 p-4 text-sm sm:grid-cols-3"
-                          x-data="{ kind: @js(old('kind', 'vehicle_licence')), hints: @js($hints),
-                                    hint() { const f = this.hints[this.kind]; return f && f.amount !== null ? 'Blank = ₦' + Number(f.amount).toLocaleString('en-NG', {minimumFractionDigits: 2}) + (f.expires_on ? ', to ' + f.expires_on : '') : 'Not in the fee schedule: enter it'; } }">@csrf
+                          x-data="feeHint(@jsv(old('kind', 'vehicle_licence')), @jsv((object) collect($hints)->all()))">@csrf
                         <p class="font-semibold sm:col-span-3">Record a renewal or paper</p>
                         <div><label for="p_kind" class="form-label">Paper</label><select id="p_kind" name="kind" x-model="kind" class="form-input">@foreach($kinds as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select></div>
                         <div><label for="p_office" class="form-label">Office</label><select id="p_office" name="revenue_centre_id" required class="form-input">@foreach($offices as $o)<option value="{{ $o->id }}" @selected((int) old('revenue_centre_id', $vehicle->revenue_centre_id) === $o->id)>{{ $o->name }}</option>@endforeach</select></div>

@@ -28,8 +28,7 @@
         </div>
     @else
         <form method="POST" action="{{ route('revenue.targets.update') }}" class="card"
-              x-data="{ annual: {}, spread(h) { const a = parseFloat(this.annual[h]) || 0; const each = Math.floor(a / 12 * 100) / 100;
-                        for (let m = 1; m <= 12; m++) { this.$refs['t' + h + '_' + m].value = m === 12 ? (a - each * 11).toFixed(2) : each.toFixed(2) } } }">
+              x-data="targetSpread">
             @csrf @method('PUT')
             <input type="hidden" name="centre" value="{{ $centre->id }}"><input type="hidden" name="year" value="{{ $year }}">
             <div class="card-header"><h3 class="font-semibold">{{ $centre->name }}, {{ $year }}</h3><span class="text-sm text-gray-500">Monthly targets in naira</span></div>
@@ -44,7 +43,7 @@
                             <td class="sticky left-0 z-10 min-w-[11rem] bg-white font-medium">{{ $h->name }}</td>
                             @foreach(range(1, 12) as $m)
                                 <td class="text-right">@if($canEdit)<label class="sr-only" for="t{{ $h->id }}_{{ $m }}">{{ $h->name }}, month {{ $m }}</label>
-                                    <input id="t{{ $h->id }}_{{ $m }}" x-ref="t{{ $h->id }}_{{ $m }}" name="amounts[{{ $h->id }}][{{ $m }}]" type="number" step="0.01" min="0" value="{{ isset($row[$m]) ? $row[$m] : '' }}" class="form-input mt-0 w-28 px-2 text-right text-xs">
+                                    <input id="t{{ $h->id }}_{{ $m }}" name="amounts[{{ $h->id }}][{{ $m }}]" type="number" step="0.01" min="0" value="{{ isset($row[$m]) ? $row[$m] : '' }}" class="form-input mt-0 w-28 px-2 text-right text-xs">
                                     @else{{ isset($row[$m]) ? number_format($row[$m]) : '—' }}@endif</td>
                             @endforeach
                             <td class="text-right font-medium">{{ $row->sum() ? number_format($row->sum()) : '—' }}</td>

@@ -33,6 +33,11 @@
                     <input type="checkbox" name="email_notifications" value="1" class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600" @checked(old('email_notifications', $user->email_notifications))>
                     <span>Also send me notifications by email<span class="block text-xs text-gray-500">In-app notifications are always on.</span></span>
                 </label>
+                <label class="flex items-start gap-2 text-sm">
+                    <input type="hidden" name="sms_alerts" value="0">
+                    <input type="checkbox" name="sms_alerts" value="1" class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600" @checked(old('sms_alerts', $user->sms_alerts))>
+                    <span>Text me (SMS) for what cannot wait<span class="block text-xs text-gray-500">Urgent and very urgent documents arriving in your inbox, a visitor waiting to see you, and serious security incidents. Sent to the phone number above.</span></span>
+                </label>
                 <div class="flex items-center gap-3">
                     <button class="btn-primary">Save</button>
                 </div>

@@ -26,7 +26,7 @@
 
         @if($editing)
             <form method="POST" action="{{ route('admin.executive-directorates.destroy', $directorate) }}" class="card card-body flex flex-wrap items-center justify-between gap-3"
-                  onsubmit="return confirm('Archive this directorate? Only allowed when it has no departments.')">
+                  data-confirm="Archive this directorate? Only allowed when it has no departments.">
                 @csrf @method('DELETE')
                 <p class="text-sm text-gray-600">Archive a directorate created by mistake. Otherwise mark it inactive.</p>
                 <button class="btn-danger btn-sm">Archive</button>

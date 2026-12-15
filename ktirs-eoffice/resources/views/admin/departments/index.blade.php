@@ -5,14 +5,14 @@
         <form method="GET" class="flex flex-wrap items-end gap-2">
             <div>
                 <label for="directorate" class="form-label">Department</label>
-                <select id="directorate" name="directorate" class="form-input" onchange="this.form.submit()">
+                <select id="directorate" name="directorate" class="form-input" data-autosubmit>
                     <option value="">All departments</option>
                     @foreach($directorates as $d)<option value="{{ $d->id }}" @selected($directorateId == $d->id)>{{ $d->name }}</option>@endforeach
                 </select>
             </div>
             <div>
                 <label for="type" class="form-label">Type</label>
-                <select id="type" name="type" class="form-input" onchange="this.form.submit()">
+                <select id="type" name="type" class="form-input" data-autosubmit>
                     <option value="">All</option>
                     @foreach($types as $v => $l)<option value="{{ $v }}" @selected(request('type') === $v)>{{ $l }}</option>@endforeach
                 </select>

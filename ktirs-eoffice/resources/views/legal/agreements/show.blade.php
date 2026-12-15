@@ -74,7 +74,7 @@
                 </form>
             @endif
             @if($manager && ! $agreement->isTerminated())
-                <form method="POST" action="{{ route('legal.agreements.terminate', $agreement) }}" class="card card-body space-y-2 text-sm" onsubmit="return confirm('Record that this agreement was terminated?')">@csrf
+                <form method="POST" action="{{ route('legal.agreements.terminate', $agreement) }}" class="card card-body space-y-2 text-sm" data-confirm="Record that this agreement was terminated?">@csrf
                     <p class="font-semibold">Terminated</p>
                     <input name="terminated_on" type="date" required max="{{ today()->toDateString() }}" value="{{ today()->toDateString() }}" aria-label="Terminated on" class="form-input">
                     @error('terminated_on')<p class="form-error">{{ $message }}</p>@enderror

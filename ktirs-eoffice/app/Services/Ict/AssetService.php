@@ -19,8 +19,9 @@ use Illuminate\Validation\ValidationException;
 /**
  * The ICT asset register. ICT officers register equipment (tagged KTIRS/ICTD/AST/…, or with the
  * tag it already carries), issue it to a member of staff or place it in an office, take it back to
- * the store, send it for repair and receive it back, and mark it faulty. Managers dispose of it.
- * Every step is kept in the asset's history.
+ * the store, send it for repair and receive it back, and mark it faulty. Managers propose disposing
+ * of it; once the approver (the EC, or as set) agrees, a manager records how it went. Every step is
+ * kept in the asset's history.
  */
 class AssetService
 {
@@ -167,18 +168,75 @@ class AssetService
         activity('ict')->causedBy($by)->performedOn($asset)->event('asset_faulty')->log('Marked '.$asset->tag.' faulty: '.$note);
     }
 
-    /** A manager takes it off the register (it stays in the records as disposed). */
+    /** A manager proposes disposing of it; the approver is told (or it is approved at once if the approver proposes it). */
+    public function proposeDisposal(IctAsset $asset, string $method, string $reason, User $by): void
+    {
+        $this->mustBeManager($by);
+        $this->mustBeDisposable($asset, 'reason');
+        if ($asset->awaitsDisposalApproval() || $asset->disposalApproved()) {
+            throw ValidationException::withMessages(['reason' => 'Its disposal has already been proposed.']);
+        }
+        $asset->forceFill([
+            'disposal_requested_by' => $by->id, 'disposal_requested_at' => now(), 'disposal_proposed_method' => DisposalMethod::from($method), 'disposal_reason' => $reason,
+            'disposal_approved_by' => null, 'disposal_approved_at' => null, 'disposal_approval_note' => null,
+        ])->save();
+        $this->log($asset, 'disposal_proposed', $by, ['note' => DisposalMethod::from($method)->label().': '.$reason]);
+        activity('ict')->causedBy($by)->performedOn($asset)->event('asset_disposal_proposed')->log('Proposed disposing of '.$asset->label());
+
+        $approver = IctAccess::disposalApprover();
+        if ($approver?->is($by)) {
+            $this->decideDisposal($asset, true, null, $by);
+
+            return;
+        }
+        $approver?->notify(new OfficeNotice('Disposal to approve: '.$asset->tag,
+            $by->name.' proposes disposing of '.$asset->label().' ('.DisposalMethod::from($method)->label().'): '.$reason,
+            'ict.assets.show', ['asset' => $asset->id], $asset->tag));
+    }
+
+    /** The approver agrees, or keeps it on the register; the manager who proposed it is told. */
+    public function decideDisposal(IctAsset $asset, bool $approve, ?string $note, User $by): void
+    {
+        if (! IctAccess::approvesDisposal($by)) {
+            throw new AuthorizationException('Only the approver decides on disposing of equipment.');
+        }
+        if (! $asset->awaitsDisposalApproval()) {
+            throw ValidationException::withMessages(['decision' => 'Nothing is waiting for approval.']);
+        }
+        if (! $approve && trim((string) $note) === '') {
+            throw ValidationException::withMessages(['note' => 'Say why it is kept.']);
+        }
+        $requester = $asset->disposalRequester;
+        if ($approve) {
+            $asset->forceFill(['disposal_approved_by' => $by->id, 'disposal_approved_at' => now(), 'disposal_approval_note' => $note])->save();
+            $this->log($asset, 'disposal_approved', $by, ['note' => $note]);
+        } else {
+            $asset->forceFill(['disposal_requested_by' => null, 'disposal_requested_at' => null, 'disposal_proposed_method' => null, 'disposal_reason' => null, 'disposal_approval_note' => $note])->save();
+            $this->log($asset, 'disposal_refused', $by, ['note' => $note]);
+        }
+        activity('ict')->causedBy($by)->performedOn($asset)->event($approve ? 'asset_disposal_approved' : 'asset_disposal_refused')
+            ->log(($approve ? 'Approved disposing of ' : 'Did not approve disposing of ').$asset->label());
+        if ($requester && ! $requester->is($by)) {
+            $requester->notify(new OfficeNotice(($approve ? 'Disposal approved: ' : 'Disposal not approved: ').$asset->tag,
+                $by->name.($approve ? ' approved disposing of ' : ' did not approve disposing of ').$asset->label().($note ? ': '.$note : '.'),
+                'ict.assets.show', ['asset' => $asset->id], $asset->tag));
+        }
+    }
+
+    /** Once approved, a manager records the disposal: it leaves the register (it stays in the records as disposed). */
     public function dispose(IctAsset $asset, string $method, string $on, string $note, User $by): void
     {
-        if (! IctAccess::isManager($by)) {
-            throw new AuthorizationException('Only an ICT manager disposes of equipment.');
-        }
-        if (! in_array($asset->status, [AssetStatus::InStore, AssetStatus::Faulty, AssetStatus::UnderRepair], true)) {
-            throw ValidationException::withMessages(['method' => $asset->status === AssetStatus::Disposed ? 'It has already been disposed of.' : 'Take it back to the store first.']);
+        $this->mustBeManager($by);
+        $this->mustBeDisposable($asset, 'method');
+        if (! $asset->disposalApproved()) {
+            throw ValidationException::withMessages(['method' => 'Its disposal has not been approved yet.']);
         }
         $date = CarbonImmutable::parse($on);
         if ($date->isAfter(today())) {
             throw ValidationException::withMessages(['disposed_on' => 'The date cannot be in the future.']);
+        }
+        if ($asset->disposal_approved_at && $date->isBefore($asset->disposal_approved_at->toImmutable()->startOfDay())) {
+            throw ValidationException::withMessages(['disposed_on' => 'The date cannot be before the approval.']);
         }
         $from = $asset->assigned_to;
         $asset->forceFill([
@@ -187,6 +245,20 @@ class AssetService
         ])->save();
         $this->log($asset, 'disposed', $by, ['from_user_id' => $from, 'note' => DisposalMethod::from($method)->label().': '.$note]);
         activity('ict')->causedBy($by)->performedOn($asset)->event('asset_disposed')->log('Disposed of '.$asset->label().' ('.DisposalMethod::from($method)->label().')');
+    }
+
+    private function mustBeManager(User $by): void
+    {
+        if (! IctAccess::isManager($by)) {
+            throw new AuthorizationException('Only an ICT manager disposes of equipment.');
+        }
+    }
+
+    private function mustBeDisposable(IctAsset $asset, string $field): void
+    {
+        if (! in_array($asset->status, [AssetStatus::InStore, AssetStatus::Faulty, AssetStatus::UnderRepair], true)) {
+            throw ValidationException::withMessages([$field => $asset->status === AssetStatus::Disposed ? 'It has already been disposed of.' : 'Take it back to the store first.']);
+        }
     }
 
     /** The unit chosen (and its department), or the holder's. @return array{0: ?int, 1: ?int} */

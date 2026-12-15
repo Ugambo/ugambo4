@@ -6,7 +6,7 @@
             <div class="card border-2 border-gold-400">
                 <div class="card-header bg-gold-50">
                     <h2 class="font-semibold text-gold-900">{{ count($created) }} {{ Str::plural('account', count($created)) }} created. Temporary passwords are shown only once.</h2>
-                    <button type="button" onclick="window.print()" class="btn-secondary btn-sm">Print</button>
+                    <button type="button" data-print class="btn-secondary btn-sm">Print</button>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="table">
@@ -33,8 +33,8 @@
             <div class="flex items-end gap-2"><button class="btn-primary">Filter</button><a href="{{ route('admin.accounts.index') }}" class="btn-secondary">Clear</a></div>
         </form>
 
-        <form method="POST" action="{{ route('admin.accounts.store') }}" class="card" x-data="{ all: false }"
-              onsubmit="return confirm('Create login accounts for the ticked staff? Temporary passwords are shown once on the next screen.')">
+        <form method="POST" action="{{ route('admin.accounts.store') }}" class="card" x-data="tickAll('staff_record_ids[]')"
+              data-confirm="Create login accounts for the ticked staff? Temporary passwords are shown once on the next screen.">
             @csrf
             <div class="card-header">
                 <h2 class="font-semibold">{{ number_format($records->total()) }} in service without a login</h2>
@@ -44,7 +44,7 @@
             <div class="overflow-x-auto">
                 <table class="table">
                     <thead><tr>
-                        <th class="w-8"><input type="checkbox" class="rounded border-gray-300" x-model="all" @change="$root.querySelectorAll('input[name=\'staff_record_ids[]\']').forEach(c => c.checked = all)" aria-label="Tick all on this page"></th>
+                        <th class="w-8"><input type="checkbox" class="rounded border-gray-300" x-model="all" @change="toggle()" aria-label="Tick all on this page"></th>
                         <th>Name</th><th class="hidden sm:table-cell">File no.</th><th class="hidden md:table-cell">Posting</th><th class="hidden md:table-cell">Email on record</th><th></th>
                     </tr></thead>
                     <tbody>

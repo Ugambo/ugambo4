@@ -6,7 +6,7 @@
         <form method="GET" class="flex items-end gap-2">
             <div>
                 <label for="months" class="form-label">Within</label>
-                <select id="months" name="months" class="form-input" onchange="this.form.submit()">
+                <select id="months" name="months" class="form-input" data-autosubmit>
                     @foreach([3, 6, 12, 24, 36] as $m)<option value="{{ $m }}" @selected($months === $m)>{{ $m }} months</option>@endforeach
                 </select>
             </div>

@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\User;
 use App\Services\System\BackupService;
 use App\Services\System\RestoreService;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -16,14 +17,16 @@ class BackupTest extends TestCase
 {
     /**
      * Backups run VACUUM INTO, which cannot run inside a transaction, so these tests do not use
-     * RefreshDatabase: each test gets its own fresh in-memory database and migrates it here.
+     * RefreshDatabase: each test gets its own fresh in-memory database and migrates it here. On MySQL
+     * (the suite run against a real server) each test starts from migrate:fresh, and the tests after
+     * this class migrate afresh too, since nothing here is rolled back.
      */
     private string $storage;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->artisan('migrate', ['--force' => true]);
+        $this->artisan(DB::connection()->getDriverName() === 'sqlite' ? 'migrate' : 'migrate:fresh', ['--force' => true]);
         // Never touch the real storage folder
         $this->storage = sys_get_temp_dir().'/eoffice-backup-test-'.uniqid();
         foreach (['app/private/scans', 'framework/views', 'framework/cache/data', 'logs'] as $d) {
@@ -38,6 +41,7 @@ class BackupTest extends TestCase
     protected function tearDown(): void
     {
         File::deleteDirectory($this->storage);
+        RefreshDatabaseState::$migrated = false;
         parent::tearDown();
     }
 
@@ -52,7 +56,7 @@ class BackupTest extends TestCase
         $zip = new ZipArchive;
         $zip->open(BackupService::directory().'/'.$result['name']);
         $this->assertSame('%PDF-1.4 test', $zip->getFromName('files/scans/letter.pdf'));
-        $this->assertNotFalse($zip->locateName('database.sqlite'));
+        $this->assertNotFalse($zip->locateName(DB::connection()->getDriverName() === 'sqlite' ? 'database.sqlite' : 'database.sql'));
         $manifest = json_decode($zip->getFromName('manifest.json'), true);
         $this->assertSame('test', $manifest['note']);
         $this->assertFalse($manifest['encrypted']);
@@ -140,10 +144,11 @@ class BackupTest extends TestCase
         $zip = new ZipArchive;
         $zip->open($path);
         $manifest = json_decode($zip->getFromName('manifest.json'), true);
-        $zip->addFromString('manifest.json', json_encode(['database' => 'mysql'] + $manifest));
+        $other = DB::connection()->getDriverName() === 'sqlite' ? 'mysql' : 'sqlite';
+        $zip->addFromString('manifest.json', json_encode(['database' => $other] + $manifest));
         $zip->close();
 
-        $this->expectExceptionMessage('mysql database');
+        $this->expectExceptionMessage($other.' database');
         app(RestoreService::class)->restore($path, false);
     }
 }

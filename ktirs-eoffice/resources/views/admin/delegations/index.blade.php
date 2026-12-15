@@ -27,7 +27,7 @@
                     </td>
                     <td class="text-right">
                         @if($d->is_active && $status !== 'Expired')
-                            <form method="POST" action="{{ route('admin.delegations.revoke', $d) }}" onsubmit="return confirm('Revoke this delegation now?')">
+                            <form method="POST" action="{{ route('admin.delegations.revoke', $d) }}" data-confirm="Revoke this delegation now?">
                                 @csrf @method('PATCH')
                                 <button class="text-sm text-red-700 hover:underline">Revoke</button>
                             </form>

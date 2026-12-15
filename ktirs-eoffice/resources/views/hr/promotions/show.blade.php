@@ -84,7 +84,7 @@
                     </form>
                     <form method="POST" action="{{ route('hr.promotions.submit', $exercise) }}" class="border-t border-gray-100 pt-3">@csrf
                         <p class="mb-2 text-xs text-gray-500">Every officer on the list needs a recommendation first.</p>
-                        <button class="btn-primary btn-sm" onclick="return confirm('Send the list to the Executive Chairman?')">Send to the EC</button>
+                        <button class="btn-primary btn-sm" data-confirm="Send the list to the Executive Chairman?">Send to the EC</button>
                     </form>
                 </div>
             @endif
@@ -105,7 +105,7 @@
                 <form method="POST" action="{{ route('hr.promotions.implement', $exercise) }}" class="card card-body space-y-2 text-sm">@csrf
                     <p class="font-semibold">Put on the records</p>
                     <p class="text-gray-600">Each approved officer's grade (step 1), designation and rank are changed from {{ $exercise->effective_on->format('j M Y') }}, the promotion goes on their career history, and they are told their letter is ready.</p>
-                    <button class="btn-primary btn-sm" onclick="return confirm('Put the approved promotions on the records?')">Put on the records</button>
+                    <button class="btn-primary btn-sm" data-confirm="Put the approved promotions on the records?">Put on the records</button>
                 </form>
             @endif
 

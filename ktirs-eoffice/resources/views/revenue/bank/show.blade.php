@@ -18,14 +18,14 @@
                     </table></div>
                 </section>
             @elseif($line->status === BS::Unmatched)
-                <form method="POST" action="{{ route('revenue.bank.match', $line) }}" class="card" x-data="{ total: 0 }">@csrf
-                    <div class="card-header"><h2 class="font-semibold">Receipts not matched, closest amount first</h2><span class="text-sm">Ticked: <strong class="tabular-nums" x-text="'₦' + total.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })">₦0.00</strong> of {{ $n($line->amount) }}</span></div>
+                <form method="POST" action="{{ route('revenue.bank.match', $line) }}" class="card" x-data="receiptTally">@csrf
+                    <div class="card-header"><h2 class="font-semibold">Receipts not matched, closest amount first</h2><span class="text-sm">Ticked: <strong class="tabular-nums" x-text="$naira(total)">₦0.00</strong> of {{ $n($line->amount) }}</span></div>
                     <div class="overflow-x-auto"><table class="table">
                         <thead><tr><th></th><th>Receipt</th><th>Paid</th><th>Payer</th><th>Bank · reference</th><th class="text-right">Amount</th></tr></thead>
                         <tbody>
                         @forelse($candidates as $r)
                             <tr>
-                                <td><input type="checkbox" name="receipts[]" value="{{ $r->id }}" @disabled(! $canManage) @change="total = Math.round((total + ($event.target.checked ? 1 : -1) * {{ (float) $r->amount }}) * 100) / 100" class="rounded border-gray-300" aria-label="Receipt {{ $r->receipt_number }}"></td>
+                                <td><input type="checkbox" name="receipts[]" value="{{ $r->id }}" @disabled(! $canManage) @change="tick($event, {{ (float) $r->amount }})" class="rounded border-gray-300" aria-label="Receipt {{ $r->receipt_number }}"></td>
                                 <td class="font-mono text-xs">{{ $r->receipt_number }}</td><td class="whitespace-nowrap">{{ $r->paid_on->format('j M Y') }}</td><td>{{ $r->payer_name }}<div class="text-xs text-gray-500">{{ $r->taxHead->name }}</div></td>
                                 <td>{{ $r->bank }}<div class="break-all font-mono text-xs text-gray-500">{{ $r->payment_reference }}</div></td>
                                 <td class="text-right tabular-nums">{{ $n($r->amount) }}</td>

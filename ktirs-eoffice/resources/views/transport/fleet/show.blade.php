@@ -154,7 +154,7 @@
                 </form>
 
                 @if($manager)
-                    <form method="POST" action="{{ route('transport.fleet.dispose', $vehicle) }}" class="card card-body space-y-2 text-sm" onsubmit="return confirm('Dispose of {{ $vehicle->plate_number }}? It stays in the records but leaves the fleet.')">@csrf
+                    <form method="POST" action="{{ route('transport.fleet.dispose', $vehicle) }}" class="card card-body space-y-2 text-sm" data-confirm="Dispose of {{ $vehicle->plate_number }}? It stays in the records but leaves the fleet.">@csrf
                         <p class="font-semibold">Dispose of</p>
                         <select name="method" aria-label="How" class="form-input">@foreach($methods as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select>
                         @error('method')<p class="form-error">{{ $message }}</p>@enderror

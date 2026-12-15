@@ -15,7 +15,7 @@
         <div><label for="category" class="form-label">Category</label>
             <select id="category" name="category" class="form-input"><option value="">All</option>@foreach($categories as $v => $l)<option value="{{ $v }}" @selected(($filters['category'] ?? '') === $v)>{{ $l }}</option>@endforeach</select></div>
         <label class="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" name="all" value="1" @checked($filters['all'] ?? false) class="rounded border-gray-300 text-brand-700"> Include items this store has never held</label>
-        <div class="flex items-end gap-2"><button class="btn-secondary">Show</button><button type="button" onclick="window.print()" class="btn-secondary">Print sheet</button></div>
+        <div class="flex items-end gap-2"><button class="btn-secondary">Show</button><button type="button" data-print class="btn-secondary">Print sheet</button></div>
     </form>
 
     <form method="POST" action="{{ route('stores.count.store') }}" class="space-y-4">

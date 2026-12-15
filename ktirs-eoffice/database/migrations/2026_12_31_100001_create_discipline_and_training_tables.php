@@ -140,7 +140,7 @@ return new class extends Migration
             $table->foreignId('report_accepted_by')->nullable()->constrained('users');
             $table->timestamp('report_accepted_at')->nullable();
             $table->timestamps();
-            $table->unique(['training_programme_id', 'staff_record_id']);
+            $table->unique(['training_programme_id', 'staff_record_id'], 'training_nominations_programme_staff_unique');
         });
 
         Schema::create('training_events', function (Blueprint $table) {

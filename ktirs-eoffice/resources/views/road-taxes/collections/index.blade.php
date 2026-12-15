@@ -69,7 +69,7 @@
                             <td class="whitespace-nowrap">{{ $l->banked_on->format('j M Y') }}<div class="text-xs text-gray-500">{{ $l->source === 'import' ? 'Imported' : $l->recorder?->name }}</div></td>
                             <td class="text-right tabular-nums">{{ $n($l->amount) }}</td>
                             <td class="text-right">@if($canRemove($l))
-                                <form method="POST" action="{{ route('road-taxes.collections.lodgements.destroy', $l) }}" onsubmit="return confirm('Remove this lodgement?')">@csrf @method('DELETE')<button class="text-xs text-red-700 hover:underline">Remove</button></form>
+                                <form method="POST" action="{{ route('road-taxes.collections.lodgements.destroy', $l) }}" data-confirm="Remove this lodgement?">@csrf @method('DELETE')<button class="text-xs text-red-700 hover:underline">Remove</button></form>
                             @endif</td>
                         </tr>
                     @empty

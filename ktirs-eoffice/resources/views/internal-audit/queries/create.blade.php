@@ -3,7 +3,7 @@
     @include('internal-audit.partials.nav')
 
     <form method="POST" action="{{ route('internal-audit.queries.store') }}" enctype="multipart/form-data" class="card card-body max-w-3xl space-y-4 text-sm"
-          x-data="{ unit: '{{ old('directorate_id', $engagement?->directorate_id) }}' }">@csrf
+          x-data="{ unit: @jsv((string) old('directorate_id', $engagement?->directorate_id)) }">@csrf
         @if($engagement)
             <input type="hidden" name="audit_engagement_id" value="{{ $engagement->id }}">
             <p class="rounded bg-gray-50 p-3">On audit <a href="{{ route('internal-audit.engagements.show', $engagement) }}" class="font-mono text-brand-700 hover:underline">{{ $engagement->number }}</a>: {{ $engagement->title }}</p>

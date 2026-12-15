@@ -96,7 +96,7 @@
                 <form method="POST" action="{{ route('hr.training.nominations.withdraw', $n) }}" class="card card-body space-y-2 text-sm">@csrf
                     <p class="font-semibold">Withdraw</p>
                     <textarea name="note" rows="2" maxlength="2000" placeholder="Why (optional)" aria-label="Why" class="form-input"></textarea>
-                    <button class="btn-secondary btn-sm" onclick="return confirm('Withdraw from this training?')">Withdraw</button>
+                    <button class="btn-secondary btn-sm" data-confirm="Withdraw from this training?">Withdraw</button>
                 </form>
             @endif
         </aside>

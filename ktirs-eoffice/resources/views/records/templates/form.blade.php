@@ -3,7 +3,7 @@
     <x-slot name="header">{{ $template->exists ? 'Edit template' : 'New template' }}</x-slot>
 
     <form method="POST" action="{{ $template->exists ? route('records.templates.update', $template) : route('records.templates.store') }}" class="mx-auto max-w-4xl space-y-5"
-          x-data="{ type: @js(old('document_type', $template->document_type?->value ?? 'memo')) }">
+          x-data="{ type: @jsv(old('document_type', $template->document_type?->value ?? 'memo')) }">
         @csrf
         @if($template->exists) @method('PUT') @endif
 

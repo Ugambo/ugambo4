@@ -59,7 +59,7 @@
                             <td class="text-right">{{ $n($f->penalty) }}</td><td class="text-right">{{ $n($f->interest) }}</td><td class="text-right font-medium">{{ $n($f->additional()) }}</td>
                             @if($editFindings)
                                 <td class="whitespace-nowrap text-right">
-                                    <form method="POST" action="{{ route('tax-audit.cases.findings.destroy', [$case, $f]) }}" class="inline">@csrf @method('DELETE')<button class="text-xs text-red-700 hover:underline" onclick="return confirm('Remove this finding?')">Remove</button></form>
+                                    <form method="POST" action="{{ route('tax-audit.cases.findings.destroy', [$case, $f]) }}" class="inline">@csrf @method('DELETE')<button class="text-xs text-red-700 hover:underline" data-confirm="Remove this finding?">Remove</button></form>
                                 </td>
                             @endif
                         </tr>

@@ -362,6 +362,10 @@
                     @php $bankUnmatched = \App\Models\BankLine::where('status', 'unmatched')->count(); @endphp
                     <x-sidebar-link route="revenue.bank.index" match="revenue.bank.*" icon="arrows" label="Bank reconciliation" :count="$bankUnmatched ?: null" />
                 @endif
+                @if(\App\Support\RemittanceAccess::seesAll($user))
+                    @php $toCertify = \App\Support\RemittanceAccess::canCertify($user) ? \App\Models\RemittanceSchedule::where('status', 'draft')->count() : 0; @endphp
+                    <x-sidebar-link route="revenue.remittances.index" match="revenue.remittances.*" icon="building" label="State account" :count="$toCertify ?: null" />
+                @endif
                 <x-sidebar-link route="revenue.reports" match="revenue.reports" icon="chart" label="Revenue reports" />
             </div>
         @endif

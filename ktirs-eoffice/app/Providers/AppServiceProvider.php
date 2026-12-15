@@ -12,6 +12,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +34,11 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Paginator::defaultView('pagination::tailwind');
+
+        // @jsv($value): a value as a plain JSON literal inside an Alpine attribute.
+        // Laravel's @js() writes JSON.parse('…') for arrays, which the CSP build of
+        // Alpine cannot run (no globals), so Alpine attributes use this instead.
+        Blade::directive('jsv', fn (string $expression) => '<?php echo e(json_encode('.$expression.', JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_THROW_ON_ERROR)); ?>');
 
         // Idle timeout set by the admin (Laravel's session lifetime is an idle timeout:
         // every request pushes the expiry forward).

@@ -107,7 +107,8 @@ class DiaryTest extends DocumentTestCase
         $this->actingAs($this->paEc)->post(route('diary.store'), ['kind' => 'meeting', 'title' => 'Clashes with the EMC', 'date' => '2026-12-15', 'from' => '10:30', 'to' => '11:00'])
             ->assertSessionHasErrors('starts_at');
 
-        // The EC may change the ED's diary as well; the ED and their P.A. are told. The EC's P.A. and the ED may not cross over
+        // The EC may change the ED's diary as well, and so may the EC's P.A. for them; the ED and their P.A. are told.
+        // The ED's P.A. and the ED may not cross over into the EC's diary
         $this->actingAs($this->ec)->get(route('diary.index', ['office' => $this->ed->id]))->assertOk()->assertSee('Directorate review')->assertSee('Add to the diary');
         $this->actingAs($this->ec)->post(route('diary.store', ['office' => $this->ed->id]), ['kind' => 'meeting', 'title' => 'Into the ED diary', 'date' => '2026-12-09', 'from' => '16:00', 'to' => '17:00'])
             ->assertSessionHasNoErrors()->assertRedirect();
@@ -117,8 +118,19 @@ class DiaryTest extends DocumentTestCase
         $this->told($this->paEd, 'Added to the diary: Into the ED diary');
         $this->actingAs($this->ec)->post(route('diary.entries.cancel', $intoEd), ['reason' => 'Not needed.'])->assertSessionHasNoErrors();
         $this->told($this->paEd, 'Cancelled in the diary: Into the ED diary');
-        $this->actingAs($this->paEc)->post(route('diary.store', ['office' => $this->ed->id]), ['kind' => 'meeting', 'title' => 'P.A. crossing over', 'date' => '2026-12-09', 'from' => '16:00', 'to' => '17:00']);
-        $this->assertFalse(DiaryEntry::where('office_id', $this->ed->id)->where('title', 'P.A. crossing over')->exists());
+        $this->actingAs($this->paEc)->get(route('diary.index', ['office' => $this->ed->id]))->assertOk()->assertSee('Add to the diary');
+        $this->actingAs($this->paEc)->post(route('diary.store', ['office' => $this->ed->id]), ['kind' => 'meeting', 'title' => 'Booked by the EC office', 'date' => '2026-12-09', 'from' => '16:00', 'to' => '17:00'])
+            ->assertSessionHasNoErrors();
+        $byPa = DiaryEntry::where('office_id', $this->ed->id)->where('title', 'Booked by the EC office')->sole();
+        $this->told($this->ed, 'Added to the diary: Booked by the EC office');
+        Notification::assertSentTo($this->ed, OfficeNotice::class, fn ($n) => str_contains($n->detail, 'PA to EC (for the Executive Chairman) added'));
+        $this->actingAs($this->paEc)->put(route('diary.entries.update', $byPa), ['kind' => 'meeting', 'title' => 'Booked by the EC office', 'date' => '2026-12-09', 'from' => '17:00', 'to' => '17:30'])
+            ->assertSessionHasNoErrors();
+        $this->told($this->paEd, 'Changed in the diary: Booked by the EC office');
+        $this->actingAs($this->paEc)->post(route('diary.entries.cancel', $byPa), ['reason' => 'The EC no longer needs it.'])->assertSessionHasNoErrors();
+        $this->told($this->ed, 'Cancelled in the diary: Booked by the EC office');
+        $this->actingAs($this->paEd)->post(route('diary.store', ['office' => $this->ec->id]), ['kind' => 'meeting', 'title' => 'P.A. crossing over', 'date' => '2026-12-09', 'from' => '16:00', 'to' => '17:00']);
+        $this->assertFalse(DiaryEntry::where('office_id', $this->ec->id)->where('title', 'P.A. crossing over')->exists());
         $this->actingAs($this->ed)->get(route('diary.index', ['office' => $this->ec->id]))->assertOk()->assertDontSee('Review of the IGR returns');
 
         // The day's programme; held only once it has started; cancelled with a reason, and they are told

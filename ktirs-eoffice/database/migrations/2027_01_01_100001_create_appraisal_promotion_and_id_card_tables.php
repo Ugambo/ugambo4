@@ -136,7 +136,7 @@ return new class extends Migration
             $table->foreignId('staff_history_id')->nullable()->constrained('staff_history')->nullOnDelete();
             $table->timestamp('promoted_at')->nullable();
             $table->timestamps();
-            $table->unique(['promotion_exercise_id', 'staff_record_id']);
+            $table->unique(['promotion_exercise_id', 'staff_record_id'], 'promotion_candidates_exercise_staff_unique');
         });
 
         Schema::create('id_cards', function (Blueprint $table) {

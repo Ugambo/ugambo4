@@ -4,7 +4,7 @@
 
     <form method="GET" class="card mb-4 grid grid-cols-2 gap-3 p-4 [&>*]:min-w-0 lg:grid-cols-6">
         <div class="col-span-2"><label for="status" class="form-label">Show</label>
-            <select id="status" name="status" class="form-input" onchange="this.form.submit()">
+            <select id="status" name="status" class="form-input" data-autosubmit>
                 @if($manager || $heads)<option value="to_me" @selected($filters['status'] === 'to_me')>Waiting for me</option>@endif
                 <option value="mine" @selected($filters['status'] === 'mine')>My own</option>
                 <option value="open" @selected($filters['status'] === 'open')>All open</option>

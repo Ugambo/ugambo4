@@ -190,7 +190,7 @@
             @endif
 
             @if($canCancel)
-                <form method="POST" action="{{ route('travel.cancel', $t) }}" class="card card-body space-y-2 text-sm" onsubmit="return confirm('Cancel this request?')">@csrf
+                <form method="POST" action="{{ route('travel.cancel', $t) }}" class="card card-body space-y-2 text-sm" data-confirm="Cancel this request?">@csrf
                     <p class="font-semibold">Cancel the request</p>
                     <input name="reason" required maxlength="1000" placeholder="Why" aria-label="Reason" class="form-input">
                     <button class="btn-secondary btn-sm">Cancel the request</button>

@@ -38,11 +38,11 @@ trait KeepsUnitTrail
     }
 
     /** Tells each active person once, never the one who acted. */
-    protected function tell(iterable $users, User $by, string $headline, string $detail, string $route, array $params, ?string $reference): void
+    protected function tell(iterable $users, User $by, string $headline, string $detail, string $route, array $params, ?string $reference, bool $sms = false): void
     {
         $to = Collection::make($users)->filter(fn ($u) => $u && $u->is_active && ! $u->is($by))->unique('id');
         if ($to->isNotEmpty()) {
-            Notification::send($to, new OfficeNotice($headline, $detail, $route, $params, $reference));
+            Notification::send($to, new OfficeNotice($headline, $detail, $route, $params, $reference, sms: $sms));
         }
     }
 }

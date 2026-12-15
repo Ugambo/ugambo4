@@ -8,7 +8,7 @@
         <h2 class="min-w-36 text-center text-lg font-semibold">{{ $month->format('F Y') }}</h2>
         <a href="{{ route('pr.calendar.index', ['month' => $next] + array_filter(['channel' => $filters['channel'] ?? null])) }}" class="btn-secondary btn-sm" aria-label="Next month">›</a>
         <form method="GET" class="ml-2 flex items-center gap-2"><input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
-            <select name="channel" aria-label="Channel" class="form-input py-1 text-sm" onchange="this.form.submit()"><option value="">All channels</option>@foreach($channels as $v => $l)<option value="{{ $v }}" @selected(($filters['channel'] ?? '') === $v)>{{ $l }}</option>@endforeach</select>
+            <select name="channel" aria-label="Channel" class="form-input py-1 text-sm" data-autosubmit><option value="">All channels</option>@foreach($channels as $v => $l)<option value="{{ $v }}" @selected(($filters['channel'] ?? '') === $v)>{{ $l }}</option>@endforeach</select>
         </form>
         <span class="ml-auto text-sm text-gray-600">{{ $count }} {{ $count === 1 ? 'item' : 'items' }} this month{{ $late ? ' · ' : '' }}@if($late)<span class="font-medium text-red-700">{{ $late }} past {{ $late === 1 ? 'item' : 'items' }} not recorded</span>@endif</span>
     </div>

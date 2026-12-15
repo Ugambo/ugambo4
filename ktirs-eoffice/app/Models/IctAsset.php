@@ -20,6 +20,7 @@ class IctAsset extends Model
     protected $fillable = [
         'tag', 'category', 'make', 'model', 'serial_number', 'description', 'acquired_on', 'cost', 'supplier', 'purchase_ref', 'warranty_until',
         'status', 'assigned_to', 'directorate_id', 'department_id', 'location', 'disposed_on', 'disposal_method', 'disposal_note', 'disposed_by', 'notes', 'created_by',
+        'disposal_requested_by', 'disposal_requested_at', 'disposal_proposed_method', 'disposal_reason', 'disposal_approved_by', 'disposal_approved_at', 'disposal_approval_note',
     ];
 
     protected function casts(): array
@@ -27,6 +28,7 @@ class IctAsset extends Model
         return [
             'acquired_on' => 'date', 'warranty_until' => 'date', 'disposed_on' => 'date', 'cost' => 'decimal:2',
             'category' => AssetCategory::class, 'status' => AssetStatus::class, 'disposal_method' => DisposalMethod::class,
+            'disposal_proposed_method' => DisposalMethod::class, 'disposal_requested_at' => 'datetime', 'disposal_approved_at' => 'datetime',
         ];
     }
 
@@ -53,6 +55,28 @@ class IctAsset extends Model
     public function disposer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'disposed_by');
+    }
+
+    public function disposalRequester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'disposal_requested_by');
+    }
+
+    public function disposalApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'disposal_approved_by');
+    }
+
+    /** Proposed for disposal and waiting for the approver. */
+    public function awaitsDisposalApproval(): bool
+    {
+        return $this->disposal_requested_at !== null && $this->disposal_approved_at === null && $this->disposed_on === null;
+    }
+
+    /** Approved for disposal, not yet carried out. */
+    public function disposalApproved(): bool
+    {
+        return $this->disposal_approved_at !== null && $this->disposed_on === null;
     }
 
     public function movements(): HasMany

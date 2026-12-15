@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Rank;
 use App\Models\Department;
 use App\Models\Directorate;
 use App\Models\IctAsset;
@@ -82,7 +83,14 @@ class DemoIctSeeder extends Seeder
         $add(60, 'laptop', 'SampleBook', 'Air 13', 'SBA-0103', $y(0, 2), 760000, $w(2), null, ['purchase_ref' => 'Store receipt SRV/2026/031']);
         $old = $add(190, 'desktop', 'Sampledesk', 'D300', 'SD3-0907', $y(9), 210000, $y(6), null, ['description' => 'Core 2 Duo, 2 GB']);
         $this->at(120, fn () => $assets->markFaulty($old->fresh(), 'Motherboard failed; not worth repairing.', $yusuf));
-        $this->at(110, fn () => $assets->dispose($old->fresh(), 'scrapped', $this->now->subDays(110)->toDateString(), 'Approved by the Director, ICT memo KTIRS/ICTD/MEM/2026/0007. Sent to the e-waste recycler.', $director));
+        // Disposals are proposed by an ICT manager and approved by the EC (the default) before they are carried out
+        $ec = User::where('rank', Rank::ExecutiveChairman->value)->first();
+        $this->at(116, fn () => $assets->proposeDisposal($old->fresh(), 'scrapped', 'Motherboard failed; a replacement costs more than the machine is worth.', $director));
+        $this->at(113, fn () => $assets->decideDisposal($old->fresh(), true, 'Send it to the e-waste recycler with the others.', $ec));
+        $this->at(110, fn () => $assets->dispose($old->fresh(), 'scrapped', $this->now->subDays(110)->toDateString(), 'Collected by the e-waste recycler; certificate of destruction on file.', $director));
+        $tired = $add(190, 'desktop', 'Sampledesk', 'D300', 'SD3-0911', $y(9), 210000, $y(6), null, ['description' => 'Core 2 Duo, 2 GB']);
+        $this->at(9, fn () => $assets->markFaulty($tired->fresh(), 'Will not start; power supply and board both failed.', $yusuf));
+        $this->at(3, fn () => $assets->proposeDisposal($tired->fresh(), 'auction', 'Beyond economic repair; parts may fetch something at the next auction.', $director));
 
         // ---- Help desk ----
         $raise = function (int $ago, User $who, string $category, string $priority, string $subject, string $details, ?IctAsset $asset = null, ?User $by = null) use ($tickets) {

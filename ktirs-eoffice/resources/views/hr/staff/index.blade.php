@@ -17,7 +17,7 @@
     </div>
 
     <form method="GET" class="card mb-4 grid grid-cols-2 gap-3 p-4 lg:grid-cols-6"
-          x-data="{ dir: @js((string) ($filters['directorate'] ?? '')), map: @js($deptMap) }">
+          x-data="{ dir: @jsv((string) ($filters['directorate'] ?? '')), map: @jsv((object) collect($deptMap)->all()) }">
         <div class="col-span-2">
             <label for="q" class="form-label">Search</label>
             <input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-input" placeholder="Name, file number, designation">
@@ -35,7 +35,7 @@
             <select id="department" name="department" class="form-input" :disabled="!map[dir]">
                 <option value="">All</option>
                 <template x-for="d in (map[dir] || [])" :key="d.id">
-                    <option :value="d.id" x-text="d.name" :selected="String(d.id) === @js((string) ($filters['department'] ?? ''))"></option>
+                    <option :value="d.id" x-text="d.name" :selected="$str(d.id) === @jsv((string) ($filters['department'] ?? ''))"></option>
                 </template>
             </select>
         </div>

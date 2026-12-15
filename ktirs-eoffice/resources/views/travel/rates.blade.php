@@ -46,7 +46,7 @@
                                 <span class="flex gap-1"><button class="btn-secondary btn-sm">Save</button>
                                     <button form="del-{{ $r->id }}" class="btn-secondary btn-sm text-red-700" aria-label="Remove {{ $r->label }}">Remove</button></span>
                             </form>
-                            <form id="del-{{ $r->id }}" method="POST" action="{{ route('travel.rates.destroy', $r) }}" onsubmit="return confirm('Remove this band?')">@csrf @method('DELETE')</form>
+                            <form id="del-{{ $r->id }}" method="POST" action="{{ route('travel.rates.destroy', $r) }}" data-confirm="Remove this band?">@csrf @method('DELETE')</form>
                         </td>
                     </tr>
                 @else
@@ -97,7 +97,7 @@
                                 <span class="flex gap-1"><button class="btn-secondary btn-sm">Save</button>
                                     <button form="del-band-{{ $b->id }}" class="btn-secondary btn-sm text-red-700" aria-label="Remove {{ $b->rangeLabel() }}">Remove</button></span>
                             </form>
-                            <form id="del-band-{{ $b->id }}" method="POST" action="{{ route('travel.day-bands.destroy', $b) }}" onsubmit="return confirm('Remove this band?')">@csrf @method('DELETE')</form>
+                            <form id="del-band-{{ $b->id }}" method="POST" action="{{ route('travel.day-bands.destroy', $b) }}" data-confirm="Remove this band?">@csrf @method('DELETE')</form>
                         </td></tr>
                     @else
                         <tr><td>{{ $b->rangeLabel() }}</td><td class="text-right tabular-nums">{{ $b->share }}%</td></tr>

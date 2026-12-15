@@ -21,7 +21,7 @@
         </div>
     </form>
     @if($event->exists && $isManager)
-        <form method="POST" action="{{ route('taxpayer-service.outreach.destroy', $event) }}" class="mx-auto mt-4 max-w-3xl text-right" onsubmit="return confirm('Delete this outreach record?')">@csrf @method('DELETE')
+        <form method="POST" action="{{ route('taxpayer-service.outreach.destroy', $event) }}" class="mx-auto mt-4 max-w-3xl text-right" data-confirm="Delete this outreach record?">@csrf @method('DELETE')
             <button class="btn-secondary btn-sm">Delete the record</button>
         </form>
     @endif

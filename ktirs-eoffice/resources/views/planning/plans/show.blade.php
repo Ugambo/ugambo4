@@ -46,7 +46,7 @@
                                         @foreach($a->updates->skip(1) as $u)<p class="mt-1">Q{{ $u->quarter }}, {{ $u->created_at->format('j M Y') }}: {{ $u->status->label() }}, {{ $u->progress }}%. {{ $u->note }}</p>@endforeach</details>@endif
                                     @if($officer && $plan->isEditable())
                                         <a href="{{ route('planning.plans.show', [$plan, 'edit' => $a->id]) }}" class="btn-secondary btn-sm">Edit</a>
-                                        <form method="POST" action="{{ route('planning.activities.destroy', $a) }}" onsubmit="return confirm('Remove this activity?')">@csrf @method('DELETE')<button class="btn-secondary btn-sm">Remove</button></form>
+                                        <form method="POST" action="{{ route('planning.activities.destroy', $a) }}" data-confirm="Remove this activity?">@csrf @method('DELETE')<button class="btn-secondary btn-sm">Remove</button></form>
                                     @endif
                                 </div>
                                 @if(\App\Support\PlanningAccess::canUpdate($user, $a))

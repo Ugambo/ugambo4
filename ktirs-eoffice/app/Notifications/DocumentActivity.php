@@ -3,9 +3,11 @@
 namespace App\Notifications;
 
 use App\Enums\MovementAction;
+use App\Enums\Urgency;
 use App\Models\Document;
 use App\Models\Setting;
 use App\Models\User;
+use App\Notifications\Channels\SmsChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -36,7 +38,22 @@ class DocumentActivity extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return $notifiable->email_notifications && $notifiable->email ? ['database', 'mail'] : ['database'];
+        $via = $notifiable->email_notifications && $notifiable->email ? ['database', 'mail'] : ['database'];
+
+        return $this->textWorthy() && SmsChannel::wants($notifiable) ? [...$via, SmsChannel::class] : $via;
+    }
+
+    /** An urgent or very urgent document arriving in someone's inbox also goes by text message, if they asked for them. */
+    public function textWorthy(): bool
+    {
+        return ! $this->copied && $this->document->urgency !== Urgency::Normal
+            && in_array($this->action, [MovementAction::Sent, MovementAction::Forwarded, MovementAction::HandedOver, MovementAction::Received], true);
+    }
+
+    public function toSms(object $notifiable): string
+    {
+        return Setting::get('org_short_name').' e-Office: '.$this->document->urgency->label().' '.mb_strtolower($this->document->type->label())
+            .' from '.$this->byLabel().': '.Str::limit($this->safeSubject(), 90).' ('.$this->document->reference.'). Please open your inbox.';
     }
 
     public function headline(): string

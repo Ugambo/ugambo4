@@ -2,10 +2,12 @@
 
 namespace App\Support;
 
+use App\Enums\Rank;
 use App\Models\Department;
 use App\Models\Directorate;
 use App\Models\IctAsset;
 use App\Models\IctTicket;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -14,7 +16,8 @@ use Illuminate\Support\Collection;
  * Who works on ICT. Any member of staff raises help desk requests and sees their own, and the
  * equipment issued to them. ICT officers (the "do" permission) work the help desk, keep the asset
  * register and the licences. Managers (the EC, the Director of ICT, the manager role) also assign
- * requests to technicians and dispose of equipment. The ED over ICT and anyone with the view
+ * requests to technicians and propose disposing of equipment, which the EC (or, as set, the ED over
+ * ICT or the Director of ICT) approves before it is carried out. The ED over ICT and anyone with the view
  * permission (auditors) read everything. Heads of department and of units read the requests and
  * the equipment of their department or unit (desks included).
  */
@@ -101,6 +104,28 @@ final class IctAccess
     {
         return self::seesAll($user) || $asset->assigned_to === $user->id
             || in_array($asset->directorate_id, self::headedDirectorateIds($user), true) || in_array($asset->department_id, self::headedUnitIds($user), true);
+    }
+
+    /**
+     * Who approves disposing of equipment, as set by the admin: the Executive Chairman (the default),
+     * the ED over ICT, or the Director of ICT.
+     */
+    public static function disposalApprover(): ?User
+    {
+        $d = self::department();
+        $id = match (Setting::get('ict_disposal_approver', 'ec')) {
+            'ed' => $d?->supervising_ed_id,
+            'director' => $d?->head_user_id,
+            default => null,
+        };
+        $approver = $id ? User::active()->find($id) : null;
+
+        return $approver ?? User::active()->where('rank', Rank::ExecutiveChairman->value)->first();
+    }
+
+    public static function approvesDisposal(User $user): bool
+    {
+        return self::disposalApprover()?->is($user) ?? false;
     }
 
     /** ICT staff who take requests: officers and managers (not the EC). @return Collection<int, User> */

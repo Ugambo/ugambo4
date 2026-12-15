@@ -67,7 +67,7 @@
                                         <div class="min-w-0 flex-1"><label class="form-label" for="pp{{ $item->id }}">Papers</label><input id="pp{{ $item->id }}" name="papers[]" type="file" multiple required class="form-input"></div>
                                         <button class="btn-secondary btn-sm">Add papers</button>
                                     </form>
-                                    <form method="POST" action="{{ route('meetings.items.destroy', [$meeting, $item]) }}" class="mt-3" onsubmit="return confirm('Take this item off the agenda?')">@csrf @method('DELETE')
+                                    <form method="POST" action="{{ route('meetings.items.destroy', [$meeting, $item]) }}" class="mt-3" data-confirm="Take this item off the agenda?">@csrf @method('DELETE')
                                         <button class="text-xs text-red-700 hover:underline">Take it off the agenda</button>
                                     </form>
                                 </details>

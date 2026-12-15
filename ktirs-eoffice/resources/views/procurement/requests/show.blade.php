@@ -58,7 +58,7 @@
                             <tr><td class="text-xs text-gray-500">Quotation</td>@foreach($pr->quotations as $q)<td class="text-right text-xs text-gray-500">{{ $q->reference ?: '—' }} · {{ $q->quoted_on->format('j M Y') }}{{ $q->delivery_days ? ' · '.$q->delivery_days.' days' : '' }}
                                 @foreach($q->attachments as $a)<div><a href="{{ route('procurement.requests.attachment', [$pr, $a]) }}" class="text-brand-700 hover:underline">{{ \Illuminate\Support\Str::limit($a->original_name, 24) }}</a></div>@endforeach
                                 @if($officer && $status === 'sourcing')
-                                    <form method="POST" action="{{ route('procurement.requests.quotations.destroy', [$pr, $q]) }}" onsubmit="return confirm('Remove this quotation?')">@csrf @method('DELETE')<button class="text-red-700 hover:underline">Remove</button></form>
+                                    <form method="POST" action="{{ route('procurement.requests.quotations.destroy', [$pr, $q]) }}" data-confirm="Remove this quotation?">@csrf @method('DELETE')<button class="text-red-700 hover:underline">Remove</button></form>
                                 @endif</td>@endforeach</tr>
                         </tfoot>
                     </table></div>

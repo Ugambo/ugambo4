@@ -18,7 +18,7 @@
                                     <label for="val_{{ $f->id }}" class="sr-only">Months valid</label><input id="val_{{ $f->id }}" name="validity_months" type="number" min="1" max="120" value="{{ $f->validity_months }}" placeholder="months" class="form-input mt-0 w-24 text-right">
                                     <button class="btn-secondary btn-sm">Save</button></form>
                             </td>
-                            <td class="text-right"><form method="POST" action="{{ route('road-taxes.fees.destroy', $f) }}" onsubmit="return confirm('Remove this fee?')">@csrf @method('DELETE')<button class="text-xs text-red-700 hover:underline">Remove</button></form></td>
+                            <td class="text-right"><form method="POST" action="{{ route('road-taxes.fees.destroy', $f) }}" data-confirm="Remove this fee?">@csrf @method('DELETE')<button class="text-xs text-red-700 hover:underline">Remove</button></form></td>
                         @else
                             <td class="text-right tabular-nums">{{ number_format((float) $f->amount, 2) }}</td>
                             <td class="text-right">{{ $f->validity_months ? $f->validity_months.' months' : '—' }}</td>

@@ -37,9 +37,7 @@
         </section>
 
         <form method="POST" action="{{ route('finance.payments.store', $voucher) }}" enctype="multipart/form-data" class="card min-w-0 lg:col-span-3"
-              x-data="{ gross: '{{ old('gross_amount', number_format($outstanding, 2, '.', '')) }}', wht: '{{ old('wht') }}', vat: '{{ old('vat') }}', sd: '{{ old('stamp_duty') }}', other: '{{ old('other_deductions') }}',
-                        net() { const v = (parseFloat(this.gross) || 0) - (parseFloat(this.wht) || 0) - (parseFloat(this.vat) || 0) - (parseFloat(this.sd) || 0) - (parseFloat(this.other) || 0);
-                                return '₦' + v.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } }">
+              x-data="paymentNet(@jsv(['gross' => (string) old('gross_amount', number_format($outstanding, 2, '.', '')), 'wht' => (string) old('wht', ''), 'vat' => (string) old('vat', ''), 'sd' => (string) old('stamp_duty', ''), 'other' => (string) old('other_deductions', '')]))">
             @csrf
             <div class="card-header"><h3 class="font-semibold">The payment</h3><span class="text-sm text-gray-500">As made through the bank or the treasury system</span></div>
             <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -62,7 +60,7 @@
                 <div class="sm:col-span-2"><label for="attachments" class="form-label">Payment advice, transfer slip or cheque copy</label><input id="attachments" name="attachments[]" type="file" multiple class="mt-1 block w-full text-sm"></div>
             </div>
             <div class="flex flex-wrap gap-2 border-t border-gray-100 px-4 py-3">
-                <button class="btn-primary" onclick="return confirm('Record this payment? It is minuted on the voucher and cannot be deleted, only reversed.')">Record payment</button>
+                <button class="btn-primary" data-confirm="Record this payment? It is minuted on the voucher and cannot be deleted, only reversed.">Record payment</button>
                 <a href="{{ route('finance.payments.index') }}" class="btn-secondary">Cancel</a>
             </div>
         </form>

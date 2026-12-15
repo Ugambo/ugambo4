@@ -2,8 +2,8 @@
     <x-slot name="header">Log an incoming letter</x-slot>
 
     <form method="POST" action="{{ route('incoming.store') }}" enctype="multipart/form-data" class="mx-auto max-w-4xl space-y-6"
-          x-data="{ cameraPages: 0, chosen: [], conf: @js((bool) old('is_confidential')) }"
-          @change="if ($event.target.name === 'is_confidential') conf = $event.target.checked">
+          x-data="incomingLetter(@jsv((bool) old('is_confidential')))"
+          @change="watchConf($event)">
         @csrf
 
         @if($errors->any())
@@ -57,7 +57,7 @@
                 <div>
                     <label for="scans" class="form-label">Scan or photos of every page <span class="text-red-600">*</span></label>
                     <input id="scans" name="scans[]" type="file" multiple accept="application/pdf,image/jpeg,image/png" class="mt-1 block w-full text-sm"
-                           @change="chosen = Array.from($event.target.files).map(f => f.name)">
+                           @change="filesChosen($event)">
                     <p class="form-help">Choose the scanner's PDF, or several photos at once (in page order).</p>
                 </div>
                 <template x-for="i in cameraPages" :key="i">

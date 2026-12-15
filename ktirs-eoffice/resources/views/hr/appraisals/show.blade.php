@@ -37,7 +37,7 @@
                         @endforeach
                         <div class="flex flex-wrap gap-2">
                             <button name="action" value="save" class="btn-secondary btn-sm">Save draft</button>
-                            <button name="action" value="submit" class="btn-primary btn-sm" onclick="return confirm('Send to your reporting officer? You cannot change it afterwards unless it is returned to you.')">Send to my reporting officer</button>
+                            <button name="action" value="submit" class="btn-primary btn-sm" data-confirm="Send to your reporting officer? You cannot change it afterwards unless it is returned to you.">Send to my reporting officer</button>
                         </div>
                     </form>
                 @else
@@ -106,7 +106,7 @@
                 <section class="card">
                     <div class="card-header flex flex-wrap items-center justify-between gap-2"><h2 class="font-semibold">3. Countersigning officer</h2>@if($a->countersigned_at)<span class="text-xs text-gray-500">{{ $a->countersigningOfficer?->name }} · {{ $a->countersigned_at->format('j M Y') }}</span>@endif</div>
                     @if($can['countersign'])
-                        <form method="POST" action="{{ route('hr.appraisals.countersign', $a) }}" class="card-body space-y-3 text-sm" x-data="{ agrees: '{{ old('agrees', '1') }}' }">@csrf
+                        <form method="POST" action="{{ route('hr.appraisals.countersign', $a) }}" class="card-body space-y-3 text-sm" x-data="{ agrees: @jsv((string) old('agrees', '1')) }">@csrf
                             <p class="text-gray-600">The reporting officer's average is <strong>{{ number_format((float) $a->averageScore(), 2) }}</strong> ({{ \App\Enums\AppraisalRating::fromScore((float) $a->averageScore())->label() }}).</p>
                             <label class="flex items-center gap-2"><input type="radio" name="agrees" value="1" x-model="agrees"> I agree with the reporting officer</label>
                             <label class="flex items-center gap-2"><input type="radio" name="agrees" value="0" x-model="agrees"> I do not fully agree: the overall score should be</label>
@@ -137,7 +137,7 @@
                 <section class="card">
                     <div class="card-header flex flex-wrap items-center justify-between gap-2"><h2 class="font-semibold">4. The officer</h2>@if($a->acknowledged_at)<span class="text-xs text-gray-500">Seen {{ $a->acknowledged_at->format('j M Y') }}</span>@endif</div>
                     @if($can['acknowledge'])
-                        <form method="POST" action="{{ route('hr.appraisals.acknowledge', $a) }}" class="card-body space-y-3 text-sm" x-data="{ agrees: '{{ old('agrees', '1') }}' }">@csrf
+                        <form method="POST" action="{{ route('hr.appraisals.acknowledge', $a) }}" class="card-body space-y-3 text-sm" x-data="{ agrees: @jsv((string) old('agrees', '1')) }">@csrf
                             <p class="text-gray-600">Sign your appraisal as seen by {{ $a->acknowledge_due_on?->format('j M Y') }}. After that it is completed as seen.</p>
                             <label class="flex items-center gap-2"><input type="radio" name="agrees" value="1" x-model="agrees"> I have seen it and agree</label>
                             <label class="flex items-center gap-2"><input type="radio" name="agrees" value="0" x-model="agrees"> I have seen it but disagree (HR will look into it)</label>
@@ -199,7 +199,7 @@
                 <form method="POST" action="{{ route('hr.appraisals.cancel', $a) }}" class="card card-body space-y-2 text-sm">@csrf
                     <p class="font-semibold">Cancel this appraisal</p>
                     <textarea name="note" rows="2" required maxlength="2000" aria-label="Why" placeholder="Why (e.g. on study leave all year)" class="form-input"></textarea>
-                    <button class="btn-secondary btn-sm" onclick="return confirm('Cancel this appraisal?')">Cancel appraisal</button>
+                    <button class="btn-secondary btn-sm" data-confirm="Cancel this appraisal?">Cancel appraisal</button>
                 </form>
             @endif
         </aside>

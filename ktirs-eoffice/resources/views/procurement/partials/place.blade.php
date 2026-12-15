@@ -1,5 +1,5 @@
 {{-- Department, unit, place and custodian for an asset. Needs $directorates, $units, $staff and $asset (or null). --}}
-<div class="grid grid-cols-1 gap-4 sm:grid-cols-2" x-data="{ dir: '{{ old('directorate_id', $asset?->directorate_id) }}' }">
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2" x-data="{ dir: @jsv((string) old('directorate_id', $asset?->directorate_id)) }">
     <div><label for="directorate_id" class="form-label">Department</label>
         <select id="directorate_id" name="directorate_id" x-model="dir" class="form-input"><option value="">None (for example a building)</option>
             @foreach($directorates as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select>

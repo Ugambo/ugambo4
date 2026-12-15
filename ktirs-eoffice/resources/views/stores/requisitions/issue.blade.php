@@ -16,12 +16,12 @@
     @else
     <form method="GET" class="mb-3 flex flex-wrap items-end gap-2">
         <div><label for="store-switch" class="form-label">Issue from</label>
-            <select id="store-switch" name="store" class="form-input" onchange="this.form.submit()">@foreach($stores as $s)<option value="{{ $s->id }}" @selected($s->id === $store->id)>{{ $s->name }}</option>@endforeach</select></div>
+            <select id="store-switch" name="store" class="form-input" data-autosubmit>@foreach($stores as $s)<option value="{{ $s->id }}" @selected($s->id === $store->id)>{{ $s->name }}</option>@endforeach</select></div>
         <noscript><button class="btn-secondary">Change</button></noscript>
     </form>
 
     <form method="POST" action="{{ route('stores.requisitions.issue.store', $document) }}" class="space-y-4"
-          x-data="{ stock: @js((object) $stock), avail(id) { return this.stock[id] ?? 0 } }">
+          x-data="stockAvailable(@jsv((object) $stock))">
         @csrf
         <input type="hidden" name="store_id" value="{{ $store->id }}">
         <section class="card">
@@ -30,7 +30,7 @@
             <div class="divide-y divide-gray-100">
                 @foreach($lines as $id => $l)
                     @php $i = $loop->index; $done = $l['remaining'] <= 0; @endphp
-                    <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-12 {{ $done ? 'bg-gray-50 text-gray-500' : '' }}" x-data="{ item: @js((string) ($l['item']?->id ?? '')) }">
+                    <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-12 {{ $done ? 'bg-gray-50 text-gray-500' : '' }}" x-data="{ item: @jsv((string) ($l['item']?->id ?? '')) }">
                         <input type="hidden" name="lines[{{ $i }}][document_item_id]" value="{{ $id }}">
                         <div class="sm:col-span-4">
                             <p class="font-medium">{{ $l['line']->item_code ? $l['line']->item_code.' · ' : '' }}{{ $l['description'] }}</p>

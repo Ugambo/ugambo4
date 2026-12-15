@@ -4,6 +4,7 @@ namespace App\Services\Revenue;
 
 use App\Enums\ReturnStatus;
 use App\Models\BankLine;
+use App\Models\RemittanceSchedule;
 use App\Models\RevenueCentre;
 use App\Models\RevenueReturn;
 use App\Models\RevenueReturnLine;
@@ -29,6 +30,7 @@ class RevenueReportService
         'receipts' => ['Receipts by tax and office', 'Receipts from the payment platform in the period, by tax head and office, and how much of each is matched to a bank credit.'],
         'mda' => ['Receipts by MDA', 'Non-tax and other revenue receipts in the period by the MDA they were collected for.'],
         'reconciliation' => ['Bank reconciliation', 'Bank credits in the period against receipts, by bank: matched, unmatched and not revenue.'],
+        'remittances' => ['Payments into the State account', 'Month by month: what the accepted returns say was collected, what was paid into the State account, and where each month\'s schedule stands.'],
     ];
 
     public function build(string $report, array $f): array
@@ -43,6 +45,7 @@ class RevenueReportService
             'receipts' => $this->receipts($f),
             'mda' => $this->mda($f),
             'reconciliation' => $this->reconciliation($f),
+            'remittances' => $this->remittances($f),
         };
     }
 
@@ -125,6 +128,32 @@ class RevenueReportService
             'columns' => [['Code', 'left'], ['Tax head', 'left'], ['Category', 'left'], ['Target', 'right'], ['Collected', 'right'], ['Achieved', 'right'], ['Share', 'right'], ['Banked', 'right'], ['Receipts', 'right']],
             'foot' => ['', 'Total', '', self::money($t), self::money($total), self::percent($total, $t), $total > 0 ? '100%' : '—', self::money($lines->sum('banked')), number_format((int) $lines->sum('receipts'))],
             'note' => $this->basisNote($f),
+        ]]];
+    }
+
+    private function remittances(array $f): array
+    {
+        if ($f['centres'] !== null) {
+            return ['tables' => [['title' => 'Not in your view', 'columns' => [['', 'left']], 'rows' => [['Payments into the State account are for Revenue Accounting and those who see every office.']]]]];
+        }
+        $service = app(RemittanceService::class);
+        $schedules = RemittanceSchedule::where('year', $f['year'])->get()->keyBy('month');
+        $rows = [];
+        [$tc, $tr] = [0.0, 0.0];
+        foreach (range($f['from'], $f['to']) as $m) {
+            $fig = $service->figures($f['year'], $m);
+            $tc += $fig['collected'];
+            $tr += $fig['remitted'];
+            $s = $schedules[$m] ?? null;
+            $rows[] = [CarbonImmutable::create($f['year'], $m, 1)->format('F'), self::money($fig['collected']), self::money($fig['remitted']),
+                self::money($fig['collected'] - $fig['remitted']), $s ? $s->statusLabel() : 'Not prepared', $s?->sent_on?->format('j M Y') ?? ''];
+        }
+
+        return ['tables' => [[
+            'title' => self::periodLabel($f), 'rows' => $rows,
+            'columns' => [['Month', 'left'], ['Collected', 'right'], ['Paid in', 'right'], ['Not paid in', 'right'], ['Schedule', 'left'], ['Sent', 'left']],
+            'foot' => ['Period', self::money($tc), self::money($tr), self::money($tc - $tr), '', ''],
+            'note' => 'Collected is from the offices\' accepted returns, for all offices.',
         ]]];
     }
 

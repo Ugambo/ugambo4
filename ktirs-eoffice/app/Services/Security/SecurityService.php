@@ -153,7 +153,8 @@ class SecurityService
             $to->push($ec);
         }
         $this->tell($to, $by, ($incident->isSerious() ? strtoupper($incident->severity->label()).': ' : '').'Security incident reported',
-            "{$incident->kind->label()} at {$incident->location}, {$incident->occurred_at->format('j M Y, H:i')}.", 'security.incidents.show', ['incident' => $incident->id], $incident->number);
+            "{$incident->kind->label()} at {$incident->location}, {$incident->occurred_at->format('j M Y, H:i')}.", 'security.incidents.show', ['incident' => $incident->id], $incident->number,
+            sms: $incident->isSerious());
 
         return $incident;
     }

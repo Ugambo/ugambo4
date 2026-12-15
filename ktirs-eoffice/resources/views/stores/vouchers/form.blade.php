@@ -20,15 +20,10 @@
     </p>
 
     <form method="POST" action="{{ route('stores.vouchers.store', $kind->value) }}" enctype="multipart/form-data" class="space-y-4"
-          x-data="{
-              storeId: @js((string) old('store_id', $preselect['store'] ?? ($stores->first()?->id ?? ''))),
-              stock: @js((object) $stock),
-              items: @js($itemList),
-              lines: @js(array_values($lines)),
-              info(id) { const s = this.stock[this.storeId] || {}; return s[id] || { q: 0, c: 0 } },
-              unit(id) { const i = this.items.find(x => String(x.id) === String(id)); return i ? i.unit : '' },
-              add() { this.lines.push({ stock_item_id: '', quantity: '', unit_cost: '', note: '' }) },
-          }">
+          x-data="stockVoucher(@jsv([
+              'storeId' => (string) old('store_id', $preselect['store'] ?? ($stores->first()?->id ?? '')),
+              'stock' => (object) $stock, 'items' => $itemList, 'lines' => array_values($lines),
+          ]))">
         @csrf
         <section class="card grid grid-cols-1 gap-4 p-4 sm:grid-cols-3">
             <div>
@@ -67,30 +62,30 @@
                     <div class="grid grid-cols-12 gap-2 p-3">
                         <div class="col-span-12 sm:col-span-5">
                             <label class="sr-only" :for="'item-' + i">Item</label>
-                            <select :id="'item-' + i" :name="`lines[${i}][stock_item_id]`" x-model="line.stock_item_id" class="form-input mt-0">
+                            <select :id="'item-' + i" :name="'lines[' + i + '][stock_item_id]'" x-model="line.stock_item_id" class="form-input mt-0">
                                 <option value="">Choose an item…</option>
-                                <template x-for="it in items" :key="it.id"><option :value="it.id" x-text="it.label" :selected="String(it.id) === String(line.stock_item_id)"></option></template>
+                                <template x-for="it in items" :key="it.id"><option :value="it.id" x-text="it.label" :selected="$str(it.id) === $str(line.stock_item_id)"></option></template>
                             </select>
-                            <p class="mt-1 text-xs text-gray-500" x-show="line.stock_item_id" x-text="'In this store: ' + info(line.stock_item_id).q.toLocaleString() + ' ' + unit(line.stock_item_id) + (info(line.stock_item_id).c ? ' · average cost ₦' + info(line.stock_item_id).c.toLocaleString() : '')"></p>
+                            <p class="mt-1 text-xs text-gray-500" x-show="line.stock_item_id" x-text="inStore(line.stock_item_id)"></p>
                         </div>
                         <div class="col-span-4 sm:col-span-2">
                             <label class="sr-only" :for="'qty-' + i">Quantity</label>
-                            <input :id="'qty-' + i" :name="`lines[${i}][quantity]`" x-model="line.quantity" type="number" step="0.01" @if($kind !== K::Adjustment) min="0" @endif
+                            <input :id="'qty-' + i" :name="'lines[' + i + '][quantity]'" x-model="line.quantity" type="number" step="0.01" @if($kind !== K::Adjustment) min="0" @endif
                                    placeholder="{{ $kind === K::Adjustment ? '+/− qty' : 'Quantity' }}" class="form-input mt-0">
                         </div>
                         @if($withCost)
                             <div class="col-span-4 sm:col-span-2">
                                 <label class="sr-only" :for="'cost-' + i">Unit cost</label>
-                                <input :id="'cost-' + i" :name="`lines[${i}][unit_cost]`" x-model="line.unit_cost" type="number" step="0.01" min="0"
+                                <input :id="'cost-' + i" :name="'lines[' + i + '][unit_cost]'" x-model="line.unit_cost" type="number" step="0.01" min="0"
                                        placeholder="{{ $kind === K::Adjustment ? 'Cost (if adding)' : 'Unit cost ₦' }}" class="form-input mt-0">
                             </div>
                         @endif
                         <div class="{{ $withCost ? 'col-span-3 sm:col-span-2' : 'col-span-7 sm:col-span-4' }}">
                             <label class="sr-only" :for="'note-' + i">Note</label>
-                            <input :id="'note-' + i" :name="`lines[${i}][note]`" x-model="line.note" placeholder="Note" class="form-input mt-0">
+                            <input :id="'note-' + i" :name="'lines[' + i + '][note]'" x-model="line.note" placeholder="Note" class="form-input mt-0">
                         </div>
                         <div class="col-span-1 flex items-center justify-end">
-                            <button type="button" class="text-gray-400 hover:text-red-600" @click="lines.splice(i, 1); if (!lines.length) add()" aria-label="Remove line">&times;</button>
+                            <button type="button" class="text-gray-400 hover:text-red-600" @click="remove(i)" aria-label="Remove line">&times;</button>
                         </div>
                     </div>
                 </template>

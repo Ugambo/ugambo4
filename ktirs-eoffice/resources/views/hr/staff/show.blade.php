@@ -25,8 +25,7 @@
 <x-app-layout :title="$staff->displayName()">
     <x-slot name="header">Staff record</x-slot>
 
-    <div x-data="{ tab: @js($openTab) || (location.hash || '#overview').slice(1), modal: @js($errors->has('status') || $errors->has('handover_to_id') || $errors->has('status_date') ? 'status' : null) }"
-         @hashchange.window="tab = (location.hash || '#overview').slice(1)">
+    <div x-data="staffTabs(@jsv($openTab), @jsv($errors->has('status') || $errors->has('handover_to_id') || $errors->has('status_date') ? 'status' : null))">
 
         {{-- Header card --}}
         <div class="card mb-4 p-4">
@@ -163,7 +162,7 @@
                                 @if($sensitive)<p class="text-gray-600">{{ $kin->phone }}@if($kin->address)<br>{{ $kin->address }}@endif</p>@endif
                             </div>
                             @if($canManage)
-                                <form method="POST" action="{{ route('hr.staff.kin.destroy', [$staff, $kin]) }}" onsubmit="return confirm('Remove this next of kin?')">@csrf @method('DELETE')<button class="text-xs text-red-700 hover:underline">Remove</button></form>
+                                <form method="POST" action="{{ route('hr.staff.kin.destroy', [$staff, $kin]) }}" data-confirm="Remove this next of kin?">@csrf @method('DELETE')<button class="text-xs text-red-700 hover:underline">Remove</button></form>
                             @endif
                         </div>
                     @empty
@@ -193,7 +192,7 @@
                                 <p class="text-gray-600">{{ $q->institution ?: 'Institution not recorded' }}@if($q->year_obtained), {{ $q->year_obtained }}@endif</p>
                             </div>
                             @if($canManage)
-                                <form method="POST" action="{{ route('hr.staff.qualifications.destroy', [$staff, $q]) }}" onsubmit="return confirm('Remove this qualification?')">@csrf @method('DELETE')<button class="text-xs text-red-700 hover:underline">Remove</button></form>
+                                <form method="POST" action="{{ route('hr.staff.qualifications.destroy', [$staff, $q]) }}" data-confirm="Remove this qualification?">@csrf @method('DELETE')<button class="text-xs text-red-700 hover:underline">Remove</button></form>
                             @endif
                         </div>
                     @empty
@@ -233,12 +232,12 @@
                                     <p class="text-[11px] text-gray-400">@if($e['by'])Recorded by {{ $e['by'] }}@endif</p>
                                     @if($canManage && isset($e['posting']) && $e['posting']->status === 'scheduled')
                                         <div class="mt-1 flex gap-3 text-xs">
-                                            <form method="POST" action="{{ route('hr.postings.apply', $e['posting']) }}" onsubmit="return confirm('Apply this posting now, before its date?')">@csrf<button class="text-brand-700 hover:underline">Apply now</button></form>
-                                            <form method="POST" action="{{ route('hr.postings.cancel', $e['posting']) }}" onsubmit="return confirm('Cancel this posting?')">@csrf<button class="text-red-700 hover:underline">Cancel posting</button></form>
+                                            <form method="POST" action="{{ route('hr.postings.apply', $e['posting']) }}" data-confirm="Apply this posting now, before its date?">@csrf<button class="text-brand-700 hover:underline">Apply now</button></form>
+                                            <form method="POST" action="{{ route('hr.postings.cancel', $e['posting']) }}" data-confirm="Cancel this posting?">@csrf<button class="text-red-700 hover:underline">Cancel posting</button></form>
                                         </div>
                                     @endif
                                     @if($canManage && isset($e['history']) && ! in_array($e['history']->kind, [HistoryKind::Promotion, HistoryKind::Status], true))
-                                        <form method="POST" action="{{ route('hr.staff.history.destroy', [$staff, $e['history']]) }}" onsubmit="return confirm('Remove this entry?')" class="mt-1">@csrf @method('DELETE')<button class="text-xs text-red-700 hover:underline">Remove</button></form>
+                                        <form method="POST" action="{{ route('hr.staff.history.destroy', [$staff, $e['history']]) }}" data-confirm="Remove this entry?" class="mt-1">@csrf @method('DELETE')<button class="text-xs text-red-700 hover:underline">Remove</button></form>
                                     @endif
                                 </li>
                             @endforeach
@@ -251,7 +250,7 @@
                 <div class="space-y-6 lg:col-span-2">
                     @unless($staff->hasLeft())
                         <form method="POST" action="{{ route('hr.staff.postings.store', $staff) }}" class="card"
-                              x-data="{ dir: @js((string) old('to_directorate_id', '')), dept: @js((string) old('to_department_id', '')), map: @js($deptMap) }">
+                              x-data="unitChooser(@jsv((string) old('to_directorate_id', '')), @jsv((string) old('to_department_id', '')), @jsv((object) collect($deptMap)->all()))">
                             @csrf
                             <div class="card-header"><h3 class="font-semibold">Post / redeploy</h3></div>
                             <div class="card-body space-y-3">
@@ -260,7 +259,7 @@
                                 @endif
                                 <div>
                                     <label for="to_directorate_id" class="form-label">New department</label>
-                                    <select id="to_directorate_id" name="to_directorate_id" class="form-input" x-model="dir" @change="dept = ''">
+                                    <select id="to_directorate_id" name="to_directorate_id" class="form-input" x-model="dir" @change="changedDirectorate()">
                                         <option value="">None (Office of the EC)</option>
                                         @foreach($directorates as $d)<option value="{{ $d->id }}">{{ $d->name }} ({{ $d->abbreviation }})</option>@endforeach
                                     </select>
@@ -270,7 +269,7 @@
                                     <label for="to_department_id" class="form-label">Unit / Area Revenue Office</label>
                                     <select id="to_department_id" name="to_department_id" class="form-input" x-model="dept" :disabled="!dir">
                                         <option value="">None</option>
-                                        <template x-for="d in (map[dir] || [])" :key="d.id"><option :value="d.id" x-text="d.name" :selected="String(d.id) === String(dept)"></option></template>
+                                        <template x-for="d in units" :key="d.id"><option :value="d.id" x-text="d.name" :selected="$str(d.id) === dept"></option></template>
                                     </select>
                                     @error('to_department_id')<p class="form-error">{{ $message }}</p>@enderror
                                 </div>
@@ -299,7 +298,7 @@
                         </form>
                     @endunless
 
-                    <form method="POST" action="{{ route('hr.staff.history.store', $staff) }}" class="card" x-data="{ kind: @js(old('kind', 'promotion')) }">
+                    <form method="POST" action="{{ route('hr.staff.history.store', $staff) }}" class="card" x-data="{ kind: @jsv(old('kind', 'promotion')) }">
                         @csrf
                         <div class="card-header"><h3 class="font-semibold">Add to history</h3></div>
                         <div class="card-body space-y-3">
@@ -362,7 +361,7 @@
                                     <td class="hidden sm:table-cell">@if($l->document)<a href="{{ route('documents.show', $l->document) }}" class="text-brand-700 hover:underline">{{ $l->document->reference }}</a>@else<span class="text-xs text-gray-500">Recorded by HR</span>@endif</td>
                                     <td class="text-right">
                                         @if($canManage && $l->status === 'granted')
-                                            <form method="POST" action="{{ route('hr.leave.cancel', $l) }}" x-data @submit="const r = prompt('Reason for cancelling this leave?'); if (!r) { $event.preventDefault(); return } $el.querySelector('[name=reason]').value = r">
+                                            <form method="POST" action="{{ route('hr.leave.cancel', $l) }}" data-prompt="Reason for cancelling this leave?" data-prompt-field="reason">
                                                 @csrf <input type="hidden" name="reason"><button class="text-xs text-red-700 hover:underline">Cancel</button>
                                             </form>
                                         @endif
@@ -413,7 +412,7 @@
                                 <span class="ml-auto flex gap-3 text-xs">
                                     <a href="{{ route('hr.staff.documents.show', [$staff, $a]) }}" class="text-brand-700 hover:underline">Download</a>
                                     @if($canManage)
-                                        <form method="POST" action="{{ route('hr.staff.documents.destroy', [$staff, $a]) }}" onsubmit="return confirm('Remove this document from the file?')">@csrf @method('DELETE')<button class="text-red-700 hover:underline">Remove</button></form>
+                                        <form method="POST" action="{{ route('hr.staff.documents.destroy', [$staff, $a]) }}" data-confirm="Remove this document from the file?">@csrf @method('DELETE')<button class="text-red-700 hover:underline">Remove</button></form>
                                     @endif
                                 </span>
                             </li>

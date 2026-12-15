@@ -11,7 +11,7 @@
             <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
             <div>
                 <label for="directorate" class="form-label">Department</label>
-                <select id="directorate" name="directorate" class="form-input" onchange="this.form.submit()"><option value="">All</option>@foreach($directorates as $d)<option value="{{ $d->id }}" @selected(($filters['directorate'] ?? '') == $d->id)>{{ $d->abbreviation }}</option>@endforeach</select>
+                <select id="directorate" name="directorate" class="form-input" data-autosubmit><option value="">All</option>@foreach($directorates as $d)<option value="{{ $d->id }}" @selected(($filters['directorate'] ?? '') == $d->id)>{{ $d->abbreviation }}</option>@endforeach</select>
             </div>
             <a href="{{ route('hr.leave.index') }}" class="btn-secondary">Register</a>
         </form>

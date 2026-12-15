@@ -8,6 +8,7 @@ use App\Enums\TicketStatus;
 use App\Models\IctAsset;
 use App\Models\IctLicence;
 use App\Models\IctTicket;
+use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\OfficeNotice;
 use App\Support\Roles;
@@ -85,10 +86,43 @@ class IctTest extends DocumentTestCase
         $this->actingAs($this->tech)->post(route('ict.assets.action', $laptop), ['action' => 'return'])->assertSessionHasNoErrors();
         $this->assertNull($laptop->fresh()->assigned_to);
         $this->assertSame(AssetStatus::InStore, $laptop->fresh()->status);
-        $this->actingAs($this->dirB)->post(route('ict.assets.dispose', $laptop), ['method' => 'auction', 'disposed_on' => '2026-12-07', 'disposal_note' => 'Board approval, sold for ₦50,000'])
+        // The Director of ICT proposes; the EC approves (by default) before it is carried out
+        $this->actingAs($this->dirB)->post(route('ict.assets.dispose', $laptop), ['method' => 'auction', 'disposed_on' => '2026-12-07', 'disposal_note' => 'Sold for ₦50,000'])
+            ->assertSessionHasErrors('method');
+        $this->actingAs($this->tech)->post(route('ict.assets.disposal.propose', $laptop), ['proposed_method' => 'auction', 'reason' => 'Old'])->assertForbidden();
+        $this->actingAs($this->dirB)->post(route('ict.assets.disposal.propose', $laptop), ['proposed_method' => 'auction', 'reason' => 'Beyond economic repair.'])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue($laptop->fresh()->awaitsDisposalApproval());
+        Notification::assertSentTo($this->ec, OfficeNotice::class, fn ($n) => str_contains($n->headline, 'Disposal to approve: '.$laptop->tag));
+        $this->actingAs($this->dirB)->post(route('ict.assets.disposal.decide', $laptop), ['decision' => 'approve'])->assertForbidden();
+        $this->actingAs($this->ec)->get(route('ict.assets.show', $laptop))->assertOk()->assertSee('Approve the disposal');
+        $this->actingAs($this->ec)->post(route('ict.assets.disposal.decide', $laptop), ['decision' => 'refuse'])->assertSessionHasErrors('note');
+        $this->actingAs($this->ec)->post(route('ict.assets.disposal.decide', $laptop), ['decision' => 'refuse', 'note' => 'Give it to the training room.'])->assertSessionHasNoErrors();
+        $this->assertNull($laptop->fresh()->disposal_requested_at);
+        Notification::assertSentTo($this->dirB, OfficeNotice::class, fn ($n) => str_contains($n->headline, 'Disposal not approved'));
+        $this->actingAs($this->dirB)->post(route('ict.assets.disposal.propose', $laptop), ['proposed_method' => 'auction', 'reason' => 'The training room does not want it.'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->ec)->post(route('ict.assets.disposal.decide', $laptop), ['decision' => 'approve', 'note' => 'Auction with the others.'])->assertSessionHasNoErrors();
+        $this->assertTrue($laptop->fresh()->disposalApproved());
+        Notification::assertSentTo($this->dirB, OfficeNotice::class, fn ($n) => str_contains($n->headline, 'Disposal approved'));
+        $this->actingAs($this->dirB)->get(route('ict.assets.show', $laptop))->assertOk()->assertSee('Record the disposal');
+        $this->actingAs($this->dirB)->post(route('ict.assets.dispose', $laptop), ['method' => 'auction', 'disposed_on' => '2026-12-07', 'disposal_note' => 'Sold for ₦50,000'])
             ->assertSessionHasNoErrors();
         $this->assertSame(AssetStatus::Disposed, $laptop->fresh()->status);
-        $this->assertSame(['registered', 'assigned', 'repair', 'repaired', 'returned', 'disposed'], $laptop->movements()->pluck('action')->all());
+        $this->assertSame(['registered', 'assigned', 'repair', 'repaired', 'returned', 'disposal_proposed', 'disposal_refused', 'disposal_proposed', 'disposal_approved', 'disposed'],
+            $laptop->movements()->pluck('action')->all());
+
+        // Set to the ED over ICT: the ED approves; a proposal by the approver is approved at once
+        Setting::put('ict_disposal_approver', 'ed');
+        $old = $this->asset(['serial_number' => 'SN-OLD']);
+        $this->actingAs($this->dirB)->post(route('ict.assets.disposal.propose', $old), ['proposed_method' => 'scrapped', 'reason' => 'Dead.'])->assertSessionHasNoErrors();
+        Notification::assertSentTo($this->ed, OfficeNotice::class, fn ($n) => str_contains($n->headline, 'Disposal to approve: '.$old->tag));
+        $this->actingAs($this->ec)->post(route('ict.assets.disposal.decide', $old), ['decision' => 'approve'])->assertForbidden();
+        $this->actingAs($this->ed)->post(route('ict.assets.disposal.decide', $old), ['decision' => 'approve'])->assertSessionHasNoErrors();
+        Setting::put('ict_disposal_approver', 'director');
+        $spare = $this->asset(['serial_number' => 'SN-SPARE']);
+        $this->actingAs($this->dirB)->post(route('ict.assets.disposal.propose', $spare), ['proposed_method' => 'donated', 'reason' => 'Surplus.'])->assertSessionHasNoErrors();
+        $this->assertTrue($spare->fresh()->disposalApproved());
         $this->actingAs($this->staffA)->get(route('ict.assets.mine'))->assertSee('No equipment is recorded as issued to you.');
     }
 

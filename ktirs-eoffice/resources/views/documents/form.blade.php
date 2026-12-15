@@ -17,33 +17,16 @@
 
     <form method="POST" enctype="multipart/form-data" action="{{ $editing ? route('documents.update', $document) : route('documents.store') }}"
           class="mx-auto max-w-4xl space-y-5"
-          x-data="{
-              type: @js($type),
-              conf: @js((bool) old('is_confidential', $document->is_confidential)),
-              get fileNeeded() { return @js($requireFile) && !this.conf && !['leave', 'hr_request'].includes(this.type) },
-              items: @js(array_values($items)),
-              names: @js($nameMap),
-              route: [],
-              get hasItems() { return ['voucher', 'store_requisition'].includes(this.type) },
-              get hasAmounts() { return this.type === 'voucher' },
-              lineAmount(i) { const q = parseFloat(i.quantity || 1), p = parseFloat(i.unit_price); return isNaN(p) ? null : q * p },
-              get total() { return this.items.reduce((s, i) => s + (this.lineAmount(i) || 0), 0) },
-              money(n) { return n === null ? '' : '₦' + n.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
-              addItem() { this.items.push({ item_code: '', description: '', unit: '', quantity: null, unit_price: null }) },
-              catalogue: @js((object) $catalogue),
-              storeId: @js((string) old('meta.store_id', $meta['store_id'] ?? '')),
-              stockItem(i) { return this.catalogue[(i.item_code || '').trim().toUpperCase()] || null },
-              fillFromCatalogue(i) { const c = this.stockItem(i); if (c) { i.item_code = c.code; i.description = c.name; i.unit = c.unit } },
-              inStock(i) { const c = this.stockItem(i); if (!c || !this.storeId) return ''; const q = c.stock[this.storeId] || 0; return q > 0 ? 'In stock: ' + q.toLocaleString() + ' ' + c.unit : 'Out of stock at this store' },
-              refreshRoute() {
-                  this.$nextTick(() => {
-                      const through = [...this.$root.querySelectorAll('input[name=\'through_ids[]\']')].map(i => this.names[i.value]);
-                      const to = this.$root.querySelector('input[name=addressed_to_id]');
-                      this.route = [...through, to ? this.names[to.value] : null].filter(Boolean);
-                  })
-              },
-          }"
-          x-init="refreshRoute()" @change="if ($event.target.name === 'is_confidential') conf = $event.target.checked">
+          x-data="documentForm(@jsv([
+              'type' => $type,
+              'conf' => (bool) old('is_confidential', $document->is_confidential),
+              'requireFile' => (bool) $requireFile,
+              'items' => array_values($items),
+              'names' => (object) $nameMap->all(),
+              'catalogue' => (object) $catalogue,
+              'storeId' => (string) old('meta.store_id', $meta['store_id'] ?? ''),
+          ]))"
+          @change="watchConf($event)">
         @csrf
         @if($editing) @method('PUT') @endif
 
@@ -53,7 +36,7 @@
                 <div class="mb-4 flex flex-wrap items-end gap-2 border-b border-gray-100 pb-4">
                     <div class="min-w-0 flex-1 sm:max-w-md">
                         <label for="template" class="form-label">Start from a template</label>
-                        <select id="template" class="form-input" onchange="if (this.value) window.location = this.value">
+                        <select id="template" class="form-input" data-navigate>
                             <option value="">Choose a standard letter or memo…</option>
                             @foreach($templates as $t)<option value="{{ route('documents.create', ['template' => $t->id]) }}" @selected((int) request('template') === $t->id)>{{ $t->name }} ({{ $t->document_type->label() }})</option>@endforeach
                         </select>
@@ -106,7 +89,7 @@
                     @if($suggested)
                         <p class="mt-2 text-sm">
                             Suggested first recipient: <strong>{{ $suggested->name }}</strong> ({{ $suggested->designation ?: $suggested->rank->label() }})
-                            <button type="button" class="ml-1 text-brand-700 underline" @click="$dispatch('picker-set', { name: 'through_ids', id: {{ $suggested->id }} }); refreshRoute()">Send through them</button>
+                            <button type="button" class="ml-1 text-brand-700 underline" @click="sendThrough({{ $suggested->id }})">Send through them</button>
                         </p>
                     @endif
                 </div>
@@ -151,9 +134,9 @@
                 <div>
                     <label class="form-label">File <span x-show="fileNeeded" class="text-red-600">*</span><span x-show="!fileNeeded" class="font-normal text-gray-500">(optional)</span></label>
                     <x-file-picker name="file_id" :selected="old('file_id') ? \App\Models\OfficeFile::find(old('file_id')) : $document->file" confidential-when="conf" />
-                    <p class="form-help" x-show="['leave', 'hr_request'].includes(type)">Leave and HR requests go into your personal file automatically.</p>
+                    <p class="form-help" x-show="personal">Leave and HR requests go into your personal file automatically.</p>
                     <p class="form-help" x-show="conf">A confidential document can only go into a confidential file.</p>
-                    <p class="form-help" x-show="!conf && !['leave', 'hr_request'].includes(type)">The file it is kept in. Its number is printed on the document and the document goes into the file as soon as it is sent.</p>
+                    <p class="form-help" x-show="!conf && !personal">The file it is kept in. Its number is printed on the document and the document goes into the file as soon as it is sent.</p>
                     @error('file_id')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
 
@@ -222,7 +205,7 @@
 
                 {{-- Leave application --}}
                 <div x-show="type === 'leave'" x-cloak class="rounded-md border border-teal-200 bg-teal-50/40 p-3"
-                     x-data="{ lt: @js((string) ($meta['leave_type_id'] ?? '')), balances: @js($leaveBalances) }">
+                     x-data="leaveBalance(@jsv((string) ($meta['leave_type_id'] ?? '')), @jsv((object) $leaveBalances))">
                     @if(! $authorHasHrRecord)
                         <p class="text-sm text-red-700">Your login is not linked to an HR record yet, so you cannot apply for leave. Please contact HR.</p>
                     @endif
@@ -234,7 +217,7 @@
                                 <option value="">Choose…</option>
                                 @foreach($leaveTypes as $t)<option value="{{ $t->id }}">{{ $t->name }}</option>@endforeach
                             </select>
-                            <p class="form-help" x-show="lt && balances[lt] !== undefined" x-text="balances[lt] === null ? 'No fixed yearly limit' : balances[lt] + ' day(s) left this year'"></p>
+                            <p class="form-help" x-show="hint()" x-text="hint()"></p>
                             @error('meta.leave_type_id')<p class="form-error">{{ $message }}</p>@enderror
                         </div>
                         <x-form.input name="meta[start_date]" label="First day" type="date" :value="$meta['start_date'] ?? ''" />
@@ -267,16 +250,16 @@
                     <div class="mt-2 space-y-2">
                         <template x-for="(item, i) in items" :key="i">
                             <div class="grid grid-cols-12 gap-2 rounded-md border border-gray-200 p-2">
-                                <input x-show="!hasAmounts" :name="`items[${i}][item_code]`" x-model="item.item_code" @change="fillFromCatalogue(item)" list="stock-catalogue" placeholder="Item code" class="form-input col-span-4 mt-0 sm:col-span-2">
-                                <input :name="`items[${i}][description]`" x-model="item.description" placeholder="Description" class="form-input mt-0" :class="hasAmounts ? 'col-span-12 sm:col-span-5' : 'col-span-8 sm:col-span-5'">
-                                <input x-show="!hasAmounts" :name="`items[${i}][unit]`" x-model="item.unit" placeholder="Unit (e.g. ream)" class="form-input col-span-4 mt-0 sm:col-span-2">
-                                <input :name="`items[${i}][quantity]`" x-model="item.quantity" type="number" step="0.01" min="0" placeholder="Qty" class="form-input col-span-4 mt-0 sm:col-span-2">
+                                <input x-show="!hasAmounts" :name="'items[' + i + '][item_code]'" x-model="item.item_code" @change="fillFromCatalogue(item)" list="stock-catalogue" placeholder="Item code" class="form-input col-span-4 mt-0 sm:col-span-2">
+                                <input :name="'items[' + i + '][description]'" x-model="item.description" placeholder="Description" class="form-input mt-0" :class="hasAmounts ? 'col-span-12 sm:col-span-5' : 'col-span-8 sm:col-span-5'">
+                                <input x-show="!hasAmounts" :name="'items[' + i + '][unit]'" x-model="item.unit" placeholder="Unit (e.g. ream)" class="form-input col-span-4 mt-0 sm:col-span-2">
+                                <input :name="'items[' + i + '][quantity]'" x-model="item.quantity" type="number" step="0.01" min="0" placeholder="Qty" class="form-input col-span-4 mt-0 sm:col-span-2">
                                 <template x-if="hasAmounts">
-                                    <input :name="`items[${i}][unit_price]`" x-model="item.unit_price" type="number" step="0.01" min="0" placeholder="Unit price (₦)" class="form-input col-span-5 mt-0 sm:col-span-3">
+                                    <input :name="'items[' + i + '][unit_price]'" x-model="item.unit_price" type="number" step="0.01" min="0" placeholder="Unit price (₦)" class="form-input col-span-5 mt-0 sm:col-span-3">
                                 </template>
                                 <div class="col-span-3 flex items-center justify-end gap-2 sm:col-span-1" :class="hasAmounts ? 'sm:col-span-2' : ''">
                                     <span x-show="hasAmounts" class="text-xs font-medium text-gray-700" x-text="money(lineAmount(item))"></span>
-                                    <button type="button" class="text-gray-400 hover:text-red-600" @click="items.splice(i, 1); if (!items.length) addItem()" aria-label="Remove line">&times;</button>
+                                    <button type="button" class="text-gray-400 hover:text-red-600" @click="removeItem(i)" aria-label="Remove line">&times;</button>
                                 </div>
                                 <p x-show="!hasAmounts && inStock(item)" x-text="inStock(item)" class="col-span-12 -mt-1 text-xs" :class="inStock(item).startsWith('Out') ? 'text-red-700' : 'text-gray-500'"></p>
                             </div>
@@ -326,7 +309,7 @@
         </div>
 
         @php $me = auth()->user(); @endphp
-        <div class="card card-body" x-data="{ sign: @js((bool) old('sign')) }" id="sign-section">
+        <div class="card card-body" x-data="{ sign: @jsv((bool) old('sign')) }" id="sign-section">
             @if($me->hasSignature())
                 <label class="flex items-start gap-2 text-sm">
                     <input type="checkbox" name="sign" value="1" x-model="sign" class="mt-0.5 rounded border-gray-300 text-brand-700 focus:ring-brand-600">
@@ -348,7 +331,7 @@
             <button name="intent" value="send" class="btn-primary"><x-icon name="send" class="h-4 w-4" /> Send</button>
             <button name="intent" value="draft" class="btn-secondary">Save draft</button>
             @if($editing && ! $document->reference)
-                <button type="submit" form="delete-draft" class="ml-auto text-sm text-red-700 hover:underline" onclick="return confirm('Delete this draft?')">Delete draft</button>
+                <button type="submit" form="delete-draft" class="ml-auto text-sm text-red-700 hover:underline" data-confirm="Delete this draft?">Delete draft</button>
             @endif
         </div>
     </form>

@@ -8,9 +8,7 @@
     @endif
 
     <form method="POST" action="{{ route('revenue.returns.update', $return) }}" enctype="multipart/form-data" class="space-y-4"
-          x-data="{ lines: @js($heads->mapWithKeys(fn ($h) => [$h->id => ['c' => old('lines.'.$h->id.'.collected', isset($lines[$h->id]) ? (float) $lines[$h->id]->collected : ''), 'b' => old('lines.'.$h->id.'.banked', isset($lines[$h->id]) ? (float) $lines[$h->id]->banked : '')]])),
-                    total(k) { return Object.values(this.lines).reduce((s, l) => s + (parseFloat(l[k]) || 0), 0) },
-                    fmt(v) { return '₦' + v.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } }">
+          x-data="revenueReturn(@jsv((object) $heads->mapWithKeys(fn ($h) => [$h->id => ['c' => old('lines.'.$h->id.'.collected', isset($lines[$h->id]) ? (float) $lines[$h->id]->collected : ''), 'b' => old('lines.'.$h->id.'.banked', isset($lines[$h->id]) ? (float) $lines[$h->id]->banked : '')]])->all()))">
         @csrf @method('PUT')
         <section class="card">
             <div class="card-header"><h3 class="font-semibold">Amounts for {{ $return->periodLabel() }}</h3><span class="text-sm text-gray-500">In naira. Leave a line blank if nothing was collected.</span></div>
@@ -36,11 +34,11 @@
                     </tr>
                 @endforeach
                 </tbody>
-                <tfoot><tr class="font-semibold"><td>Total</td><td class="hidden text-right sm:table-cell">{{ $n(array_sum($targets)) }}</td><td x-text="fmt(total('c'))"></td><td x-text="fmt(total('b'))"></td><td class="hidden sm:table-cell"></td><td class="hidden md:table-cell"></td></tr></tfoot>
+                <tfoot><tr class="font-semibold"><td>Total</td><td class="hidden text-right sm:table-cell">{{ $n(array_sum($targets)) }}</td><td x-text="$naira(total('c'))"></td><td x-text="$naira(total('b'))"></td><td class="hidden sm:table-cell"></td><td class="hidden md:table-cell"></td></tr></tfoot>
             </table>
             </div>
-            <p class="px-4 py-3 text-sm" x-show="Math.abs(total('c') - total('b')) > 0.004" x-cloak>
-                <span class="text-red-700">Not yet banked: <span x-text="fmt(total('c') - total('b'))"></span>.</span> Explain the difference in the remarks.</p>
+            <p class="px-4 py-3 text-sm" x-show="hasUnbanked()" x-cloak>
+                <span class="text-red-700">Not yet banked: <span x-text="$naira(unbanked())"></span>.</span> Explain the difference in the remarks.</p>
         </section>
 
         <section class="card card-body space-y-4">
@@ -53,7 +51,7 @@
 
         <div class="flex flex-wrap gap-2">
             <button name="intent" value="save" class="btn-secondary">Save (keep with the office)</button>
-            @if($maySubmit)<button name="intent" value="submit" class="btn-primary" onclick="return confirm('Submit this return? You certify the figures are correct and agree with the bank.')">Save and submit</button>@endif
+            @if($maySubmit)<button name="intent" value="submit" class="btn-primary" data-confirm="Submit this return? You certify the figures are correct and agree with the bank.">Save and submit</button>@endif
             <a href="{{ route('revenue.returns.show', $return) }}" class="btn-secondary">Cancel</a>
         </div>
         @unless($maySubmit)<p class="text-sm text-gray-600">The {{ $return->centre->isAreaOffice() ? 'Area Revenue Controller' : 'Director' }} ({{ $return->centre->submitter()?->name ?? 'post vacant' }}) submits it.</p>@endunless

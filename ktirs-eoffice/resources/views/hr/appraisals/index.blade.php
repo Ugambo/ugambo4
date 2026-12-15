@@ -5,7 +5,7 @@
     <div class="mb-4 flex flex-wrap items-center gap-2">
         <form method="GET" class="flex items-center gap-2">
             <label for="year" class="text-sm text-gray-600">Year</label>
-            <select id="year" name="year" class="form-input w-auto" onchange="this.form.submit()">
+            <select id="year" name="year" class="form-input w-auto" data-autosubmit>
                 @foreach($years as $y)<option value="{{ $y }}" @selected($y === $year)>{{ $y }}</option>@endforeach
             </select>
         </form>
@@ -127,13 +127,13 @@
                         </form>
                         @if($cycle->status->value === 'draft')
                             <form method="POST" action="{{ route('hr.appraisals.cycles.open', $cycle) }}">@csrf
-                                <button class="btn-primary btn-sm" onclick="return confirm('Open the appraisal? Every officer in service with a login gets a form and is told.')">Open the appraisal</button>
+                                <button class="btn-primary btn-sm" data-confirm="Open the appraisal? Every officer in service with a login gets a form and is told.">Open the appraisal</button>
                             </form>
                         @else
                             @if($missingOfficers)<p class="rounded bg-red-50 p-2 text-red-800">{{ $missingOfficers }} open appraisals have no reporting officer. <a href="{{ route('hr.appraisals.index', ['year' => $year, 'status' => 'missing']) }}" class="underline">Show them</a></p>@endif
                             <form method="POST" action="{{ route('hr.appraisals.cycles.add-missing', $cycle) }}">@csrf<button class="btn-secondary btn-sm">Add officers who joined since</button></form>
                             <form method="POST" action="{{ route('hr.appraisals.cycles.close', $cycle) }}">@csrf
-                                <button class="btn-secondary btn-sm" onclick="return confirm('Close the year? Appraisals not completed are marked not completed.')">Close the year</button>
+                                <button class="btn-secondary btn-sm" data-confirm="Close the year? Appraisals not completed are marked not completed.">Close the year</button>
                             </form>
                         @endif
                         @error('cycle')<p class="form-error">{{ $message }}</p>@enderror

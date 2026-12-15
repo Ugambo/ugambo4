@@ -19,6 +19,28 @@ class HardeningTest extends TestCase
         $this->assertStringContainsString("frame-ancestors 'self'", $csp);
         $this->assertStringContainsString("form-action 'self'", $csp);
         $this->assertStringNotContainsString('http', $csp, 'no outside host is allowed');
+        $this->assertStringContainsString("script-src 'self';", $csp);
+        $this->assertStringNotContainsString('unsafe-eval', $csp);
+    }
+
+    public function test_views_have_no_inline_script_for_the_strict_policy(): void
+    {
+        // The policy runs only bundled scripts, so views may not carry inline handlers or <script> blocks,
+        // and Alpine attributes take @jsv (a plain literal), not @js (JSON.parse, blocked by the CSP build).
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views')));
+        $found = [];
+        foreach ($files as $file) {
+            if (! str_ends_with($file->getFilename(), '.blade.php')) {
+                continue;
+            }
+            $text = file_get_contents($file->getPathname());
+            if (preg_match('/\son(click|submit|change|input|load|keyup|keydown|focus|blur)\s*=/i', $text)
+                || preg_match('/<script(?![^>]*\bsrc=)/i', $text)
+                || str_contains($text, '@js(')) {
+                $found[] = str_replace(resource_path('views').'/', '', $file->getPathname());
+            }
+        }
+        $this->assertSame([], $found);
     }
 
     public function test_csv_cells_cannot_start_a_formula_but_numbers_stay_numbers(): void

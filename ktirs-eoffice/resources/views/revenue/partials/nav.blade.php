@@ -5,6 +5,7 @@
         ['revenue.targets.index', 'Targets', true, 'revenue.targets.*'],
         ['revenue.collections.index', 'Receipts', true, 'revenue.collections.*'],
         ['revenue.bank.index', 'Bank reconciliation', \App\Support\RevenueAccess::centreIds($u) === null, 'revenue.bank.*'],
+        ['revenue.remittances.index', 'State account', \App\Support\RemittanceAccess::seesAll($u), 'revenue.remittances.*'],
         ['revenue.reports', 'Reports', true, 'revenue.reports'],
         ['revenue.setup', 'Tax heads and offices', $u->canManageRevenue(), 'revenue.setup*'],
     ], fn ($t) => $t[2]) as [$route, $label, $show, $also])

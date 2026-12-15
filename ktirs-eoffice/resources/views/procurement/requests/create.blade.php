@@ -6,7 +6,7 @@
         $oldLines = old('lines', [['description' => '', 'unit' => '', 'quantity' => '1', 'estimated_unit_cost' => '']]);
     @endphp
     <form method="POST" action="{{ route('procurement.requests.store') }}" enctype="multipart/form-data" class="card card-body max-w-4xl space-y-4 text-sm"
-          x-data="{ lines: @js(array_values($oldLines)), total() { return this.lines.reduce((t, l) => t + (parseFloat(l.quantity) || 0) * (parseFloat(l.estimated_unit_cost) || 0), 0) } }">@csrf
+          x-data="procurementLines(@jsv(array_values($oldLines)))">@csrf
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div><label for="kind" class="form-label">For</label>
                 <select id="kind" name="kind" required class="form-input">@foreach($kinds as $v => $l)<option value="{{ $v }}" @selected(old('kind', 'goods') === $v)>{{ $l }}</option>@endforeach</select>
@@ -24,16 +24,16 @@
                 <tbody>
                 <template x-for="(line, i) in lines" :key="i">
                     <tr>
-                        <td><input :name="`lines[${i}][description]`" x-model="line.description" maxlength="250" class="form-input" aria-label="Description"></td>
-                        <td><input :name="`lines[${i}][unit]`" x-model="line.unit" maxlength="30" placeholder="each" class="form-input" aria-label="Unit"></td>
-                        <td><input :name="`lines[${i}][quantity]`" x-model="line.quantity" type="number" min="0" step="0.01" class="form-input" aria-label="Quantity"></td>
-                        <td><input :name="`lines[${i}][estimated_unit_cost]`" x-model="line.estimated_unit_cost" type="number" min="0" step="0.01" class="form-input" aria-label="Estimated unit cost"></td>
-                        <td class="text-right" x-text="((parseFloat(line.quantity) || 0) * (parseFloat(line.estimated_unit_cost) || 0)).toLocaleString('en-NG', { minimumFractionDigits: 2 })"></td>
+                        <td><input :name="'lines[' + i + '][description]'" x-model="line.description" maxlength="250" class="form-input" aria-label="Description"></td>
+                        <td><input :name="'lines[' + i + '][unit]'" x-model="line.unit" maxlength="30" placeholder="each" class="form-input" aria-label="Unit"></td>
+                        <td><input :name="'lines[' + i + '][quantity]'" x-model="line.quantity" type="number" min="0" step="0.01" class="form-input" aria-label="Quantity"></td>
+                        <td><input :name="'lines[' + i + '][estimated_unit_cost]'" x-model="line.estimated_unit_cost" type="number" min="0" step="0.01" class="form-input" aria-label="Estimated unit cost"></td>
+                        <td class="text-right" x-text="$num(lineTotal(line))"></td>
                         <td><button type="button" x-show="lines.length > 1" x-on:click="lines.splice(i, 1)" class="text-gray-400 hover:text-red-600" aria-label="Remove line"><x-icon name="x" class="h-4 w-4" /></button></td>
                     </tr>
                 </template>
                 </tbody>
-                <tfoot><tr><td colspan="4" class="text-right font-medium">Estimated total</td><td class="text-right font-semibold" x-text="total().toLocaleString('en-NG', { minimumFractionDigits: 2 })"></td><td></td></tr></tfoot>
+                <tfoot><tr><td colspan="4" class="text-right font-medium">Estimated total</td><td class="text-right font-semibold" x-text="$num(total())"></td><td></td></tr></tfoot>
             </table></div>
             <button type="button" x-on:click="lines.push({ description: '', unit: '', quantity: '1', estimated_unit_cost: '' })" class="btn-secondary btn-sm mt-2"><x-icon name="plus" class="h-4 w-4" /> Add a line</button>
             @error('lines')<p class="form-error">{{ $message }}</p>@enderror

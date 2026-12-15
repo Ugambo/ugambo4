@@ -25,7 +25,7 @@
                 @endforeach
                 <form method="GET" class="ml-auto flex gap-2">
                     <input type="hidden" name="view" value="{{ $view }}">
-                    <select name="category" class="form-input mt-0 py-1.5 text-sm" onchange="this.form.submit()">
+                    <select name="category" class="form-input mt-0 py-1.5 text-sm" data-autosubmit>
                         <option value="">All kinds of file</option>
                         @foreach($categories as $v => $l)<option value="{{ $v }}" @selected(($filters['category'] ?? '') === $v)>{{ $l }}</option>@endforeach
                     </select>

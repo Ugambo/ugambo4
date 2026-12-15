@@ -81,6 +81,7 @@ use App\Models\PromotionExercise;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Refund;
+use App\Models\RemittanceSchedule;
 use App\Models\ReplyTracker;
 use App\Models\RevenueCentre;
 use App\Models\RevenueReturn;
@@ -90,7 +91,9 @@ use App\Models\RoadTaxDay;
 use App\Models\SecurityIncident;
 use App\Models\SecurityKey;
 use App\Models\ServiceCase;
+use App\Models\SmsMessage;
 use App\Models\StaffRecord;
+use App\Models\StateRemittance;
 use App\Models\StockItem;
 use App\Models\StockLevel;
 use App\Models\StockVoucher;
@@ -113,8 +116,10 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Visitor;
 use App\Services\Finance\BudgetService;
+use App\Services\Revenue\RemittanceService;
 use App\Services\RoadTax\CollectionService;
 use App\Support\LegalAccess;
+use App\Support\RemittanceAccess;
 use App\Support\RoadTaxAccess;
 use App\Support\Roles;
 use App\Support\TaxAdminAccess;
@@ -152,7 +157,7 @@ class SeederTest extends TestCase
 
         $this->assertSame(1, User::ofRank(Rank::ExecutiveChairman)->count());
         $this->assertSame(4, User::ofRank(Rank::ExecutiveDirector)->count());
-        $this->assertSame(15, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes, Taxpayer Service, ICT, the heads of Internal Audit, Human Capital Management, Public Relations and Security, Non-Tax Revenue and Planning');
+        $this->assertSame(16, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes, Taxpayer Service, ICT, the heads of Internal Audit, Human Capital Management, Public Relations and Security, Non-Tax Revenue, Planning and Revenue Accounting');
         $this->assertSame(User::ofRank(Rank::Director)->count(), User::ofRank(Rank::Director)->distinct()->count('name'), 'no two Directors share a name');
         $this->assertSame('DEMO-0061', Directorate::where('abbreviation', 'IAU')->sole()->head->staff_id);
         $this->assertSame('DEMO-0068', Directorate::where('abbreviation', 'PRU')->sole()->head->staff_id);
@@ -316,8 +321,10 @@ class SeederTest extends TestCase
         $this->assertSame(6, OutreachEvent::count());
 
         // ICT: equipment at each stage, help desk requests at each stage, licences
-        $this->assertSame(23, IctAsset::count());
-        $this->assertEquals(['assigned' => 20, 'disposed' => 1, 'in_store' => 1, 'under_repair' => 1], IctAsset::get()->countBy(fn ($a) => $a->status->value)->sortKeys()->all());
+        $this->assertSame(24, IctAsset::count());
+        $this->assertEquals(['assigned' => 20, 'disposed' => 1, 'faulty' => 1, 'in_store' => 1, 'under_repair' => 1], IctAsset::get()->countBy(fn ($a) => $a->status->value)->sortKeys()->all());
+        $this->assertSame(1, IctAsset::whereNotNull('disposal_requested_at')->whereNull('disposal_approved_at')->count(), 'one disposal waits for the EC');
+        $this->assertNotNull(IctAsset::where('status', 'disposed')->sole()->disposal_approved_at);
         $this->assertEquals(['closed' => 5, 'in_progress' => 2, 'on_hold' => 1, 'open' => 2, 'resolved' => 1], IctTicket::get()->countBy(fn ($t) => $t->status->value)->sortKeys()->all());
         $this->assertSame(1, IctTicket::where('auto_closed', true)->count());
         $this->assertSame(6, IctLicence::count());
@@ -453,6 +460,14 @@ class SeederTest extends TestCase
         $this->assertSame(1, NtrFollowUp::whereNotNull('number')->count(), 'one reminder letter');
         $this->assertSame(PlanStatus::Approved, AnnualPlan::where('year', now()->year)->sole()->status);
         $this->assertSame(PlanStatus::Submitted, AnnualPlan::where('year', now()->year + 1)->sole()->status);
+
+        // Payments into the State account: schedules acknowledged, one sent, one waiting for the Director to certify
+        $this->assertSame(['acknowledged' => 3, 'draft' => 1, 'sent' => 1], RemittanceSchedule::get()->countBy('status')->sortKeys()->all());
+        $this->assertSame('DEMO-0077', RemittanceAccess::certifier()->staff_id);
+        $this->assertGreaterThan(40, StateRemittance::count());
+        $this->assertCount(2, app(RemittanceService::class)->overdue());
+        $this->assertSame(['DEMO-0001', 'DEMO-0032'], User::where('sms_alerts', true)->orderBy('staff_id')->pluck('staff_id')->all());
+        $this->assertSame(0, SmsMessage::count(), 'seeding sends no text messages');
         $this->assertSame(10, PlanActivity::count());
         $this->assertSame(5, DataRequest::count());
         $this->assertSame('DEMO-0075', DataRequest::where('status', DataRequestStatus::AwaitingApproval->value)->sole()->approver->staff_id);
@@ -487,5 +502,6 @@ class SeederTest extends TestCase
         $this->assertSame(6, NtrMda::count());
         $this->assertSame(2, AnnualPlan::count());
         $this->assertSame(5, DataRequest::count());
+        $this->assertSame(5, RemittanceSchedule::count());
     }
 }

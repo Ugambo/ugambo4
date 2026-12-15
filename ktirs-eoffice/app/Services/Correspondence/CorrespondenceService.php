@@ -268,6 +268,7 @@ class CorrespondenceService
             $doc = $tracker->document;
             $tell = collect([$tracker->officer])->merge(Office::pas($tracker->office))->filter()->unique('id')->reject(fn ($u) => $u->id === $by->id);
             foreach ($tell as $u) {
+                $this->let($reply, $u, $by);
                 $u->notify(new OfficeNotice('Reply received: '.Str::limit($doc->subject, 60),
                     $doc->external_party.' replied to '.$doc->reference.'. Their letter is '.$reply->reference.'.', 'documents.show', ['document' => $reply->id], $reply->reference));
             }

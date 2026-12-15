@@ -11,9 +11,9 @@ use Illuminate\Support\Collection;
 
 /**
  * Who keeps and sees the office diaries. Each EC's and ED's office keeps its own diary and visitors
- * register: the principal and their P.A.s. The Executive Chairman can also book, change and cancel in
- * the EDs' diaries (the ED's office is told). Registry's front desk signs visitors in for any office and
- * signs them out; the office records what happened. Staff invited to an engagement see it; anyone may
+ * register: the principal and their P.A.s. The Executive Chairman, and the EC's P.A.s for them, can also
+ * book, change and cancel in the EDs' diaries (the ED's office is told). Registry's front desk signs
+ * visitors in for any office and signs them out; the office records what happened. Staff invited to an engagement see it; anyone may
  * ask an office for an appointment.
  */
 final class DiaryAccess
@@ -34,11 +34,18 @@ final class DiaryAccess
         return $officeId !== null && in_array($officeId, self::offices($user), true);
     }
 
-    /** May book, change and cancel in this office's diary: the office itself, or the EC in any office. */
+    /** The EC, or one of the EC's P.A.s: they keep the EC's diary and may work in the EDs' diaries. */
+    public static function actsForEc(User $user): bool
+    {
+        return $user->isEc()
+            || ($user->isPa() && User::whereKey($user->pa_to_id)->where('rank', Rank::ExecutiveChairman->value)->exists());
+    }
+
+    /** May book, change and cancel in this office's diary: the office itself, or the EC's office in any office. */
     public static function keepsDiary(User $user, ?int $officeId): bool
     {
         return self::runsOffice($user, $officeId)
-            || ($officeId !== null && $user->isEc() && self::principals()->contains('id', $officeId));
+            || ($officeId !== null && self::actsForEc($user) && self::principals()->contains('id', $officeId));
     }
 
     /** Registry's front desk: signs visitors in for every office, and out. */
@@ -60,13 +67,13 @@ final class DiaryAccess
 
     public static function canView(User $user, ?int $officeId): bool
     {
-        return self::runsOffice($user, $officeId) || ($officeId !== null && $user->isEc());
+        return self::runsOffice($user, $officeId) || ($officeId !== null && self::actsForEc($user));
     }
 
     /** @return Collection<int, User> the offices this person can open the diary of, the EC's first */
     public static function viewableOffices(User $user): Collection
     {
-        $ids = $user->isEc() ? self::principals()->pluck('id')->all() : self::offices($user);
+        $ids = self::actsForEc($user) ? self::principals()->pluck('id')->all() : self::offices($user);
 
         return self::principals()->whereIn('id', $ids)->values();
     }

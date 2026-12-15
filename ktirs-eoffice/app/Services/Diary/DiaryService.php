@@ -217,7 +217,7 @@ class DiaryService
         $where = DiaryAccess::runsOffice($by, $officeId) ? '' : ' at the front desk';
         if ($principal && $principal->id !== $by->id) {
             $principal->notify(new OfficeNotice('Visitor waiting: '.$visitor->name,
-                $who.' is waiting'.$where.' to see you: '.Str::limit($visitor->purpose, 80).'.', 'diary.visitors.index', [], 'Diary'));
+                $who.' is waiting'.$where.' to see you: '.Str::limit($visitor->purpose, 80).'.', 'diary.visitors.index', [], 'Diary', sms: true));
         }
         if ($where) {
             Notification::send(Office::pas($principal)->reject(fn ($u) => $u->id === $by->id), new OfficeNotice('Visitor at the front desk: '.$visitor->name,
@@ -325,7 +325,7 @@ class DiaryService
         return User::active()->whereIn('id', $ids)->get();
     }
 
-    /** When the EC changes an ED's diary, the ED and their P.A.s are told. */
+    /** When the EC (or the EC's P.A.) changes an ED's diary, the ED and their P.A.s are told. */
     private function tellOffice(DiaryEntry $entry, string $headline, string $what, User $by): void
     {
         if (DiaryAccess::runsOffice($by, $entry->office_id)) {
@@ -334,7 +334,7 @@ class DiaryService
         $office = User::find($entry->office_id);
         $people = collect([$office])->merge(Office::pas($office))->filter()->reject(fn ($u) => $u->id === $by->id);
         Notification::send($people, new OfficeNotice($headline.': '.Str::limit($entry->title, 60),
-            $by->name.' '.$what.' '.$entry->title.', '.$entry->when().' in the diary of the '.Office::label($office).'.',
+            $by->name.($by->isEc() ? '' : ' (for the Executive Chairman)').' '.$what.' '.$entry->title.', '.$entry->when().' in the diary of the '.Office::label($office).'.',
             'diary.entries.show', ['entry' => $entry->id], 'Diary'));
     }
 

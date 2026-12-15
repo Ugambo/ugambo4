@@ -19,7 +19,7 @@
                 <a href="{{ route('files.edit', $file) }}" class="btn-secondary btn-sm">Edit details</a>
                 @if(! $file->archive_status)
                 <form method="POST" action="{{ route('files.close', $file) }}"
-                      onsubmit="return confirm(@js($file->isClosed() ? 'Reopen this file?' : 'Close this file? Nothing more can be added until it is reopened.'))">
+                      data-confirm="{{ $file->isClosed() ? 'Reopen this file?' : 'Close this file? Nothing more can be added until it is reopened.' }}">
                     @csrf <button class="btn-secondary btn-sm">{{ $file->isClosed() ? 'Reopen file' : 'Close file' }}</button>
                 </form>
                 @endif
@@ -69,7 +69,7 @@
                         @forelse($items as $item)
                             @php $doc = $item->document; @endphp
                             <li id="folio-{{ $item->folio }}" @class(['px-4 py-3', 'bg-gray-50 opacity-70' => $item->trashed()])
-                                x-show="q === '' || @js(mb_strtolower($item->title.' '.$item->reference.' '.implode(' ', $item->tags ?? []))).includes(q.toLowerCase())">
+                                x-show="q === '' || @jsv(mb_strtolower($item->title.' '.$item->reference.' '.implode(' ', $item->tags ?? []))).includes(q.toLowerCase())">
                                 <div class="flex items-start gap-3">
                                     <span class="mt-0.5 inline-flex h-8 min-w-8 items-center justify-center rounded bg-brand-900 px-1.5 font-mono text-xs font-bold text-gold-300" title="Folio">{{ $item->folio }}</span>
                                     <div class="min-w-0 flex-1">
@@ -132,7 +132,7 @@
 
             {{-- Papers --}}
             @if($canAddPapers)
-                <section class="card" x-data="{ cameraPages: 0, open: @js($errors->hasAny(['title', 'pages', 'pages.*', 'item_date'])) }">
+                <section class="card" x-data="{ cameraPages: 0, open: @jsv($errors->hasAny(['title', 'pages', 'pages.*', 'item_date'])) }">
                     <button type="button" class="card-header flex w-full items-center justify-between text-left" @click="open = !open" :aria-expanded="open">
                         <h2 class="font-semibold">Add papers to this file</h2>
                         <span class="text-sm text-brand-700" x-text="open ? 'Hide' : 'Show'"></span>
