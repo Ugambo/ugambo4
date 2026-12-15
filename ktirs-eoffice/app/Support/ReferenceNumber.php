@@ -11,6 +11,7 @@ use App\Models\AuditCase;
 use App\Models\AuditEngagement;
 use App\Models\AuditQuery;
 use App\Models\Circular;
+use App\Models\DataRequest;
 use App\Models\DisciplinaryCase;
 use App\Models\Dispatch;
 use App\Models\Disposal;
@@ -29,6 +30,7 @@ use App\Models\LegalAdviceRequest;
 use App\Models\LegalAgreement;
 use App\Models\LegalMatter;
 use App\Models\Meeting;
+use App\Models\NtrFollowUp;
 use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
@@ -303,6 +305,18 @@ final class ReferenceNumber
         };
 
         return self::make((string) config('eoffice.security_department', 'SEU'), $type, $taken);
+    }
+
+    /** Non-Tax Revenue: a reminder letter to an MDA, e.g. KTIRS/NTRD/REM/2027/0001. */
+    public static function ntrReminder(): string
+    {
+        return self::make((string) config('eoffice.ntr_department', 'NTRD'), 'REM', fn (string $ref) => NtrFollowUp::where('number', $ref)->exists());
+    }
+
+    /** Planning, Research & Statistics: a request for data, e.g. KTIRS/PRSD/DR/2027/0001. */
+    public static function dataRequest(): string
+    {
+        return self::make((string) config('eoffice.planning_department', 'PRSD'), 'DR', fn (string $ref) => DataRequest::where('number', $ref)->exists());
     }
 
     public static function disposal(): string

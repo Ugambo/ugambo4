@@ -86,6 +86,7 @@ class PublicRelationsTest extends DocumentTestCase
         // All staff read an issued release, and its PDF
         $this->actingAs($this->staffB)->get(route('pr.releases.show', $release))->assertOk()->assertSee('New opening hours')->assertDontSee('Write a message');
         $this->actingAs($this->staffB)->get(route('pr.releases.pdf', $release))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->assertNoticeLinksBuild();
     }
 
     public function test_drafts_are_cleaned_hidden_from_staff_and_returned_releases_need_a_note(): void

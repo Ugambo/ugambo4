@@ -147,6 +147,16 @@
                 <x-sidebar-link route="security.passes.index" match="security.passes.*" icon="key" label="Gate passes" :count="$passesToMe ?: null" />
                 <x-sidebar-link route="security.incidents.create" match="security.incidents.*" icon="exclamation" label="Report an incident" />
             @endunless
+            @php
+                $ntrAll = \App\Support\NtrAccess::seesAll($user);
+                $planAll = \App\Support\PlanningAccess::seesAll($user);
+            @endphp
+            @unless($planAll)
+                <x-sidebar-link route="planning.requests.index" match="planning.requests.*" icon="chart" label="Ask for data" />
+                @if(\App\Support\PlanningAccess::seesPlan($user))
+                    <x-sidebar-link route="planning.plans.index" match="planning.plans.*" icon="check" label="Annual plan" />
+                @endif
+            @endunless
             @if(\App\Support\ReportScope::for($user))
                 <x-sidebar-link route="reports.index" match="reports.*" icon="chart" label="Reports" />
             @endif
@@ -274,6 +284,39 @@
                 <x-sidebar-link route="security.incidents.index" match="security.incidents.*" icon="exclamation" label="Incidents" :count="$secIncidents ?: null" />
                 <x-sidebar-link route="security.keys.index" match="security.keys.*" icon="key" label="Keys" :count="$secKeys ?: null" />
                 <x-sidebar-link route="security.reports" match="security.reports" icon="chart" label="Security reports" />
+            </div>
+        @endif
+
+        @if($ntrAll)
+            @php
+                $ntrOfficer = \App\Support\NtrAccess::isOfficer($user);
+                $ntrToCheck = $ntrOfficer ? \App\Models\NtrReturn::where('status', 'received')->where('recorded_by', '!=', $user->id)->count() : 0;
+                $ntrDue = $ntrOfficer ? \App\Models\NtrFollowUp::pending()->where('follow_up_on', '<', today()->addDay()->toDateString())->count() : 0;
+            @endphp
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Non-Tax Revenue</p>
+                <x-sidebar-link route="ntr.mdas.index" match="ntr.mdas.*" icon="building" label="MDAs" />
+                <x-sidebar-link route="ntr.returns.index" match="ntr.returns.*" icon="inbox" label="Returns" :count="$ntrToCheck ?: null" />
+                <x-sidebar-link route="ntr.follow-ups.index" match="ntr.follow-ups.*" icon="envelope" label="Follow-up" :count="$ntrDue ?: null" />
+                <x-sidebar-link route="ntr.reports" match="ntr.reports" icon="chart" label="NTR reports" />
+            </div>
+        @endif
+
+        @if($planAll)
+            @php
+                $planOfficer = \App\Support\PlanningAccess::isOfficer($user);
+                $planToDecide = $user->isEc() ? \App\Models\AnnualPlan::where('status', 'submitted')->count() : 0;
+                $dataOpen = \App\Models\DataRequest::where('status', 'awaiting_approval')->where('approver_id', $user->id)->count()
+                    + ($planOfficer ? \App\Models\DataRequest::where('status', 'new')->count() : 0);
+            @endphp
+            <div class="space-y-1">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Planning</p>
+                @if(\App\Support\PlanningAccess::seesFigures($user))
+                    <x-sidebar-link route="figures" match="figures" icon="chart" label="Figures for the EC" />
+                @endif
+                <x-sidebar-link route="planning.plans.index" match="planning.plans.*" icon="check" label="Annual plan" :count="$planToDecide ?: null" />
+                <x-sidebar-link route="planning.requests.index" match="planning.requests.*" icon="inbox" label="Requests for data" :count="$dataOpen ?: null" />
+                <x-sidebar-link route="planning.reports" match="planning.reports" icon="chart" label="Planning reports" />
             </div>
         @endif
 

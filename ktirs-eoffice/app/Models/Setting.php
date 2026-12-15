@@ -201,6 +201,17 @@ class Setting extends Model
             'key_return_time' => ['Time keys are due back each day', 'text', ['required', 'date_format:H:i'], 'Public Relations and Security',
                 'Keys not returned by then are listed for Security in the evening reminder. 24-hour time, e.g. 18:00.'],
 
+            'ntr_return_due_day' => ['Day of the month an MDA\'s return is due', 'int', ['required', 'integer', 'min:1', 'max:28'], 'Non-Tax Revenue and Planning',
+                'The return for a month (or a quarter) is due by this day of the month after it. Returns not in by then are listed as outstanding.'],
+            'ntr_check_days' => ['Working days to check a return received', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Non-Tax Revenue and Planning'],
+            'ntr_reminder_reply_days' => ['Days given in a reminder letter to send the returns', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Non-Tax Revenue and Planning',
+                'Written into the letter, and set as the date to follow the MDA up.'],
+            'plan_update_days' => ['Days after a quarter ends for units to report progress on the plan', 'int', ['required', 'integer', 'min:1', 'max:60'], 'Non-Tax Revenue and Planning'],
+            'data_request_days' => ['Working days to answer a request for data with no date given', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Non-Tax Revenue and Planning'],
+            'data_release_approver' => ['Who approves releasing data outside the Service', 'select', ['required', 'in:head,ec'], 'Non-Tax Revenue and Planning',
+                'Data asked for by a body outside the Service is sent only once approved. Requests the head prepares always go to the Executive Chairman.',
+                ['head' => 'The Director, Planning, Research & Statistics', 'ec' => 'The Executive Chairman']],
+
             'scan_text_enabled' => ['Read the text of new attachments so they can be searched', 'select', ['required', 'in:0,1'], 'Letters and records',
                 'PDFs, Word files and text files are read at once. Scans and photos are read by OCR when the server has Tesseract installed (see DEPLOY.md).',
                 ['1' => 'Yes', '0' => 'No']],

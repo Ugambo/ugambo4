@@ -62,8 +62,15 @@ use App\Http\Controllers\Meetings\CommitteeController;
 use App\Http\Controllers\Meetings\MeetingActionController;
 use App\Http\Controllers\Meetings\MeetingController;
 use App\Http\Controllers\Meetings\MeetingReportController;
+use App\Http\Controllers\NonTaxRevenue\FollowUpController as NtrFollowUpController;
+use App\Http\Controllers\NonTaxRevenue\MdaController as NtrMdaController;
+use App\Http\Controllers\NonTaxRevenue\ReturnController as NtrReturnController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganisationController;
+use App\Http\Controllers\Planning\DataRequestController;
+use App\Http\Controllers\Planning\FiguresController as PlanningFiguresController;
+use App\Http\Controllers\Planning\PlanController as AnnualPlanController;
+use App\Http\Controllers\Planning\ReportController as PlanningReportController;
 use App\Http\Controllers\Procurement\FixedAssetController;
 use App\Http\Controllers\Procurement\ProcurementReportController;
 use App\Http\Controllers\Procurement\PurchaseOrderController;
@@ -142,6 +149,8 @@ use App\Services\Ict\IctReportService;
 use App\Services\InternalAudit\InternalAuditReportService;
 use App\Services\Legal\LegalReportService;
 use App\Services\Meetings\MeetingReportService;
+use App\Services\NonTaxRevenue\NtrReportService;
+use App\Services\Planning\PlanningReportService;
 use App\Services\PublicRelations\PrReportService;
 use App\Services\Revenue\RevenueReportService;
 use App\Services\Security\SecurityReportService;
@@ -1006,6 +1015,64 @@ Route::middleware('auth')->group(function () {
 
         Route::get('reports/{report?}', [PrReportController::class, 'security'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(SecurityReportService::REPORTS))->name('reports');
+    });
+
+    // Non-Tax Revenue: the register of MDAs, their returns and follow-up (access checked in the controllers)
+    Route::prefix('non-tax-revenue')->name('ntr.')->group(function () {
+        Route::get('mdas', [NtrMdaController::class, 'index'])->name('mdas.index');
+        Route::get('mdas/create', [NtrMdaController::class, 'create'])->name('mdas.create');
+        Route::post('mdas', [NtrMdaController::class, 'store'])->name('mdas.store');
+        Route::get('mdas/{mda}', [NtrMdaController::class, 'show'])->name('mdas.show');
+        Route::get('mdas/{mda}/edit', [NtrMdaController::class, 'edit'])->name('mdas.edit');
+        Route::put('mdas/{mda}', [NtrMdaController::class, 'update'])->name('mdas.update');
+        Route::post('mdas/{mda}/returns', [NtrReturnController::class, 'store'])->name('returns.store');
+        Route::post('mdas/{mda}/follow-ups', [NtrFollowUpController::class, 'store'])->name('follow-ups.store');
+        Route::post('mdas/{mda}/reminder', [NtrFollowUpController::class, 'reminder'])->name('follow-ups.reminder');
+
+        Route::get('returns', [NtrReturnController::class, 'index'])->name('returns.index');
+        Route::post('returns/{return}/accept', [NtrReturnController::class, 'accept'])->name('returns.accept');
+        Route::post('returns/{return}/query', [NtrReturnController::class, 'query'])->name('returns.query');
+        Route::put('returns/{return}', [NtrReturnController::class, 'update'])->name('returns.update');
+        Route::get('returns/{return}/papers/{attachment}', [NtrReturnController::class, 'attachment'])->name('returns.attachment');
+
+        Route::get('follow-ups', [NtrFollowUpController::class, 'index'])->name('follow-ups.index');
+        Route::get('follow-ups/{followUp}/letter', [NtrFollowUpController::class, 'pdf'])->name('follow-ups.pdf');
+        Route::post('follow-ups/{followUp}/done', [NtrFollowUpController::class, 'close'])->name('follow-ups.close');
+        Route::get('follow-ups/{followUp}/papers/{attachment}', [NtrFollowUpController::class, 'attachment'])->name('follow-ups.attachment');
+
+        Route::get('reports/{report?}', [PlanningReportController::class, 'ntr'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(NtrReportService::REPORTS))->name('reports');
+    });
+
+    // Planning, Research & Statistics: the annual plan and requests for data; the EC's figures
+    Route::get('figures', PlanningFiguresController::class)->middleware('throttle:60,1')->name('figures');
+    Route::prefix('planning')->name('planning.')->group(function () {
+        Route::get('plans', [AnnualPlanController::class, 'index'])->name('plans.index');
+        Route::post('plans', [AnnualPlanController::class, 'store'])->name('plans.store');
+        Route::get('plans/{plan}', [AnnualPlanController::class, 'show'])->name('plans.show');
+        Route::put('plans/{plan}', [AnnualPlanController::class, 'update'])->name('plans.update');
+        Route::post('plans/{plan}/submit', [AnnualPlanController::class, 'submit'])->name('plans.submit');
+        Route::post('plans/{plan}/decide', [AnnualPlanController::class, 'decide'])->name('plans.decide');
+        Route::get('plans/{plan}/pdf', [AnnualPlanController::class, 'pdf'])->name('plans.pdf');
+        Route::post('plans/{plan}/activities', [AnnualPlanController::class, 'storeActivity'])->name('activities.store');
+        Route::put('activities/{activity}', [AnnualPlanController::class, 'updateActivity'])->name('activities.update');
+        Route::delete('activities/{activity}', [AnnualPlanController::class, 'destroyActivity'])->name('activities.destroy');
+        Route::post('activities/{activity}/progress', [AnnualPlanController::class, 'progress'])->name('activities.progress');
+        Route::get('progress/{update}/papers/{attachment}', [AnnualPlanController::class, 'attachment'])->name('progress.attachment');
+
+        Route::get('data-requests', [DataRequestController::class, 'index'])->name('requests.index');
+        Route::get('data-requests/new', [DataRequestController::class, 'create'])->name('requests.create');
+        Route::post('data-requests', [DataRequestController::class, 'store'])->name('requests.store');
+        Route::get('data-requests/{dataRequest}', [DataRequestController::class, 'show'])->name('requests.show');
+        Route::post('data-requests/{dataRequest}/assign', [DataRequestController::class, 'assign'])->name('requests.assign');
+        Route::post('data-requests/{dataRequest}/submit', [DataRequestController::class, 'submit'])->name('requests.submit');
+        Route::post('data-requests/{dataRequest}/decide', [DataRequestController::class, 'decide'])->name('requests.decide');
+        Route::post('data-requests/{dataRequest}/close', [DataRequestController::class, 'close'])->name('requests.close');
+        Route::post('data-requests/{dataRequest}/comment', [DataRequestController::class, 'comment'])->name('requests.comment');
+        Route::get('data-requests/{dataRequest}/papers/{attachment}', [DataRequestController::class, 'attachment'])->name('requests.attachment');
+
+        Route::get('reports/{report?}', [PlanningReportController::class, 'planning'])->middleware('throttle:60,1')
+            ->whereIn('report', array_keys(PlanningReportService::REPORTS))->name('reports');
     });
 
     Route::prefix('correspondence')->name('correspondence.')->group(function () {

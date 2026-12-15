@@ -231,7 +231,7 @@ class ReportService
         $used = $used ?: [DocumentType::Memo, DocumentType::Incoming, DocumentType::Outgoing];
         $rows = [];
         foreach ($months as $key => $counts) {
-            $row = [Carbon::createFromFormat('Y-m', $key)->format('M Y')];
+            $row = [Carbon::createFromFormat('!Y-m', $key)->format('M Y')];
             foreach ($used as $t) {
                 $row[] = $counts[$t->value];
             }

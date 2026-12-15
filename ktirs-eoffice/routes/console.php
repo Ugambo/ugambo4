@@ -59,6 +59,8 @@ Schedule::command('diary:programme')->weekdays()->at('07:10');
 Schedule::command('travel:reminders')->weekdays()->at('08:35');
 Schedule::command('pr:reminders')->weekdays()->at('09:02');
 Schedule::command('security:reminders')->weekdays()->at('08:17');
+Schedule::command('ntr:reminders')->weekdays()->at('09:06');
+Schedule::command('planning:reminders')->weekdays()->at('09:08');
 // After the key return time in Settings (18:00 by default)
 Schedule::command('security:reminders --keys')->weekdays()->at('18:40');
 

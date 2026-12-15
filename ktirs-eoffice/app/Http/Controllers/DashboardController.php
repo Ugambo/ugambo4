@@ -30,6 +30,7 @@ use App\Enums\TrainingProgrammeStatus;
 use App\Enums\TravelStatus;
 use App\Enums\TripStatus;
 use App\Models\AgendaItem;
+use App\Models\AnnualPlan;
 use App\Models\AppointmentRequest;
 use App\Models\Appraisal;
 use App\Models\AppraisalCycle;
@@ -41,6 +42,7 @@ use App\Models\AuditQuery;
 use App\Models\BankLine;
 use App\Models\BudgetLine;
 use App\Models\Circular;
+use App\Models\DataRequest;
 use App\Models\Delegation;
 use App\Models\DiaryEntry;
 use App\Models\Directorate;
@@ -67,6 +69,9 @@ use App\Models\LegalMatter;
 use App\Models\MediaCoverage;
 use App\Models\Meeting;
 use App\Models\MeetingAction;
+use App\Models\NtrFollowUp;
+use App\Models\NtrMda;
+use App\Models\NtrReturn;
 use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
@@ -112,12 +117,15 @@ use App\Support\CorrespondenceAccess;
 use App\Support\DiaryAccess;
 use App\Support\DisciplineAccess;
 use App\Support\FinanceAccess;
+use App\Support\HrAccess;
 use App\Support\IctAccess;
 use App\Support\IdCardAccess;
 use App\Support\InternalAuditAccess;
 use App\Support\LegalAccess;
 use App\Support\MeetingAccess;
+use App\Support\NtrAccess;
 use App\Support\Office;
+use App\Support\PlanningAccess;
 use App\Support\PrAccess;
 use App\Support\ProcurementAccess;
 use App\Support\RecordsAccess;
@@ -480,11 +488,13 @@ class DashboardController extends Controller
         $recordsPanel = $this->recordsPanel($user);
         $prPanel = $this->prPanel($user);
         $securityPanel = $this->securityPanel($user);
+        $planningPanel = $this->planningPanel($user);
 
         return view('dashboard', [
             'recordsPanel' => $recordsPanel,
             'prPanel' => $prPanel,
             'securityPanel' => $securityPanel,
+            'planningPanel' => $planningPanel,
             'hrCasesPanel' => $hrCasesPanel,
             'careerPanel' => $careerPanel,
             'meetingsPanel' => $meetingsPanel,
@@ -648,5 +658,38 @@ class DashboardController extends Controller
         }
 
         return $officer || $panel['passesToMe'] || ($user->isEc() && $panel['serious']) ? $panel : null;
+    }
+
+    /** Non-Tax Revenue and Planning: returns to check and MDAs behind; the plan, progress reports due and requests for data. */
+    private function planningPanel(User $user): ?array
+    {
+        $ntr = NtrAccess::isOfficer($user);
+        $plan = AnnualPlan::where('year', today()->year)->first();
+        $quarterStart = today()->firstOfQuarter();
+        $units = HrAccess::directorateIds($user);
+        $panel = [
+            'ntr' => $ntr,
+            'planner' => PlanningAccess::isOfficer($user),
+            'figures' => PlanningAccess::seesFigures($user),
+            'plan' => $plan,
+            'planToDecide' => $user->isEc() ? AnnualPlan::where('status', 'submitted')->count() : 0,
+            'dataToApprove' => DataRequest::where('status', 'awaiting_approval')->where('approver_id', $user->id)->count(),
+            // Activities of the units this person heads, running this quarter and not reported on since it began
+            'toReport' => $plan && $plan->isApproved() && $units !== [] ? $plan->activities()->whereIn('directorate_id', $units)
+                ->whereNotIn('status', ['done', 'dropped'])->where('starts_quarter', '<=', $plan->currentQuarter())
+                ->where(fn ($q) => $q->whereNull('last_update_at')->orWhere('last_update_at', '<', $quarterStart))->count() : 0,
+        ];
+        if ($ntr) {
+            $panel += [
+                'returnsToCheck' => NtrReturn::where('status', 'received')->count(),
+                'mdasBehind' => NtrMda::active()->with('returns')->get()->filter(fn ($m) => $m->outstandingPeriods() !== [])->count(),
+                'followUpsDue' => NtrFollowUp::pending()->where('follow_up_on', '<', today()->addDay()->toDateString())->count(),
+            ];
+        }
+        if ($panel['planner']) {
+            $panel['dataOpen'] = DataRequest::whereNotIn('status', ['sent', 'declined'])->count();
+        }
+
+        return $ntr || $panel['planner'] || $panel['figures'] || $panel['planToDecide'] || $panel['dataToApprove'] || $panel['toReport'] ? $panel : null;
     }
 }

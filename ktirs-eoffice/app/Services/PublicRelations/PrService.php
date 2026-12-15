@@ -54,7 +54,7 @@ class PrService
         $this->log($request, $by, 'requested', 'Asked Public Relations: '.$request->subject);
         $this->tell(PrAccess::officers(), $by, 'New request to Public Relations',
             "{$by->name} asks for ".mb_strtolower($request->kind->label()).": {$request->subject}".($request->needed_by ? ' (needed by '.$request->needed_by->format('j M Y').')' : '').'.',
-            'pr.requests.show', ['request' => $request->id], $request->number);
+            'pr.requests.show', ['prRequest' => $request->id], $request->number);
 
         return $request;
     }
@@ -70,7 +70,7 @@ class PrService
         $request->forceFill(['status' => PrRequestStatus::Accepted, 'handled_by' => $handler->id])->save();
         $this->event($request, $by, 'Taken up; handled by '.$handler->name.'.');
         $this->tell([$request->requester, $handler], $by, 'Public Relations has taken up your request',
-            "{$handler->name} handles \"{$request->subject}\".", 'pr.requests.show', ['request' => $request->id], $request->number);
+            "{$handler->name} handles \"{$request->subject}\".", 'pr.requests.show', ['prRequest' => $request->id], $request->number);
     }
 
     public function decline(PrRequest $request, string $note, User $by): void
@@ -91,7 +91,7 @@ class PrService
         $request->forceFill(['status' => $status, 'response' => $note, 'closed_at' => now(), 'handled_by' => $request->handled_by ?? $by->id])->save();
         $this->event($request, $by, $status->label().($note ? ': '.$note : '.'));
         $this->tell([$request->requester], $by, $status === PrRequestStatus::Done ? 'Your request to Public Relations is done' : 'Your request to Public Relations was declined',
-            $request->subject.($note ? ': '.$note : '.'), 'pr.requests.show', ['request' => $request->id], $request->number);
+            $request->subject.($note ? ': '.$note : '.'), 'pr.requests.show', ['prRequest' => $request->id], $request->number);
     }
 
     /** Links a request to the press release or campaign that answers it. */

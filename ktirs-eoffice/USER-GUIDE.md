@@ -374,6 +374,30 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
 - **Head of Security:** add and change keys, close incidents with the findings and action taken, and see the
   reports.
 
+## Non-Tax Revenue
+
+- **Officers:** keep the register of MDAs (*MDAs → New MDA*) and record each return as it comes in, from the MDA's
+  page (the period, the date received, the sum collected and the sum paid in, the receipt or teller numbers, the
+  papers). Another officer checks it: *Accept*, or *Query* with what is wrong. A queried return comes back to the desk
+  officer; *Correct* it when the MDA answers.
+- **MDAs behind:** an MDA's page lists the periods outstanding. Tick them and *Send a reminder letter*: print the
+  letter for the Director to sign and dispatch it. Log calls, visits and letters under *Record a follow-up* with a
+  date to follow up; *Follow-up* lists those due. Mark the step *Done* when it is.
+- **The Director:** checks returns, and sees the reports: what each MDA collected and paid in, returns outstanding
+  and the follow-up.
+
+## Planning, Research & Statistics
+
+- **Everyone:** *Ask for data* for figures you need, saying what for and by when. You are told when the data is sent.
+- **Heads of units:** *Annual plan* shows your unit's activities. After each quarter (within 10 days) use *Report
+  progress* on each: where it stands, per cent done, what was done, and any evidence.
+- **Planning officers:** draft the plan for the year and its activities by unit, and *Send to the Executive
+  Chairman*. Log requests for data that come by letter from outside the Service, take requests up, and close them
+  when the data is sent. Data for outside the Service goes for approval first (*Send for approval*).
+- **The Director of PRS:** approves or refuses releasing data outside the Service.
+- **The Executive Chairman:** approves the plan or returns it with what is to change. *Figures for the EC* gives the
+  month's revenue, non-tax revenue, the plan and the office work waiting, on one page; *PDF* prints it.
+
 ## Registry: visitors at the front desk
 
 *Records → Visitors (front desk)*: sign in each visitor for the EC or an ED (pick the office, or an appointment expected

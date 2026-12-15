@@ -41,6 +41,7 @@ files and approvals moving online between directorates.
 | 18 | HR appraisal, promotion and ID cards: the yearly appraisal opened by HR for every officer, with a self-assessment, scores on ten factors by the reporting officer, the countersigning officer's view, and the officer's signature as seen (or a disagreement settled by HR); the appraisal form (PDF); the promotion exercise: officers due by years on grade, with their appraisal scores, open cases, penalties and the examination, recommended by HR and approved by the EC, then put on the records with a promotion letter (PDF); staff ID cards asked for, approved, printed with the photo and a QR code, handed over, replaced, renewed and withdrawn, with a public page to check a card; reminders and reports | **Done** |
 | 19 | Letters and records: standard letter and memo templates with the writer's details filled in and blanks to complete before sending; outgoing letters emailed with copies (cc), the enclosures within a size limit, a log of every email and *Email again*; the text of attachments and scans read so they can be searched (OCR when Tesseract is installed); one search across documents, files, papers, dispatches, circulars, meetings, staff, taxpayers and the case registers, each by its own access rules; retention rules by kind of file, closed files due listed for review, the archive with box and shelf, and destruction only on a list approved by the EC, with a certificate (PDF); a weekly reminder | **Done** |
 | 20 | Public Relations and Security: requests to PR from any unit; press releases drafted, approved by the EC (or the head of PR, by setting), issued with a signed release on the letterhead (PDF), withdrawn if need be; publicity campaigns approved by the EC, with their calendar items and a report at the end; the publication calendar by month; media coverage with tone and responses; the gate log of visitors, vehicles and contractors; gate passes for property leaving the premises, approved by the head of unit and checked out and back at the gate (PDF); incident reports from any member of staff, investigated and closed by the head of Security (PDF); the keys register with keys signed out and due back each evening; reminders and reports | **Done** |
+| 21 | Non-tax revenue and planning: the register of MDAs that collect fees for the State, with their revenue items, contact and desk officer; their monthly (or quarterly) returns, checked by a second officer and queried if need be; returns outstanding by MDA, reminder letters on the letterhead (PDF) and a follow-up log of calls, visits and letters; the annual plan, its activities by unit approved by the EC (PDF), and quarterly progress reported by the heads of units; requests for data from units and from outside the Service, with approval before data leaves the Service; one page of figures for the EC (revenue, non-tax revenue, the plan and office work), with CSV and PDF; reminders and reports | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -1881,6 +1882,64 @@ and give their staff the *PR officer* or *security officer* role. Who approves p
 return time and the other periods are under *Settings → Public Relations and Security*. If the units have other
 abbreviations, set `EOFFICE_PR_DEPARTMENT` and `EOFFICE_SECURITY_DEPARTMENT` in `.env`.
 
+## What Phase 21 contains: non-tax revenue and planning
+
+Non-Tax Revenue is the department NTRD and Planning, Research & Statistics is PRSD (set by `EOFFICE_NTR_DEPARTMENT`
+and `EOFFICE_PLANNING_DEPARTMENT`). Their Directors, and staff with the *non-tax revenue officer* or *planning
+officer* role, do the work.
+
+- **The register of MDAs** (*Non-Tax Revenue → MDAs*): each ministry, department or agency that collects fees for the
+  State, what it collects, whom to write to, whether it sends a return each month or each quarter, from which period,
+  and the desk officer who follows it up. An MDA that stops collecting is marked so and owes nothing more.
+- **Returns:** a return for each period (collected, paid into the State's account, the receipts or tellers, the
+  papers), due on the 15th of the following month (*Settings*). Another officer, or the Director, checks it: accepts
+  it or queries it with a note, which goes back to the desk officer; corrected figures send it back to be checked.
+  *Returns* lists those waiting to be checked; *MDAs → Behind* those with periods outstanding.
+- **Follow-up:** *Send a reminder letter* for the periods outstanding gives a numbered letter on the letterhead
+  (NTRD/REM) for the Director to sign, with a date to reply (14 days); the letter is closed by itself once those
+  returns come in. Calls, visits, meetings and letters in or out are logged with a date to follow up.
+- **The annual plan** (*Planning → Annual plan*): Planning drafts each year's plan, its activities by unit (objective,
+  indicator, target, quarters, budget) and sends it to the EC, who approves or returns it with a note. Once approved,
+  the head of each unit reports progress on its activities each quarter (status, per cent done, the evidence); the
+  plan prints on the letterhead (PDF). Heads of units see their own activities; the EC, EDs and Planning see it all.
+- **Requests for data:** any member of staff asks Planning for data (*Ask for data*); Planning logs requests from
+  outside the Service from their letters. Requests are numbered (PRSD/DR), due within 5 working days unless a date is
+  given, assigned to an officer, and closed when the data is sent or the request declined. Data for a body outside the
+  Service goes first to the Director of PRS (or the EC, by setting) for approval to release.
+- **Figures for the EC** (*Planning → Figures for the EC*, for the EC, EDs and Planning): one page for a month:
+  revenue collected against target for the month and the year, office returns accepted, non-tax revenue paid in by
+  MDA and returns outstanding, the plan by unit, and office work waiting today (documents held too long, replies owed,
+  meeting actions, audit findings, purchases, trips to retire, help desk, incidents, requests for data, staff and
+  leave). Exported as CSV or PDF.
+- **Reminders:** `ntr:reminders` (weekdays, 09:06) tells desk officers of follow-ups due, officers of returns waiting
+  more than 5 working days to be checked, and, on Mondays and the day after returns fall due, desk officers and the
+  Director of MDAs behind. `planning:reminders` (weekdays, 09:08) tells heads of units at the start of each quarter,
+  and on the last of the 10 days allowed, which activities still need a report; officers of requests for data due
+  tomorrow or late; approvers of data waiting for release; and, on Mondays, the EC of a plan waiting.
+- **Reports:** Non-Tax Revenue: remittances by MDA, returns outstanding, follow-up; Planning: the plan, progress
+  reports, requests for data; each by dates, with CSV and PDF export.
+- **Dashboard and sidebar:** both units see their own panel and sections; the EC sees the plan to approve and the
+  figures; every member of staff has *Ask for data*, and heads of units *Annual plan*.
+- **Demo data:** DEMO-0073 (Director, Non-Tax Revenue), DEMO-0074 (officer), DEMO-0075 (Director, PRS), DEMO-0076
+  (planning officer). Six MDAs (one quarterly, one no longer collecting) with their returns since June, one waiting to
+  be checked and one queried, one MDA behind with a reminder letter past its reply date; this year's plan approved,
+  with progress by six units (one at risk, one behind, one done) and next year's with the EC; five requests for data
+  (one from DEMO-0013, one from outside waiting for DEMO-0075's approval). DEMO-0068, the head of PR, is now Maimuna
+  Bashir, so no two demo Directors share a name.
+
+### Upgrading an existing install to Phase 21
+
+```bash
+php artisan migrate                                          # MDAs, returns, follow-up, plans, requests for data
+php artisan db:seed --class=RolesAndPermissionsSeeder --force   # non-tax revenue and planning officer roles
+php artisan optimize
+```
+
+Then make the Directors of Non-Tax Revenue and of Planning, Research & Statistics the heads of NTRD and PRSD
+(*Admin → Directorates*), give their staff the *non-tax revenue officer* or *planning officer* role, and add the MDAs.
+The due day of returns, the days to check them and to reply to a reminder, the days to report on the plan and to
+answer a request for data, and who approves releasing data are under *Settings → Non-Tax Revenue and Planning*.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -1905,7 +1964,7 @@ replies due and overdue, replies awaited past their date) and `diary:programme` 
 for each office, engagements for those invited, appointment requests waiting) and `travel:reminders` (weekdays, 08:35: travel to recommend or approve, advances to pay,
 retirements to check, due and overdue) and `internal-audit:reminders` (weekdays, 08:40: audit query replies and finding
 responses due and overdue, actions to verify, vouchers waiting for the check, audits running late) and `procurement:reminders` (weekdays, 08:45: requests waiting for a
-decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC) and `pr:reminders` (weekdays, 09:02: requests not taken up, releases to approve, calendar items not recorded, coverage needing a response, campaign reports due) and `security:reminders` (weekdays, 08:17: property not back on gate passes, incidents not assigned; with `--keys` at 18:40, keys not returned). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
+decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC) and `pr:reminders` (weekdays, 09:02: requests not taken up, releases to approve, calendar items not recorded, coverage needing a response, campaign reports due) and `security:reminders` (weekdays, 08:17: property not back on gate passes, incidents not assigned; with `--keys` at 18:40, keys not returned) and `ntr:reminders` (weekdays, 09:06: follow-ups due, returns to check, MDAs behind) and `planning:reminders` (weekdays, 09:08: quarterly progress reports, requests for data due, data waiting for approval, a plan waiting for the EC). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -2123,4 +2182,11 @@ app/Services/Security/{SecurityService,SecurityPdf,SecurityReportService}.php
 app/Services/Concerns/KeepsUnitTrail.php   the trail, comments and notices shared by both units
 app/Http/Controllers/{PublicRelations,Security}/
 app/Console/Commands/{PrReminders,SecurityReminders}.php
+app/Models/{NtrMda,NtrReturn,NtrFollowUp}.php   Non-Tax Revenue
+app/Models/{AnnualPlan,PlanActivity,PlanUpdate,DataRequest}.php   Planning
+app/Support/{NtrAccess,PlanningAccess}.php   who sees and decides what
+app/Services/NonTaxRevenue/{NtrService,NtrReportService}.php
+app/Services/Planning/{PlanningService,FiguresService,UnitPdf,PlanningReportService}.php   FiguresService builds the EC's page
+app/Http/Controllers/{NonTaxRevenue,Planning}/
+app/Console/Commands/{NtrReminders,PlanningReminders}.php
 ```

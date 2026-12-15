@@ -3,11 +3,15 @@
 namespace Tests\Feature;
 
 use App\Enums\AuditOutcome;
+use App\Enums\DataRequestStatus;
+use App\Enums\NtrReturnStatus;
+use App\Enums\PlanStatus;
 use App\Enums\PressReleaseStatus;
 use App\Enums\Rank;
 use App\Enums\ReturnStatus;
 use App\Models\AgendaItem;
 use App\Models\AgentCommission;
+use App\Models\AnnualPlan;
 use App\Models\AppointmentRequest;
 use App\Models\Appraisal;
 use App\Models\AppraisalCycle;
@@ -22,6 +26,7 @@ use App\Models\BudgetAllocation;
 use App\Models\BudgetLine;
 use App\Models\Circular;
 use App\Models\Committee;
+use App\Models\DataRequest;
 use App\Models\Delegation;
 use App\Models\Department;
 use App\Models\DiaryEntry;
@@ -58,11 +63,15 @@ use App\Models\LetterTemplate;
 use App\Models\MediaCoverage;
 use App\Models\Meeting;
 use App\Models\MeetingAction;
+use App\Models\NtrFollowUp;
+use App\Models\NtrMda;
+use App\Models\NtrReturn;
 use App\Models\Objection;
 use App\Models\OffenceTicket;
 use App\Models\OfficeFile;
 use App\Models\OutreachEvent;
 use App\Models\Payment;
+use App\Models\PlanActivity;
 use App\Models\Plate;
 use App\Models\Posting;
 use App\Models\PrCampaign;
@@ -143,10 +152,13 @@ class SeederTest extends TestCase
 
         $this->assertSame(1, User::ofRank(Rank::ExecutiveChairman)->count());
         $this->assertSame(4, User::ofRank(Rank::ExecutiveDirector)->count());
-        $this->assertSame(13, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes, Taxpayer Service, ICT, the heads of Internal Audit, Human Capital Management, Public Relations and Security');
+        $this->assertSame(15, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes, Taxpayer Service, ICT, the heads of Internal Audit, Human Capital Management, Public Relations and Security, Non-Tax Revenue and Planning');
+        $this->assertSame(User::ofRank(Rank::Director)->count(), User::ofRank(Rank::Director)->distinct()->count('name'), 'no two Directors share a name');
         $this->assertSame('DEMO-0061', Directorate::where('abbreviation', 'IAU')->sole()->head->staff_id);
         $this->assertSame('DEMO-0068', Directorate::where('abbreviation', 'PRU')->sole()->head->staff_id);
         $this->assertSame('DEMO-0070', Directorate::where('abbreviation', 'SEU')->sole()->head->staff_id);
+        $this->assertSame('DEMO-0073', Directorate::where('abbreviation', 'NTRD')->sole()->head->staff_id);
+        $this->assertSame('DEMO-0075', Directorate::where('abbreviation', 'PRSD')->sole()->head->staff_id);
         $this->assertSame(2, User::role(Roles::AUDITOR)->count());
         $this->assertSame(1, User::role(Roles::HR)->count());
         $this->assertSame(1, User::role(Roles::REGISTRY)->count());
@@ -429,6 +441,21 @@ class SeederTest extends TestCase
         $this->assertSame(2, GateEntry::onPremises()->count());
         $this->assertSame(1, GatePass::get()->filter->isOverdue()->count());
         $this->assertSame(3, SecurityIncident::count());
+
+        // Non-Tax Revenue and Planning (returns and progress reports depend on the date the demo is seeded)
+        $this->assertSame(1, User::role(Roles::NTR_OFFICER)->count());
+        $this->assertSame(1, User::role(Roles::PLANNING_OFFICER)->count());
+        $this->assertSame(6, NtrMda::count());
+        $this->assertSame(1, NtrMda::where('is_active', false)->count());
+        $this->assertSame(1, NtrReturn::where('status', NtrReturnStatus::Queried->value)->count());
+        $this->assertSame(1, NtrReturn::where('status', NtrReturnStatus::Received->value)->count());
+        $this->assertNotEmpty(NtrMda::where('abbreviation', 'MCTI')->sole()->outstandingPeriods());
+        $this->assertSame(1, NtrFollowUp::whereNotNull('number')->count(), 'one reminder letter');
+        $this->assertSame(PlanStatus::Approved, AnnualPlan::where('year', now()->year)->sole()->status);
+        $this->assertSame(PlanStatus::Submitted, AnnualPlan::where('year', now()->year + 1)->sole()->status);
+        $this->assertSame(10, PlanActivity::count());
+        $this->assertSame(5, DataRequest::count());
+        $this->assertSame('DEMO-0075', DataRequest::where('status', DataRequestStatus::AwaitingApproval->value)->sole()->approver->staff_id);
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -457,5 +484,8 @@ class SeederTest extends TestCase
         $this->assertSame(3, PressRelease::count());
         $this->assertSame(8, SecurityKey::count());
         $this->assertSame(3, SecurityIncident::count());
+        $this->assertSame(6, NtrMda::count());
+        $this->assertSame(2, AnnualPlan::count());
+        $this->assertSame(5, DataRequest::count());
     }
 }

@@ -115,6 +115,8 @@ return [
     'internal_audit_department' => env('EOFFICE_INTERNAL_AUDIT_DEPARTMENT', 'IAU'),
     'pr_department' => env('EOFFICE_PR_DEPARTMENT', 'PRU'),
     'security_department' => env('EOFFICE_SECURITY_DEPARTMENT', 'SEU'),
+    'ntr_department' => env('EOFFICE_NTR_DEPARTMENT', 'NTRD'),
+    'planning_department' => env('EOFFICE_PLANNING_DEPARTMENT', 'PRSD'),
     'internal_audit_query_days' => 10,
     'internal_audit_response_days' => 10,
     'internal_audit_voucher_check' => '0',
@@ -208,6 +210,13 @@ return [
     'campaign_report_days' => 14,
     'gate_names' => 'Main gate, Back gate',
     'key_return_time' => '18:00',
+    // Non-Tax Revenue and Planning (Phase 21)
+    'ntr_return_due_day' => 15,
+    'ntr_check_days' => 5,
+    'ntr_reminder_reply_days' => 14,
+    'plan_update_days' => 10,
+    'data_request_days' => 5,
+    'data_release_approver' => 'head',
 
     'scan_text_enabled' => env('EOFFICE_SCAN_TEXT', true) ? '1' : '0',
     'ocr_language' => 'eng',

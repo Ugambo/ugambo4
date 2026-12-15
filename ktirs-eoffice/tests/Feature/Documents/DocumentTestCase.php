@@ -8,11 +8,13 @@ use App\Models\Department;
 use App\Models\Directorate;
 use App\Models\Document;
 use App\Models\User;
+use App\Notifications\OfficeNotice;
 use App\Services\DocumentWorkflow;
 use App\Support\DemoSignature;
 use App\Support\Roles;
 use App\Support\SignatureImage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -113,6 +115,21 @@ abstract class DocumentTestCase extends TestCase
         $this->flow()->send($doc, $author, $author, $to, 'Please see.');
 
         return $doc->fresh();
+    }
+
+    /** Every OfficeNotice sent under Notification::fake() links to a route that builds with its parameters. */
+    protected function assertNoticeLinksBuild(): void
+    {
+        $n = 0;
+        foreach (Notification::sentNotifications() as $byKey) {
+            foreach ($byKey as $byClass) {
+                foreach ($byClass[OfficeNotice::class] ?? [] as $sent) {
+                    $this->assertNotEmpty(route($sent['notification']->route, $sent['notification']->params));
+                    $n++;
+                }
+            }
+        }
+        $this->assertGreaterThan(0, $n, 'No notice was sent.');
     }
 
     protected function composePayload(array $overrides = []): array

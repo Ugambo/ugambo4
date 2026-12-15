@@ -497,6 +497,34 @@
         </section>
     @endif
 
+    @if($planningPanel)
+        @php $pp21 = $planningPanel; @endphp
+        <section class="card mt-6">
+            <div class="card-header"><h3 class="font-semibold">{{ $pp21['ntr'] ? 'Non-Tax Revenue' : 'Planning' }}</h3>
+                @if($pp21['figures'])<a href="{{ route('figures') }}" class="text-sm text-brand-700 hover:underline">Figures for the EC</a>@endif</div>
+            <dl class="grid grid-cols-2 gap-4 p-4 text-sm sm:grid-cols-5">
+                @if($pp21['ntr'])
+                    <div><dt class="text-gray-500">Returns to check</dt><dd class="text-2xl font-bold {{ $pp21['returnsToCheck'] ? 'text-gold-800' : '' }}"><a href="{{ route('ntr.returns.index') }}" class="hover:underline">{{ $pp21['returnsToCheck'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">MDAs behind with returns</dt><dd class="text-2xl font-bold {{ $pp21['mdasBehind'] ? 'text-red-700' : '' }}"><a href="{{ route('ntr.mdas.index', ['show' => 'behind']) }}" class="hover:underline">{{ $pp21['mdasBehind'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Follow-ups due</dt><dd class="text-2xl font-bold {{ $pp21['followUpsDue'] ? 'text-red-700' : '' }}"><a href="{{ route('ntr.follow-ups.index', ['show' => 'due']) }}" class="hover:underline">{{ $pp21['followUpsDue'] }}</a></dd></div>
+                @endif
+                @if($pp21['planToDecide'])
+                    <div><dt class="text-gray-500">Annual plan to approve</dt><dd class="text-2xl font-bold text-gold-800"><a href="{{ route('planning.plans.index') }}" class="hover:underline">{{ $pp21['planToDecide'] }}</a></dd></div>
+                @endif
+                @if($pp21['dataToApprove'])
+                    <div><dt class="text-gray-500">Data to approve for release</dt><dd class="text-2xl font-bold text-gold-800"><a href="{{ route('planning.requests.index', ['status' => 'awaiting_approval']) }}" class="hover:underline">{{ $pp21['dataToApprove'] }}</a></dd></div>
+                @endif
+                @if($pp21['toReport'])
+                    <div><dt class="text-gray-500">Plan activities to report on this quarter</dt><dd class="text-2xl font-bold text-gold-800"><a href="{{ route('planning.plans.show', $pp21['plan']) }}" class="hover:underline">{{ $pp21['toReport'] }}</a></dd></div>
+                @endif
+                @if($pp21['planner'])
+                    <div><dt class="text-gray-500">Requests for data open</dt><dd class="text-2xl font-bold"><a href="{{ route('planning.requests.index') }}" class="hover:underline">{{ $pp21['dataOpen'] }}</a></dd></div>
+                    <div><dt class="text-gray-500">Annual plan {{ today()->year }}</dt><dd class="font-semibold">@if($pp21['plan'])<a href="{{ route('planning.plans.show', $pp21['plan']) }}" class="hover:underline">{{ $pp21['plan']->status->label() }}</a>@else<a href="{{ route('planning.plans.index') }}" class="hover:underline">Not started</a>@endif</dd></div>
+                @endif
+            </dl>
+        </section>
+    @endif
+
     @if($recordsPanel)
         @php $rp = $recordsPanel; @endphp
         <section class="card mt-6">
