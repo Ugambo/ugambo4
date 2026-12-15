@@ -119,6 +119,11 @@ class StaffRecord extends Model
         return $this->hasMany(Appraisal::class);
     }
 
+    public function attendanceDays(): HasMany
+    {
+        return $this->hasMany(AttendanceDay::class)->orderByDesc('work_date');
+    }
+
     public function idCards(): HasMany
     {
         return $this->hasMany(IdCard::class)->orderByDesc('id');

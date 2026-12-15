@@ -148,6 +148,9 @@ in *Admin → Settings → Organisation*.
 | Apply for leave | *New document → Leave application*. It goes to your Director, then HR grants it. |
 | Ask HR for something (letter, record change, …) | *New document → HR request*. |
 | See your HR record | *Staff → My HR record*. |
+| Clock in and out | *Clock in* on the dashboard banner when you arrive, *Clock out* when you leave (or *Staff → Attendance*). Hours are 08:00–16:00 with 15 minutes' grace. *My attendance* shows your days this month. |
+| Explain lateness or an absence | You are told when you were late, left early, were absent or did not clock out. Explain it under *Staff → Attendance → To explain* within two working days; HR decides and tells you. |
+| Say you were on official duty outside the office | *Staff → Attendance*, *Official duty outside the office*: the days, where and the work. Your head confirms it. Approved travel and granted leave count on their own. |
 | Read circulars | *Staff → Circulars* (a number shows unread ones). |
 | Report a computer, printer or network problem | *ICT → My ICT requests*. You can rate the fix afterwards. |
 | See the equipment issued to you | *ICT → My equipment*. |
@@ -174,6 +177,9 @@ in *Admin → Settings → Organisation*.
   document of your units, so you can follow up work you are not holding.
 - **Sign and approve** needs your signature and PIN (Profile).
 - Leave applications of your staff come to you to approve before HR grants them.
+- **Attendance** (*Staff → Attendance*): confirm your people's official duty outside the office (*Outside duty*), see
+  who is in today (*Daily register*, also on your dashboard), the month on one page (*Monthly register*, CSV or PDF)
+  and the *Summary* for any period. *Record a day* for someone who could not clock in, with the reason.
 - Your dashboard shows your units' pending and overdue items. Chase overdue items: reminders go out every weekday.
 - Directors who run a unit with its own register (Part 3) also see that unit's menus and reports.
 
@@ -360,6 +366,21 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
 - **ICT / Super Admin:** the card's colours, the line under the name of the Service, the terms on the back and the
   name and title of the signatory are under *Settings → ID card design*. Upload the signature (a PNG with a clear
   background) under *Logo, office stamp and ID card signature*.
+
+## Attendance: HR
+
+- **Settings** (ICT or Super Admin, *Settings → Attendance*): the hours, the grace, the days to explain, the ranks that
+  do not clock in, the office networks (if clocking in should only work in the office), and *Mark absences from*.
+  Nobody is marked absent before that date is set.
+- **Each working day** is closed after hours: those who did not clock in are marked on leave, on outside duty (or
+  approved travel) or absent, and asked to explain. Public holidays in Settings are skipped.
+- **Exceptions** (*Staff → Attendance → Exceptions*): read the explanation and decide: *Excused*, *Official duty
+  outside*, *Counted as leave* (an absence: one day of annual leave is recorded), *Warned*, *Query* (then issue it
+  from *Discipline*) or *No further action*. The officer is told. You cannot decide on your own attendance.
+- **Record a day** for anyone, with the reason (a forgotten clock-in, no computer, a paper register). The daily
+  register shows who recorded it.
+- **Registers:** daily (CSV), monthly (CSV, or PDF to print and file) and the summary by officer (CSV). Internal
+  audit and the EC can read them too.
 
 ## Public Relations
 

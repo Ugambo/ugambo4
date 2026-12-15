@@ -90,6 +90,12 @@ final class WorkingDays
         return $d;
     }
 
+    /** A weekday that is not a public holiday. */
+    public static function isWorkingDay(CarbonInterface $day): bool
+    {
+        return ! $day->isWeekend() && ! isset(self::holidays()[$day->toDateString()]);
+    }
+
     /** @return array<string,bool> */
     private static function holidays(): array
     {

@@ -181,6 +181,14 @@ return [
     'promotion_skip_grades' => '11',
     'id_card_valid_years' => 4,
     'id_card_notice_days' => 30,
+    // Attendance (Phase 24)
+    'attendance_starts_on' => null,
+    'attendance_work_start' => '08:00',
+    'attendance_work_end' => '16:00',
+    'attendance_grace_minutes' => 15,
+    'attendance_explain_days' => 2,
+    'attendance_exempt' => 'ec',
+    'attendance_networks' => null,
     // ID card design (Phase 23): the portrait card of the earlier KTIRS-DAS system
     'id_card_primary' => '#1266B1',
     'id_card_dark' => '#103B68',

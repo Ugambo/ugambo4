@@ -17,6 +17,9 @@ use App\Models\Appraisal;
 use App\Models\AppraisalCycle;
 use App\Models\Assessment;
 use App\Models\Attachment;
+use App\Models\AttendanceDay;
+use App\Models\AttendanceException;
+use App\Models\AttendanceOutsideDuty;
 use App\Models\AuditCase;
 use App\Models\AuditCaseEvent;
 use App\Models\AuditPlan;
@@ -91,6 +94,7 @@ use App\Models\RoadTaxDay;
 use App\Models\SecurityIncident;
 use App\Models\SecurityKey;
 use App\Models\ServiceCase;
+use App\Models\Setting;
 use App\Models\SmsMessage;
 use App\Models\StaffRecord;
 use App\Models\StateRemittance;
@@ -186,7 +190,7 @@ class SeederTest extends TestCase
         $this->assertSame(0, User::where('staff_id', 'like', 'DEMO-%')->whereDoesntHave('staffRecord')->count());
         $this->assertSame(6, StaffRecord::whereNull('user_id')->count());
         $this->assertSame(8, LeaveType::count());
-        $this->assertSame(1, LeaveRecord::count());
+        $this->assertSame(1, LeaveRecord::where('note', 'not like', 'Absence on %')->orWhereNull('note')->count());
         $this->assertSame(1, Posting::where('status', 'scheduled')->count());
         $this->assertSame(1, Document::where('type', 'leave')->count());
 
@@ -468,6 +472,13 @@ class SeederTest extends TestCase
         $this->assertCount(2, app(RemittanceService::class)->overdue());
         $this->assertSame(['DEMO-0001', 'DEMO-0032'], User::where('sms_alerts', true)->orderBy('staff_id')->pluck('staff_id')->all());
         $this->assertSame(0, SmsMessage::count(), 'seeding sends no text messages');
+
+        // Attendance: two weeks of days, exceptions explained and decided, outside duty waiting for the head
+        $this->assertGreaterThan(100, AttendanceDay::count());
+        $this->assertTrue(AttendanceException::where('status', 'explained')->exists());
+        $this->assertTrue(AttendanceException::where('status', 'resolved')->exists());
+        $this->assertSame('DEMO-0010', AttendanceOutsideDuty::where('status', 'pending')->sole()->confirmer->staff_id);
+        $this->assertNotNull(Setting::get('attendance_starts_on'));
         $this->assertSame(10, PlanActivity::count());
         $this->assertSame(5, DataRequest::count());
         $this->assertSame('DEMO-0075', DataRequest::where('status', DataRequestStatus::AwaitingApproval->value)->sole()->approver->staff_id);
@@ -477,11 +488,13 @@ class SeederTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
         $users = User::count();
+        $attendance = AttendanceDay::count();
 
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame($users, User::count());
-        $this->assertSame(1, LeaveRecord::count());
+        $this->assertSame(1, LeaveRecord::where('note', 'not like', 'Absence on %')->orWhereNull('note')->count());
+        $this->assertSame($attendance, AttendanceDay::count());
         $this->assertSame(5, Dispatch::count());
         $this->assertSame(9, DiaryEntry::count());
         $this->assertSame(10, TravelRequest::count());

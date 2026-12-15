@@ -24,7 +24,23 @@
             <div><dt class="sr-only">Today</dt><dd class="font-semibold">{{ now()->format('l, j F Y') }}</dd><dd class="text-xs text-brand-200">Today</dd></div>
             <div><dt class="sr-only">System</dt><dd class="font-semibold">{{ \App\Models\Setting::get('org_short_name') }} e-Office</dd><dd class="text-xs text-brand-200">System</dd></div>
         </dl>
+        @if($clock)
+            @php $cd = $clock['day']; @endphp
+            <div class="relative mt-5 flex flex-wrap items-center gap-3 border-t border-white/15 pt-4 text-sm sm:absolute sm:right-6 sm:top-6 sm:mt-0 sm:border-0 sm:pt-0" aria-label="Attendance">
+                <span class="text-brand-100">
+                    @if($cd?->clock_in_at) In {{ $cd->clock_in_at->format('H:i') }}@if($cd->clock_out_at) · out {{ $cd->clock_out_at->format('H:i') }}@endif
+                    @elseif($cd) {{ $cd->status->label() }}
+                    @else Not clocked in @endif
+                </span>
+                @if(! $cd?->clock_in_at)
+                    <form method="POST" action="{{ route('attendance.clock-in') }}">@csrf<button class="inline-flex items-center gap-1.5 rounded-lg bg-gold-400 px-4 py-2 font-semibold text-brand-950 shadow hover:bg-gold-300"><x-icon name="clock" class="h-4 w-4" /> Clock in</button></form>
+                @elseif(! $cd->clock_out_at)
+                    <form method="POST" action="{{ route('attendance.clock-out') }}">@csrf<button class="inline-flex items-center gap-1.5 rounded-lg border border-white/40 px-4 py-2 font-semibold text-white hover:bg-white/10"><x-icon name="logout" class="h-4 w-4" /> Clock out</button></form>
+                @endif
+            </div>
+        @endif
     </section>
+    @error('clock')<p class="form-error -mt-4 mb-4">{{ $message }}</p>@enderror
 
     @if($actingFor->isNotEmpty())
         <div class="mb-6 rounded-md border border-gold-300 bg-gold-50 px-4 py-3 text-sm text-gold-800">
@@ -82,6 +98,23 @@
                 @endforeach
             </div>
         </section>
+
+        @if($attendancePanel)
+            <section class="card">
+                <div class="card-header"><h3 class="flex items-center gap-2 font-semibold"><x-icon name="clock" class="h-4 w-4 text-brand-600" /> Attendance today</h3><a href="{{ route('attendance.register') }}" class="text-sm text-brand-700 hover:underline">Register</a></div>
+                <dl class="grid grid-cols-3 gap-2 px-4 py-3 text-center text-sm">
+                    <div><dt class="text-xs text-gray-500">In</dt><dd class="text-xl font-bold">{{ $attendancePanel['in'] }}<span class="text-xs font-normal text-gray-400">/{{ $attendancePanel['expected'] }}</span></dd></div>
+                    <div><dt class="text-xs text-gray-500">Late</dt><dd class="text-xl font-bold text-gold-700">{{ $attendancePanel['late'] }}</dd></div>
+                    <div><dt class="text-xs text-gray-500">Away</dt><dd class="text-xl font-bold">{{ $attendancePanel['away'] }}</dd></div>
+                </dl>
+                @if($attendancePanel['to_decide'] || $attendancePanel['to_confirm'])
+                    <div class="flex flex-wrap gap-3 border-t border-gray-100 px-4 py-2 text-xs">
+                        @if($attendancePanel['to_decide'])<a href="{{ route('attendance.exceptions') }}" class="text-brand-700 hover:underline">{{ $attendancePanel['to_decide'] }} explained, to decide</a>@endif
+                        @if($attendancePanel['to_confirm'])<a href="{{ route('attendance.outside') }}" class="text-brand-700 hover:underline">{{ $attendancePanel['to_confirm'] }} outside duty to confirm</a>@endif
+                    </div>
+                @endif
+            </section>
+        @endif
 
         <section class="card">
             <div class="card-header"><h3 class="font-semibold">Recent circulars</h3><a href="{{ route('circulars.index') }}" class="text-sm text-brand-700 hover:underline">All circulars</a></div>

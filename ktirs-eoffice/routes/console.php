@@ -62,6 +62,9 @@ Schedule::command('pr:reminders')->weekdays()->at('09:02');
 Schedule::command('security:reminders')->weekdays()->at('08:17');
 Schedule::command('ntr:reminders')->weekdays()->at('09:06');
 Schedule::command('planning:reminders')->weekdays()->at('09:08');
+// Attendance: reminders in the morning; each working day is closed after hours (absences marked, exceptions raised)
+Schedule::command('attendance:reminders')->weekdays()->at('09:10');
+Schedule::command('attendance:close-day')->weekdays()->at('17:35')->withoutOverlapping(30);
 // After the key return time in Settings (18:00 by default)
 Schedule::command('security:reminders --keys')->weekdays()->at('18:40');
 

@@ -106,6 +106,12 @@
         <div class="space-y-1">
             <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Staff</p>
             <x-sidebar-link route="hr.my-record" icon="id-card" label="My HR record" />
+            @if($user->staffRecord || \App\Support\AttendanceAccess::seesRegister($user))
+                <x-sidebar-link route="attendance.index" match="attendance.*" icon="clock" label="Attendance"
+                                :count="((\App\Support\AttendanceAccess::isManager($user) ? \App\Models\AttendanceException::where('status', 'explained')->count() : 0)
+                                    + \App\Models\AttendanceOutsideDuty::where('status', 'pending')->where('confirmer_id', $user->id)->count()
+                                    + ($user->staffRecord ? \App\Models\AttendanceException::where('staff_record_id', $user->staffRecord->id)->where('status', 'open')->count() : 0)) ?: null" />
+            @endif
             @php
                 $trainingManager = \App\Support\TrainingAccess::isManager($user);
                 $trainingCount = \App\Models\TrainingNomination::query()->where(fn ($q) => $q

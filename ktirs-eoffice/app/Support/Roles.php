@@ -210,6 +210,12 @@ final class Roles
     /** Approve, print and hand over staff ID cards; record cards returned, lost or withdrawn. */
     public const MANAGE_ID_CARDS = 'manage id cards';
 
+    /** Resolve attendance exceptions, correct days, record attendance for any officer. */
+    public const MANAGE_ATTENDANCE = 'manage attendance';
+
+    /** Read everyone's attendance (registers and reports). */
+    public const VIEW_ATTENDANCE = 'view attendance';
+
     /** Read the full nominal roll (without editing). */
     public const VIEW_STAFF = 'view staff records';
 
@@ -290,12 +296,12 @@ final class Roles
                 self::VIEW_AUDIT_LOG,
                 self::MANAGE_TEMPLATES,
             ],
-            self::HR => [self::HANDLE_HR, self::MANAGE_STAFF, self::VIEW_STAFF, self::MANAGE_TRAINING, self::MANAGE_APPRAISAL, self::MANAGE_ID_CARDS],
+            self::HR => [self::HANDLE_HR, self::MANAGE_STAFF, self::VIEW_STAFF, self::MANAGE_TRAINING, self::MANAGE_APPRAISAL, self::MANAGE_ID_CARDS, self::MANAGE_ATTENDANCE, self::VIEW_ATTENDANCE],
             self::REGISTRY => [self::MANAGE_REGISTRY, self::MANAGE_FILES, self::MANAGE_TEMPLATES],
             self::SECRETARY => [],
             // Explicit audit rights over non-confidential documents. Confidential
             // access is a separate permission granted directly to a named user.
-            self::AUDITOR => [self::DO_INTERNAL_AUDIT, self::VIEW_INTERNAL_AUDIT, self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG, self::VIEW_STAFF, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX, self::VIEW_ICT, self::VIEW_TRANSPORT, self::VIEW_PROCUREMENT, self::VIEW_SECURITY, self::VIEW_NTR, self::VIEW_PLANNING],
+            self::AUDITOR => [self::DO_INTERNAL_AUDIT, self::VIEW_INTERNAL_AUDIT, self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG, self::VIEW_STAFF, self::VIEW_ATTENDANCE, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX, self::VIEW_ICT, self::VIEW_TRANSPORT, self::VIEW_PROCUREMENT, self::VIEW_SECURITY, self::VIEW_NTR, self::VIEW_PLANNING],
             self::STOREKEEPER => [self::MANAGE_STORES, self::VIEW_STORES],
             self::REVENUE_ACCOUNTING => [self::MANAGE_REVENUE, self::VIEW_REVENUE, self::VIEW_ROAD_TAX, self::VIEW_TAX_ADMIN, self::VIEW_NTR],
             self::ACCOUNTS => [self::MANAGE_FINANCE, self::VIEW_FINANCE],
@@ -315,7 +321,7 @@ final class Roles
             self::LEGAL_OFFICER => [self::DO_LEGAL, self::VIEW_LEGAL],
             self::LEGAL_MANAGER => [self::MANAGE_LEGAL, self::DO_LEGAL, self::VIEW_LEGAL],
             self::INTERNAL_AUDIT_MANAGER => [self::MANAGE_INTERNAL_AUDIT, self::DO_INTERNAL_AUDIT, self::VIEW_INTERNAL_AUDIT, self::AUDIT_DOCUMENTS, self::VIEW_AUDIT_LOG,
-                self::VIEW_STAFF, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX, self::VIEW_ICT, self::VIEW_TRANSPORT, self::VIEW_PROCUREMENT, self::VIEW_SECURITY, self::VIEW_NTR, self::VIEW_PLANNING],
+                self::VIEW_STAFF, self::VIEW_ATTENDANCE, self::VIEW_STORES, self::VIEW_REVENUE, self::VIEW_FINANCE, self::VIEW_ROAD_TAX, self::VIEW_ICT, self::VIEW_TRANSPORT, self::VIEW_PROCUREMENT, self::VIEW_SECURITY, self::VIEW_NTR, self::VIEW_PLANNING],
             self::PROCUREMENT_OFFICER => [self::DO_PROCUREMENT, self::VIEW_PROCUREMENT],
             self::PROCUREMENT_MANAGER => [self::MANAGE_PROCUREMENT, self::DO_PROCUREMENT, self::VIEW_PROCUREMENT],
             self::DISCIPLINE_OFFICER => [self::MANAGE_DISCIPLINE, self::VIEW_STAFF],

@@ -44,6 +44,7 @@ files and approvals moving online between directorates.
 | 21 | Non-tax revenue and planning: the register of MDAs that collect fees for the State, with their revenue items, contact and desk officer; their monthly (or quarterly) returns, checked by a second officer and queried if need be; returns outstanding by MDA, reminder letters on the letterhead (PDF) and a follow-up log of calls, visits and letters; the annual plan, its activities by unit approved by the EC (PDF), and quarterly progress reported by the heads of units; requests for data from units and from outside the Service, with approval before data leaves the Service; one page of figures for the EC (revenue, non-tax revenue, the plan and office work), with CSV and PDF; reminders and reports | **Done** |
 | 22 | Finishing touches and go-live checks: a strict content security policy (no inline scripts); the EC's P.A. keeps the EDs' diaries too; ICT equipment disposed of only after approval (the EC, by setting the ED or the Director); Revenue Accounting's payments into the State account by month and revenue head, a monthly schedule certified by the Director and sent to the Accountant-General, and its acknowledgment; text message (SMS) alerts for what cannot wait, by opt-in; the whole suite and the demo data checked on MySQL/MariaDB | **Done** |
 | 23 | The look of the earlier KTIRS-DAS system: the staff ID card in its portrait design (front and back, blue bands, photo, staff ID number, Directorate, department and unit, employment date, expiry, blood group, card number; on the back the terms, emergency contact, QR check, address and the Executive Chairman's signature), with its colours, wording and signature as settings and a preview on the card's page; blood group on the HR record; the sidebar with the person's card and office, a trail and a large title on every page, the dashboard banner, figures with icons and quick actions, the split sign-in page, and the Inter font served by the e-Office | **Done** |
+| 24 | Attendance: clocking in and out (from the dashboard or *Attendance*), working hours 08:00–16:00 with 15 minutes' grace, lateness and leaving early recorded; each working day closed after hours (absent, on leave, on confirmed outside duty or approved travel; weekends and public holidays skipped); officers explain, HR decides (excused, outside duty, a day of leave, warned, query, no further action); official duty outside the office confirmed by the head; days recorded or corrected by HR or the head; daily and monthly registers (CSV, PDF) and a summary by officer | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -2026,6 +2027,48 @@ php artisan optimize
 `public/build` is in the repository (with the font). Then upload the signature for the cards and check the colours
 and wording under *Admin → Settings → ID card design*, and add blood groups to the staff records.
 
+## What Phase 24 contains: attendance
+
+- **Clocking in and out.** Every officer with a login and an HR record clocks in and out on *Attendance* or from the
+  dashboard banner. The day's times, time worked, minutes late and minutes left early are recorded with the
+  computer's address. *Settings → Attendance*: the working hours (08:00–16:00), the minutes of grace (15), the
+  working days to explain (2), which ranks do not clock in (the EC by default; or the EC and EDs; or also the
+  Directors; or nobody), and, if wanted, the office networks clocking in is allowed from (addresses or ranges,
+  e.g. `10.20.0.0/16`; blank allows anywhere).
+- **The start date.** *Mark absences from* (a date) switches the rules on. Before it, clocking in only records times;
+  from it, lateness beyond the grace, leaving early, absence and a missing clock-out become exceptions.
+- **Closing the day.** After hours on working days (`attendance:close-day`, 17:35), everyone who must clock in and
+  did not is marked *on leave* (granted leave), *outside duty* (confirmed outside duty, or approved travel), or
+  *absent*. A clock-in with no clock-out is an exception. Weekends and the public holidays in Settings are skipped.
+  A missed day can be closed with `php artisan attendance:close-day --date=YYYY-MM-DD`.
+- **Explaining and deciding.** The officer is told and explains on *My attendance* within the days allowed. HR
+  (*Exceptions*) decides: excused, official duty outside, counted as a day of annual leave (an absence only), warned,
+  query (issued from Discipline) or no further action. Excused, outside duty and leave clear the day. HR never
+  decides on their own attendance.
+- **Official duty outside the office.** An officer says where and why (up to 31 days, up to 30 days back); their head
+  (or the ED over them, or the EC) confirms it. A head recording it for someone under them confirms it at once.
+  Confirming it clears absence and lateness on those days.
+- **Recording a day.** HR, or a head for the people under them, records or corrects a day (no computer, a forgotten
+  clock-in), with the reason. The record shows who entered it; absence or lateness that no longer stands is closed.
+- **Registers and reports.** The daily register (who came, when, who is away; CSV), the monthly register (a code for
+  each officer and day: P present, L late, A absent, LV leave, OD outside duty, E excused; CSV and an A4 landscape
+  PDF), and the summary for any period (days present, late, absent, on leave, on duty outside, minutes late, average
+  arrival, share on time; CSV). HR, internal audit and the EC see everyone; heads see their own people.
+- **Reminders.** `attendance:reminders` (weekdays, 09:10): explanations due today, explanations for HR to decide and
+  those not given in time, outside duty waiting more than a day for the head.
+
+### Upgrading an existing install to Phase 24
+
+```bash
+php artisan migrate                                               # attendance days, exceptions, outside duty
+php artisan db:seed --class=RolesAndPermissionsSeeder --force     # "manage attendance", "view attendance"
+php artisan optimize
+```
+
+Then, under *Admin → Settings → Attendance*, check the hours and the ranks that do not clock in, set the office
+networks if clocking in should only work in the office, and set *Mark absences from* to the day attendance starts
+counting. Until that date is set nobody is marked absent.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -2050,7 +2093,7 @@ replies due and overdue, replies awaited past their date) and `diary:programme` 
 for each office, engagements for those invited, appointment requests waiting) and `travel:reminders` (weekdays, 08:35: travel to recommend or approve, advances to pay,
 retirements to check, due and overdue) and `internal-audit:reminders` (weekdays, 08:40: audit query replies and finding
 responses due and overdue, actions to verify, vouchers waiting for the check, audits running late) and `procurement:reminders` (weekdays, 08:45: requests waiting for a
-decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC) and `pr:reminders` (weekdays, 09:02: requests not taken up, releases to approve, calendar items not recorded, coverage needing a response, campaign reports due) and `security:reminders` (weekdays, 08:17: property not back on gate passes, incidents not assigned; with `--keys` at 18:40, keys not returned) and `ntr:reminders` (weekdays, 09:06: follow-ups due, returns to check, MDAs behind) and `planning:reminders` (weekdays, 09:08: quarterly progress reports, requests for data due, data waiting for approval, a plan waiting for the EC) and `revenue:remittance-reminders` (weekdays, 07:54: months not fully paid into the State account or without a schedule sent). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
+decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC) and `pr:reminders` (weekdays, 09:02: requests not taken up, releases to approve, calendar items not recorded, coverage needing a response, campaign reports due) and `security:reminders` (weekdays, 08:17: property not back on gate passes, incidents not assigned; with `--keys` at 18:40, keys not returned) and `ntr:reminders` (weekdays, 09:06: follow-ups due, returns to check, MDAs behind) and `planning:reminders` (weekdays, 09:08: quarterly progress reports, requests for data due, data waiting for approval, a plan waiting for the EC) and `revenue:remittance-reminders` (weekdays, 07:54: months not fully paid into the State account or without a schedule sent) and `attendance:reminders` (weekdays, 09:10: explanations due, explanations to decide, outside duty to confirm); `attendance:close-day` (weekdays, 17:35) closes each working day (absences, leave, outside duty, missing clock-outs). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -2078,7 +2121,7 @@ app/Support/{SignatureImage,SigningGuard}.php          signature image cleaning;
 app/Http/Controllers/{SignatureController,DocumentPdfController,VerifyController}.php
 app/Models/{StaffRecord,Posting,LeaveType,LeaveRecord,...}.php   HR data; StaffRecord::syncToUser() keeps the login in step
 app/Policies/StaffRecordPolicy.php     who may see, see personal details of, and change a staff record
-app/Services/Hr/{PostingService,LeaveService,Handover,AccountProvisioner}.php
+app/Services/Hr/{PostingService,LeaveService,Handover,AccountProvisioner,AttendanceService}.php
 app/Http/Controllers/Hr/               roll, record tabs, import, postings, leave, leave types, overview and reports
 app/Console/Commands/{ApplyPostings,RetirementReminders}.php
 app/Models/Dispatch.php, app/Enums/{DeliveryMethod,DispatchStatus}.php   dispatch register

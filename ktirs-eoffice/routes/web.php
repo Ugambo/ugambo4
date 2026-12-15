@@ -29,6 +29,7 @@ use App\Http\Controllers\Finance\BudgetController;
 use App\Http\Controllers\Finance\FinanceReportController;
 use App\Http\Controllers\Finance\PaymentController;
 use App\Http\Controllers\Hr\AppraisalController;
+use App\Http\Controllers\Hr\AttendanceController;
 use App\Http\Controllers\Hr\DisciplineController;
 use App\Http\Controllers\Hr\HrCareerReportController;
 use App\Http\Controllers\Hr\HrCasesReportController;
@@ -218,6 +219,25 @@ Route::middleware('auth')->group(function () {
 
     // HR department: personnel records, postings, leave (access checked by StaffRecordPolicy)
     Route::get('/my-hr-record', MyRecordController::class)->name('hr.my-record');
+
+    // Attendance: clocking in and out, exceptions, official duty outside, registers (access in AttendanceAccess)
+    Route::prefix('attendance')->name('attendance.')->controller(AttendanceController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('clock-in', 'clockIn')->middleware('throttle:10,1')->name('clock-in');
+        Route::post('clock-out', 'clockOut')->middleware('throttle:10,1')->name('clock-out');
+        Route::post('exceptions/{exception}/explain', 'explain')->name('explain');
+        Route::get('exceptions', 'exceptions')->name('exceptions');
+        Route::post('exceptions/{exception}/resolve', 'resolve')->name('resolve');
+        Route::get('outside', 'outside')->name('outside');
+        Route::post('outside', 'askOutside')->middleware('throttle:20,1')->name('outside.store');
+        Route::post('outside/{duty}/decide', 'decideOutside')->name('outside.decide');
+        Route::post('outside/{duty}/cancel', 'cancelOutside')->name('outside.cancel');
+        Route::get('register', 'register')->name('register');
+        Route::get('month', 'month')->name('month');
+        Route::get('summary', 'summary')->name('summary');
+        Route::get('record', 'createRecord')->name('record');
+        Route::post('record', 'storeRecord')->name('record.store');
+    });
     Route::post('/documents/{document}/grant-leave', [LeaveController::class, 'grant'])->middleware('throttle:10,1')->name('documents.grant-leave');
     Route::prefix('hr')->name('hr.')->group(function () {
         Route::get('/', [HrController::class, 'dashboard'])->name('dashboard');

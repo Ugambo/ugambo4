@@ -36,6 +36,9 @@ use App\Models\Appraisal;
 use App\Models\AppraisalCycle;
 use App\Models\Assessment;
 use App\Models\Attachment;
+use App\Models\AttendanceDay;
+use App\Models\AttendanceException;
+use App\Models\AttendanceOutsideDuty;
 use App\Models\AuditCase;
 use App\Models\AuditEngagement;
 use App\Models\AuditQuery;
@@ -110,11 +113,13 @@ use App\Models\VoucherAuditCheck;
 use App\Services\Diary\DiaryService;
 use App\Services\Finance\BudgetService;
 use App\Services\Finance\PaymentService;
+use App\Services\Hr\AttendanceService;
 use App\Services\Records\RetentionService;
 use App\Services\Revenue\RemittanceService;
 use App\Services\Revenue\ReturnService;
 use App\Services\RoadTax\CollectionService;
 use App\Support\AppraisalAccess;
+use App\Support\AttendanceAccess;
 use App\Support\CorrespondenceAccess;
 use App\Support\DiaryAccess;
 use App\Support\DisciplineAccess;
@@ -168,11 +173,29 @@ class DashboardController extends Controller
             $user->staffRecord ? ['label' => 'Apply for leave', 'icon' => 'calendar', 'url' => route('documents.create', ['type' => 'leave'])] : null,
             ['label' => 'Requisition', 'icon' => 'cube', 'url' => route('documents.create', ['type' => 'store_requisition'])],
             ['label' => 'Travel request', 'icon' => 'truck', 'url' => route('travel.create')],
+            $user->staffRecord ? ['label' => 'My attendance', 'icon' => 'clock', 'url' => route('attendance.index')] : null,
             ['label' => 'My ID card', 'icon' => 'id-card', 'url' => route('hr.id-cards.index')],
             $user->staffRecord ? ['label' => 'My HR record', 'icon' => 'user', 'url' => route('hr.my-record')] : null,
             ['label' => 'My signature', 'icon' => 'key', 'url' => route('profile.signature.show')],
             ['label' => 'Search', 'icon' => 'search', 'url' => route('search.index')],
         ]));
+
+        // Attendance: clocking in from the banner, and a panel for HR and heads
+        $clock = $user->staffRecord ? ['day' => app(AttendanceService::class)->today($user->staffRecord)] : null;
+        $attendancePanel = null;
+        if (AttendanceAccess::seesRegister($user)) {
+            $people = AttendanceAccess::scopeStaff(AttendanceAccess::clockingStaff(), $user)->select('id');
+            $today = AttendanceDay::whereIn('staff_record_id', $people)->whereDate('work_date', today()->toDateString())
+                ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+            $attendancePanel = [
+                'expected' => (clone $people)->count(),
+                'in' => (int) ($today['present'] ?? 0) + (int) ($today['late'] ?? 0),
+                'late' => (int) ($today['late'] ?? 0),
+                'away' => (int) ($today['on_leave'] ?? 0) + (int) ($today['outside_duty'] ?? 0),
+                'to_decide' => AttendanceAccess::isManager($user) ? AttendanceException::where('status', 'explained')->count() : null,
+                'to_confirm' => AttendanceOutsideDuty::where('status', 'pending')->where('confirmer_id', $user->id)->count(),
+            ];
+        }
 
         $awaiting = (clone $inbox)->inboxOrder()->with('holder', 'creator', 'directorate', 'latestTransfer.from')->withCount('attachments')->limit(8)->get();
 
@@ -537,6 +560,8 @@ class DashboardController extends Controller
             'user' => $user,
             'myWork' => $myWork,
             'quick' => $quick,
+            'clock' => $clock,
+            'attendancePanel' => $attendancePanel,
             'awaiting' => $awaiting,
             'orgWide' => $orgWide,
             'oldest' => $oldest,
