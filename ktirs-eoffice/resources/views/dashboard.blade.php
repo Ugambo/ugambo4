@@ -1,22 +1,30 @@
-<x-app-layout title="Dashboard">
+<x-app-layout title="Dashboard" plain>
     <x-slot name="header">Dashboard</x-slot>
 
     @php
         $tones = [
-            'brand' => 'border-brand-600 text-brand-700',
-            'slate' => 'border-slate-500 text-slate-700',
-            'red' => 'border-red-500 text-red-700',
-            'gold' => 'border-gold-500 text-gold-700',
+            'brand' => 'bg-brand-50 text-brand-700',
+            'slate' => 'bg-slate-100 text-slate-700',
+            'red' => 'bg-red-50 text-red-600',
+            'gold' => 'bg-gold-50 text-gold-700',
         ];
+        $hour = (int) now()->format('G');
+        $greeting = $hour < 12 ? 'Good morning' : ($hour < 16 ? 'Good afternoon' : 'Good evening');
     @endphp
 
-    <div class="mb-6">
-        <h2 class="text-xl font-semibold text-gray-900">Welcome, {{ $user->name }}</h2>
-        <p class="text-sm text-gray-500">
-            {{ $user->designation ?: $user->rank->label() }}@if($user->directorate && ! str_contains((string) $user->designation, $user->directorate->name)) · {{ $user->directorate->name }}@endif
-            · {{ now()->format('l, j F Y') }}
-        </p>
-    </div>
+    {{-- Banner, as on the earlier KTIRS-DAS dashboard --}}
+    <section class="relative mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 px-6 py-6 text-white shadow-md">
+        <div aria-hidden="true" class="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/5"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute -bottom-24 right-24 h-56 w-56 rounded-full bg-gold-400/10"></div>
+        <h1 class="relative text-xl font-bold tracking-tight sm:text-2xl">{{ \App\Models\Setting::get('org_name') }}</h1>
+        <p class="relative mt-1 text-sm text-brand-100">{{ $greeting }}, {{ $user->name }}</p>
+        <dl class="relative mt-5 grid grid-cols-2 gap-x-8 gap-y-3 text-sm sm:flex sm:flex-wrap">
+            <div><dt class="sr-only">Role</dt><dd class="font-semibold">{{ $user->designation ?: $user->rank->label() }}</dd><dd class="text-xs text-brand-200">Your role</dd></div>
+            <div><dt class="sr-only">Scope</dt><dd class="font-semibold">{{ $user->scopeLabel() }}</dd><dd class="text-xs text-brand-200">Your office</dd></div>
+            <div><dt class="sr-only">Today</dt><dd class="font-semibold">{{ now()->format('l, j F Y') }}</dd><dd class="text-xs text-brand-200">Today</dd></div>
+            <div><dt class="sr-only">System</dt><dd class="font-semibold">{{ \App\Models\Setting::get('org_short_name') }} e-Office</dd><dd class="text-xs text-brand-200">System</dd></div>
+        </dl>
+    </section>
 
     @if($actingFor->isNotEmpty())
         <div class="mb-6 rounded-md border border-gold-300 bg-gold-50 px-4 py-3 text-sm text-gold-800">
@@ -38,24 +46,40 @@
         </div>
     @endif
 
-    <section aria-label="My work" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <section aria-label="My work" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         @foreach($myWork as $item)
-            <a href="{{ route($item['route']) }}" class="card border-l-4 {{ $tones[$item['tone']] }} p-4 transition hover:shadow-md">
-                <div class="text-3xl font-bold">{{ $item['value'] }}</div>
-                <div class="mt-1 text-xs font-medium text-gray-600 sm:text-sm">{{ $item['label'] }}</div>
+            <a href="{{ route($item['route']) }}" class="card flex items-center gap-4 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl {{ $tones[$item['tone']] }}"><x-icon :name="$item['icon']" class="h-6 w-6" /></span>
+                <span class="min-w-0">
+                    <span class="block font-mono text-2xl font-bold leading-none text-gray-900">{{ $item['value'] }}</span>
+                    <span class="mt-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-600">{{ $item['label'] }}</span>
+                    <span class="block text-xs text-gray-400">{{ $item['sub'] }}</span>
+                </span>
             </a>
         @endforeach
     </section>
 
     <div class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <section class="card xl:col-span-2">
-            <div class="card-header"><h3 class="font-semibold">Awaiting my action</h3><a href="{{ route('inbox.index') }}" class="text-sm text-brand-700 hover:underline">Open inbox</a></div>
+            <div class="card-header"><h3 class="flex items-center gap-2 font-semibold"><x-icon name="inbox" class="h-4 w-4 text-brand-600" /> Awaiting my action</h3><a href="{{ route('inbox.index') }}" class="text-sm text-brand-700 hover:underline">Open inbox</a></div>
             <div class="card-body space-y-2">
                 @forelse($awaiting as $doc)
                     <x-doc.card :document="$doc" mode="inbox" :sla="$sla" />
                 @empty
                     <p class="text-sm text-gray-500">Nothing is waiting for you. <a href="{{ route('documents.create') }}" class="text-brand-700 underline">Write a memo</a>.</p>
                 @endforelse
+            </div>
+        </section>
+
+        <div class="space-y-6">
+        <section class="card">
+            <div class="card-header"><h3 class="flex items-center gap-2 font-semibold"><x-icon name="squares" class="h-4 w-4 text-brand-600" /> Quick actions</h3></div>
+            <div class="card-body grid grid-cols-2 gap-2">
+                @foreach($quick as $q)
+                    <a href="{{ $q['url'] }}" class="flex items-center gap-2 rounded-lg border border-brand-200 px-3 py-2 text-sm font-medium text-brand-800 transition hover:border-brand-400 hover:bg-brand-50">
+                        <x-icon :name="$q['icon']" class="h-4 w-4 shrink-0 text-brand-600" /> <span class="truncate">{{ $q['label'] }}</span>
+                    </a>
+                @endforeach
             </div>
         </section>
 
@@ -77,6 +101,7 @@
                 @endforelse
             </ul>
         </section>
+        </div>
     </div>
 
     @if($orgWide)

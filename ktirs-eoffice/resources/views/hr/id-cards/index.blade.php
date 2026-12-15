@@ -51,7 +51,7 @@
                     @if($manager && $list->getCollection()->contains(fn ($c) => in_array($c->status->value, ['approved', 'printed'], true)))
                         <div class="flex flex-wrap items-center gap-2 border-t border-gray-100 px-4 py-3 text-sm">
                             <button form="print" class="btn-primary btn-sm">Print the cards ticked</button>
-                            <span class="text-xs text-gray-500">One card prints on card-sized pages for a card printer; several print on A4 to cut out. Cards printed are marked ready to collect.</span>
+                            <span class="text-xs text-gray-500">One card prints on card-sized pages for a card printer; several print on A4, nine to a page, to cut out. Cards printed are marked ready to collect.</span>
                             @error('cards')<p class="form-error w-full">{{ $message }}</p>@enderror
                         </div>
                     @endif

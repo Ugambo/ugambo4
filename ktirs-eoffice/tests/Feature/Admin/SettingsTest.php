@@ -68,6 +68,30 @@ class SettingsTest extends TestCase
         $this->actingAs(User::factory()->create())->get(route('admin.settings.stamp'))->assertForbidden();
     }
 
+    public function test_id_card_design_settings_and_signature(): void
+    {
+        Storage::fake('local');
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->put(route('admin.settings.update'), $this->values(['id_card_primary' => 'blue']))->assertSessionHasErrors('id_card_primary');
+        $this->actingAs($admin)->put(route('admin.settings.update'), $this->values([
+            'id_card_primary' => '#0A7A3B', 'id_card_signatory_name' => 'Alhaji Sample Signatory',
+            'id_card_signature' => UploadedFile::fake()->image('signature.png', 300, 100),
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertSame('#0A7A3B', Setting::get('id_card_primary'));
+        $path = Setting::get('id_card_signature_path');
+        $this->assertStringStartsWith('branding/id_card_signature-', $path);
+        Storage::disk('local')->assertExists($path);
+        $this->actingAs($admin)->get(route('admin.settings.edit'))->assertOk()->assertSee('ID card design')->assertSee('Signature on ID cards');
+        $this->actingAs($admin)->get(route('admin.settings.card-signature'))->assertOk();
+        $this->actingAs(User::factory()->create())->get(route('admin.settings.card-signature'))->assertForbidden();
+
+        $this->actingAs($admin)->put(route('admin.settings.update'), $this->values(['remove_id_card_signature' => '1']))->assertSessionHasNoErrors();
+        $this->assertNull(Setting::get('id_card_signature_path'));
+        Storage::disk('local')->assertMissing($path);
+    }
+
     public function test_a_non_image_disguised_as_png_is_rejected(): void
     {
         $fake = UploadedFile::fake()->createWithContent('logo.png', '<?php echo "hi";');

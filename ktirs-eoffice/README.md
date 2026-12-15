@@ -43,6 +43,7 @@ files and approvals moving online between directorates.
 | 20 | Public Relations and Security: requests to PR from any unit; press releases drafted, approved by the EC (or the head of PR, by setting), issued with a signed release on the letterhead (PDF), withdrawn if need be; publicity campaigns approved by the EC, with their calendar items and a report at the end; the publication calendar by month; media coverage with tone and responses; the gate log of visitors, vehicles and contractors; gate passes for property leaving the premises, approved by the head of unit and checked out and back at the gate (PDF); incident reports from any member of staff, investigated and closed by the head of Security (PDF); the keys register with keys signed out and due back each evening; reminders and reports | **Done** |
 | 21 | Non-tax revenue and planning: the register of MDAs that collect fees for the State, with their revenue items, contact and desk officer; their monthly (or quarterly) returns, checked by a second officer and queried if need be; returns outstanding by MDA, reminder letters on the letterhead (PDF) and a follow-up log of calls, visits and letters; the annual plan, its activities by unit approved by the EC (PDF), and quarterly progress reported by the heads of units; requests for data from units and from outside the Service, with approval before data leaves the Service; one page of figures for the EC (revenue, non-tax revenue, the plan and office work), with CSV and PDF; reminders and reports | **Done** |
 | 22 | Finishing touches and go-live checks: a strict content security policy (no inline scripts); the EC's P.A. keeps the EDs' diaries too; ICT equipment disposed of only after approval (the EC, by setting the ED or the Director); Revenue Accounting's payments into the State account by month and revenue head, a monthly schedule certified by the Director and sent to the Accountant-General, and its acknowledgment; text message (SMS) alerts for what cannot wait, by opt-in; the whole suite and the demo data checked on MySQL/MariaDB | **Done** |
+| 23 | The look of the earlier KTIRS-DAS system: the staff ID card in its portrait design (front and back, blue bands, photo, staff ID number, Directorate, department and unit, employment date, expiry, blood group, card number; on the back the terms, emergency contact, QR check, address and the Executive Chairman's signature), with its colours, wording and signature as settings and a preview on the card's page; blood group on the HR record; the sidebar with the person's card and office, a trail and a large title on every page, the dashboard banner, figures with icons and quick actions, the split sign-in page, and the Inter font served by the e-Office | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -1992,6 +1993,39 @@ messages add the `SMS_*` settings from `.env.example` to `.env` (`SMS_DRIVER=htt
 run `php artisan optimize`, and use *Send a test text to me* on *Admin → System health*. ICT items already proposed for
 disposal before this update need the approver's decision before the disposal can be recorded.
 
+## What Phase 23 contains: the look of the earlier KTIRS-DAS system
+
+- **The staff ID card in the old design.** A portrait card (CR80, 54 × 85.6 mm), front and back:
+  - Front: the blue band with the logo, "Official staff identification", the name of the Service and the line under
+    it; the photo (or the officer's initials); the name, designation and staff ID number; the Directorate, the
+    department and unit, the employment date, the expiry date and the blood group; the card number in the foot band.
+  - Back: *Important information* (the terms), the staff ID and the emergency contact and phone (the first next of
+    kin on the HR record), the QR code to check the card, the address of the Service, and the signature, name and
+    title of the person who signs the cards (the Executive Chairman unless another name is set).
+  - One card prints on two card-sized pages for a card printer; several print on A4, nine to a page, the backs
+    mirrored for two-sided printing.
+  - The card's page shows it: as printed, or, before printing, as it will print from the HR record now. What a card
+    shows is fixed when it is printed; a card printed before this update takes the new lines from the record.
+  - *Settings → ID card design*: the two colours, the line under the name of the Service, the terms, and the name and
+    title of the signatory. The signature is uploaded with the logo and the stamp.
+- **Blood group** on the HR record (one of the eight groups), seen by HR and the officer, and printed on the card.
+- **Screens in the old style.** The sidebar shows the person signed in, their role and their office, the page they
+  are on marked in gold, and *Sign out* at the foot. Every page has a trail (Home / section / list) and a large
+  title. The dashboard opens with a banner (the Service, a greeting, the person's role and office, the date), the
+  figures with icons, and *Quick actions* (new memo, leave, requisition, travel, ID card, HR record, signature,
+  search). The sign-in page is in two halves, as before. The Inter font is served by the e-Office itself.
+- Kept as they were: the official letterhead, the internal memo and the KTT 44 payment voucher (the samples given).
+
+### Upgrading an existing install to Phase 23
+
+```bash
+php artisan migrate        # blood group on the HR record
+php artisan optimize
+```
+
+`public/build` is in the repository (with the font). Then upload the signature for the cards and check the colours
+and wording under *Admin → Settings → ID card design*, and add blood groups to the staff records.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -2207,6 +2241,8 @@ app/Models/{AppraisalCycle,Appraisal,PromotionExercise,PromotionCandidate,IdCard
 app/Support/{AppraisalAccess,IdCardAccess}.php   who fills in, reports, countersigns, settles; who manages cards
 app/Services/Hr/{AppraisalService,PromotionService,IdCardService}.php   the appraisal steps, the promotion exercise, card requests to hand-over
 app/Services/Hr/{AppraisalPdf,PromotionLetterPdf,IdCardPdf,HrCareerReportService}.php   the form, the letter, the cards, reports
+app/Services/Hr/IdCardDesign.php + resources/views/pdf/partials/id-card-*.blade.php   the portrait ID card (PDF and preview), Phase 23
+app/Support/Breadcrumbs.php   the trail above each page title, from the route name
 app/Http/Controllers/Hr/{AppraisalController,PromotionController,IdCardController,HrCareerReportController}.php
 app/Http/Controllers/IdCardVerifyController.php   the public page a card's QR code opens
 app/Console/Commands/CareerReminders.php

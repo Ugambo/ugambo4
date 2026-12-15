@@ -117,15 +117,10 @@ class IdCardService
 
                     continue;
                 }
-                $staff = $card->staff->loadMissing('directorate', 'department');
                 $card->forceFill([
                     'status' => IdCardStatus::Printed, 'printed_by' => $by->id, 'printed_at' => now(), 'issued_on' => today()->toDateString(),
                     'expires_on' => today()->addYears((int) Setting::get('id_card_valid_years', 4))->subDay()->toDateString(),
-                    'details' => [
-                        'name' => trim(($staff->title ? $staff->title.' ' : '').$staff->first_name.' '.($staff->other_names ? mb_substr($staff->other_names, 0, 1).'. ' : '').$staff->surname),
-                        'staff_number' => $staff->file_number, 'designation' => $staff->designation ?: $staff->rank?->label(),
-                        'department' => $staff->directorate?->name, 'unit' => $staff->department?->name, 'grade' => $staff->grade_level, 'gender' => $staff->gender,
-                    ],
+                    'details' => app(IdCardDesign::class)->details($card->staff),
                 ])->save();
                 $this->event($card, $by, 'Printed: valid until '.$card->expires_on->format('j M Y').'.');
                 $this->tell([$card->user], $by, 'Your ID card is ready', 'Collect it from HR. Bring your old card, if you have one.', 'hr.id-cards.show', [$card->id], $card->number);

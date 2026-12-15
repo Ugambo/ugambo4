@@ -44,6 +44,7 @@
             <div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-4">
                 <x-form.input name="date_of_birth" label="Date of birth" type="date" :value="$date('date_of_birth')" />
                 <x-form.select name="marital_status" label="Marital status" :options="$marital" :value="$staff->marital_status" placeholder="—" />
+                <x-form.select name="blood_group" label="Blood group" :options="$bloodGroups" :value="$staff->blood_group" placeholder="—" help="Printed on the ID card" />
                 <x-form.input name="nin" label="NIN" :value="$staff->nin" inputmode="numeric" maxlength="11" />
                 <x-form.input name="alt_phone" label="Other phone" type="tel" :value="$staff->alt_phone" />
                 <x-form.input name="nationality" label="Nationality" :value="$staff->nationality" />

@@ -2,9 +2,9 @@
 @php $active = request()->routeIs(...(array) ($match ?? $route)); @endphp
 <a href="{{ route($route) }}"
    @class([
-       'group flex items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium transition',
-       'bg-brand-800 text-white' => $active,
-       'text-brand-100 hover:bg-brand-800/60 hover:text-white' => ! $active,
+       'group flex items-center gap-3 rounded-md border-l-[3px] px-3 py-1.5 text-sm font-medium transition',
+       'border-gold-400 bg-white/15 text-white' => $active,
+       'border-transparent text-brand-100 hover:bg-white/10 hover:text-white' => ! $active,
    ])
    @if($active) aria-current="page" @endif>
     <x-icon :name="$icon" class="h-5 w-5 shrink-0 {{ $active ? 'text-gold-300' : 'text-brand-300 group-hover:text-gold-300' }}" />

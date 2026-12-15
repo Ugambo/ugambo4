@@ -17,6 +17,7 @@ class SettingsController extends Controller
     private const IMAGES = [
         'logo_path' => 'logo',
         'stamp_path' => 'stamp',
+        'id_card_signature_path' => 'id_card_signature',
     ];
 
     public function edit(): View
@@ -31,6 +32,7 @@ class SettingsController extends Controller
             'values' => $values,
             'hasLogo' => (bool) Setting::get('logo_path'),
             'hasStamp' => (bool) Setting::get('stamp_path'),
+            'hasCardSignature' => (bool) Setting::get('id_card_signature_path'),
         ]);
     }
 
@@ -77,9 +79,20 @@ class SettingsController extends Controller
     /** Preview of the office stamp, for administrators only. */
     public function stamp(): Response
     {
-        $path = Setting::get('stamp_path');
+        return $this->image('stamp_path', 'stamp');
+    }
+
+    /** Preview of the signature printed on ID cards, for administrators only. */
+    public function cardSignature(): Response
+    {
+        return $this->image('id_card_signature_path', 'signature');
+    }
+
+    private function image(string $key, string $name): Response
+    {
+        $path = Setting::get($key);
         abort_unless($path && Storage::disk('local')->exists($path), 404);
 
-        return Storage::disk('local')->response($path, 'stamp', ['Cache-Control' => 'no-store, private']);
+        return Storage::disk('local')->response($path, $name, ['Cache-Control' => 'no-store, private']);
     }
 }

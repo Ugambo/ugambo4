@@ -476,6 +476,19 @@ class User extends Authenticatable
         return $this->name.($parts ? ' ('.implode(', ', $parts).')' : '');
     }
 
+    /** What the person's work covers, for the badge under their name in the sidebar. */
+    public function scopeLabel(): string
+    {
+        if ($this->rank === Rank::ExecutiveChairman) {
+            return 'Whole Service';
+        }
+        if ($this->rank === Rank::ExecutiveDirector) {
+            return ExecutiveDirectorate::where('ed_user_id', $this->id)->value('name') ?? 'Executive Directorate';
+        }
+
+        return $this->department?->name ?? $this->directorate?->name ?? 'Whole Service';
+    }
+
     public function initials(): string
     {
         $words = preg_split('/\s+/', trim($this->name)) ?: [];

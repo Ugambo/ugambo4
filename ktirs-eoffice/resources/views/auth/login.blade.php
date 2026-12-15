@@ -1,6 +1,6 @@
 <x-guest-layout>
-    <h2 class="mb-1 text-lg font-semibold text-gray-900">Sign in</h2>
-    <p class="mb-4 text-sm text-gray-500">Use your official email address or staff ID.</p>
+    <h2 class="text-center text-2xl font-bold tracking-tight text-brand-900">Staff sign in</h2>
+    <p class="mb-6 text-center text-sm text-gray-500">Use your official email address or staff ID.</p>
 
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
@@ -19,9 +19,9 @@
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        <div class="flex items-center justify-between gap-3 pt-1">
+        <div class="text-right">
             <a class="text-sm text-brand-700 underline hover:text-brand-900" href="{{ route('password.request') }}">Forgot your password?</a>
-            <x-primary-button>Sign in</x-primary-button>
         </div>
+        <x-primary-button class="w-full justify-center py-2.5">Sign in</x-primary-button>
     </form>
 </x-guest-layout>

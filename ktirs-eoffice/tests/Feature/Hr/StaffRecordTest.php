@@ -70,6 +70,17 @@ class StaffRecordTest extends HrTestCase
         $this->actingAs($this->hr2)->get(route('hr.staff.edit', $own))->assertOk();
     }
 
+    public function test_blood_group_is_one_of_the_eight_groups(): void
+    {
+        $record = $this->record($this->staffA);
+        $base = ['file_number' => $record->file_number, 'surname' => 'Abdullahi', 'first_name' => 'Kabir', 'rank' => 'staff'];
+
+        $this->actingAs($this->hr)->put(route('hr.staff.update', $record), $this->payload($base + ['blood_group' => 'C+']))->assertSessionHasErrors('blood_group');
+        $this->actingAs($this->hr)->put(route('hr.staff.update', $record), $this->payload($base + ['blood_group' => 'AB-']))->assertSessionHasNoErrors();
+        $this->assertSame('AB-', $record->fresh()->blood_group);
+        $this->actingAs($this->hr)->get(route('hr.staff.show', $record))->assertOk()->assertSee('Blood group')->assertSee('AB-');
+    }
+
     public function test_editing_the_record_updates_the_login_account(): void
     {
         $record = $this->record($this->staffA);

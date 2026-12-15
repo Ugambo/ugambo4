@@ -148,4 +148,55 @@ class IdCardTest extends DocumentTestCase
         $this->actingAs($this->hr)->get(route('hr.career-reports', ['report' => 'id-cards']))->assertOk();
         $this->actingAs($this->hr)->get(route('dashboard'))->assertOk()->assertSee('ID cards asked for');
     }
+
+    public function test_the_card_is_the_portrait_design_with_blood_group_and_emergency_contact(): void
+    {
+        $record = $this->records[$this->staffA->id];
+        $record->forceFill(['blood_group' => 'O+', 'date_of_first_appointment' => '2012-06-01'])->save();
+        $record->nextOfKin()->create(['name' => 'Amina Bello', 'relationship' => 'Wife', 'phone' => '08030000001']);
+        $this->givePhoto($this->staffA);
+        $this->actingAs($this->staffA)->post(route('hr.id-cards.store'), [])->assertSessionHasNoErrors();
+        $card = IdCard::firstOrFail();
+        $this->actingAs($this->hr)->post(route('hr.id-cards.decide', $card), ['action' => 'approve']);
+
+        // Before printing, the card's page draws it from the HR record
+        $this->actingAs($this->staffA)->get(route('hr.id-cards.show', $card))->assertOk()
+            ->assertSee('Preview from the HR record now')->assertSee('STAFF ID NUMBER')->assertSee('KT'.$this->staffA->id)
+            ->assertSee('O+')->assertSee('01/06/2012')->assertSee('Amina Bello (Wife)')->assertSee('NOT YET ISSUED')
+            ->assertSee('Signature not configured')->assertSee('The EC');
+
+        $this->actingAs($this->hr)->post(route('hr.id-cards.print'), ['cards' => [$card->id]])->assertOk()->assertHeader('content-type', 'application/pdf');
+        $card->refresh();
+        $this->assertSame(['O+', '01/06/2012', 'Amina Bello (Wife)', '08030000001'],
+            [$card->details['blood_group'], $card->details['employed_on'], $card->details['emergency_name'], $card->details['emergency_phone']]);
+
+        // What was printed stays on the card when the record changes
+        $record->forceFill(['blood_group' => 'A-'])->save();
+        $this->actingAs($this->staffA)->get(route('hr.id-cards.show', $card))->assertOk()->assertSee('As printed.')->assertSee('O+')->assertDontSee('>A-<', false)
+            ->assertSee('SCAN TO VERIFY')->assertSee($card->verification_code);
+
+        // A card printed before these lines existed takes them from the record
+        $card->forceFill(['details' => ['name' => 'Staff A', 'staff_number' => 'KT'.$this->staffA->id]])->save();
+        $this->actingAs($this->staffA)->get(route('hr.id-cards.show', $card))->assertOk()->assertSee('A-')->assertSee('Amina Bello (Wife)');
+    }
+
+    public function test_the_card_design_follows_the_settings(): void
+    {
+        Setting::put('id_card_primary', '#0A7A3B');
+        Setting::put('id_card_terms', 'Return this card to HR when you leave the Service.');
+        Setting::put('id_card_signatory_name', 'Alhaji Sample Signatory');
+        Setting::put('id_card_signatory_title', 'Executive Chairman');
+        Storage::disk('local')->put('branding/sig.png', UploadedFile::fake()->image('s.png', 120, 40)->getContent());
+        Setting::put('id_card_signature_path', 'branding/sig.png');
+        $this->actingAs($this->staffA)->post(route('hr.id-cards.store'), [])->assertSessionHasNoErrors();
+        $card = IdCard::firstOrFail();
+
+        $this->actingAs($this->staffA)->get(route('hr.id-cards.show', $card))->assertOk()
+            ->assertSee('#0A7A3B', false)->assertSee('Return this card to HR when you leave the Service.')
+            ->assertSee('Alhaji Sample Signatory')->assertDontSee('Signature not configured');
+
+        // A colour that is not a colour code never reaches the page
+        Setting::put('id_card_primary', 'red;}body{display:none');
+        $this->actingAs($this->staffA)->get(route('hr.id-cards.show', $card))->assertOk()->assertDontSee('display:none', false)->assertSee('#1266B1', false);
+    }
 }

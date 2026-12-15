@@ -1,15 +1,22 @@
+/* Inter, served from the e-Office itself (no outside font host: the CSP allows fonts from 'self' only) */
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer components {
-    .card { @apply bg-white rounded-lg border border-gray-200 shadow-sm; }
-    .card-header { @apply px-4 py-3 border-b border-gray-200 flex items-center justify-between gap-2; }
+    .card { @apply bg-white rounded-xl border border-gray-200/80 shadow-sm; }
+    .card-header { @apply px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2; }
+    .card-header h2, .card-header h3 { @apply text-brand-900; }
     .card-body { @apply p-4; }
 
     .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-md px-3.5 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50; }
     .btn-primary { @apply btn bg-brand-700 text-white hover:bg-brand-800 focus:ring-brand-500; }
-    .btn-secondary { @apply btn bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 focus:ring-brand-500; }
+    .btn-secondary { @apply btn bg-white text-brand-800 border border-brand-200 hover:bg-brand-50 hover:border-brand-300 focus:ring-brand-500; }
     .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700 focus:ring-red-500; }
     .btn-sm { @apply px-2.5 py-1.5 text-xs; }
 

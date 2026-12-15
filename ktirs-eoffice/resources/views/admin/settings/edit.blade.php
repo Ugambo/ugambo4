@@ -28,7 +28,7 @@
         @endforeach
 
         <div class="card">
-            <div class="card-header"><h2 class="font-semibold">Letterhead logo and office stamp</h2></div>
+            <div class="card-header"><h2 class="font-semibold">Logo, office stamp and ID card signature</h2></div>
             <div class="card-body grid grid-cols-1 gap-6 sm:grid-cols-2">
                 <div>
                     <label for="logo" class="form-label">Logo (PNG or JPG, max 2 MB)</label>
@@ -49,6 +49,18 @@
                     <p class="form-help">Placed on documents at final EC approval (Phase 3). Stored privately.</p>
                     @if($hasStamp)<x-form.checkbox name="remove_stamp" label="Remove the stamp" />@endif
                     @error('stamp')<p class="form-error">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label for="id_card_signature" class="form-label">Signature on ID cards (transparent PNG preferred)</label>
+                    @if($hasCardSignature)
+                        <img src="{{ route('admin.settings.card-signature') }}" alt="Current signature" class="my-2 h-16 w-40 rounded border border-gray-200 bg-white object-contain">
+                    @else
+                        <p class="my-2 text-sm text-gray-500">No signature uploaded yet. Cards then say “Signature not configured”.</p>
+                    @endif
+                    <input id="id_card_signature" name="id_card_signature" type="file" accept="image/png,image/jpeg" class="block w-full text-sm">
+                    <p class="form-help">Printed on the back of every staff ID card, above the name set under “ID card design”. Stored privately.</p>
+                    @if($hasCardSignature)<x-form.checkbox name="remove_id_card_signature" label="Remove the signature" />@endif
+                    @error('id_card_signature')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
             </div>
         </div>

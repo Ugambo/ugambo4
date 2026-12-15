@@ -350,9 +350,16 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
     letters are done in one step.
   - ID cards: approve requests, add photos to staff records, tick the cards and *Print*, and record the hand-over
     when the officer collects. End cards that are returned, lost or not returned by a leaver.
+  - Before printing, open the card to see how it will look. The blood group and employment date come from the HR
+    record, and the emergency contact from the first next of kin: correct the record first if anything is missing.
+    One card prints on card-sized pages for a card printer; several print on A4, nine to a page, to cut out (print
+    the backs page on the other side: each row is mirrored).
 - **Executive Chairman:** under *Promotions*, approve the list (tick any officer not approved, with a note) or
   return it to HR. You can read every appraisal.
 - **Anyone checking a card:** scan the QR code on the back. The page says whether the card is valid.
+- **ICT / Super Admin:** the card's colours, the line under the name of the Service, the terms on the back and the
+  name and title of the signatory are under *Settings → ID card design*. Upload the signature (a PNG with a clear
+  background) under *Logo, office stamp and ID card signature*.
 
 ## Public Relations
 

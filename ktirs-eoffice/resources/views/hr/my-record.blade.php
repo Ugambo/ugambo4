@@ -56,6 +56,7 @@
                     <div><dt class="text-gray-500">Date of birth</dt><dd class="font-medium">{{ $staff->date_of_birth?->format('j M Y') ?? '—' }}</dd></div>
                     <div><dt class="text-gray-500">State / LGA</dt><dd class="font-medium">{{ $staff->state_of_origin ?: '—' }}{{ $staff->lga ? ' / '.$staff->lga : '' }}</dd></div>
                     <div><dt class="text-gray-500">Phone</dt><dd class="font-medium">{{ $staff->phone ?: '—' }}</dd></div>
+                    <div><dt class="text-gray-500">Blood group</dt><dd class="font-medium">{{ $staff->blood_group ?: 'Not recorded' }}</dd></div>
                     <div><dt class="text-gray-500">First appointment</dt><dd class="font-medium">{{ $staff->date_of_first_appointment?->format('j M Y') ?? '—' }}</dd></div>
                     <div><dt class="text-gray-500">Present appointment</dt><dd class="font-medium">{{ $staff->date_of_present_appointment?->format('j M Y') ?? '—' }}</dd></div>
                     <div><dt class="text-gray-500">Confirmed</dt><dd class="font-medium">{{ $staff->date_of_confirmation?->format('j M Y') ?? 'Not recorded' }}</dd></div>

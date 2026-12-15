@@ -1287,6 +1287,7 @@ Route::middleware('auth')->group(function () {
             Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
             Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
             Route::get('settings/stamp', [SettingsController::class, 'stamp'])->name('settings.stamp');
+            Route::get('settings/id-card-signature', [SettingsController::class, 'cardSignature'])->name('settings.card-signature');
             Route::get('backups', [SystemController::class, 'backups'])->name('backups.index');
             Route::post('backups', [SystemController::class, 'requestBackup'])->middleware('throttle:5,10')->name('backups.store');
             Route::get('backups/{name}', [SystemController::class, 'download'])->where('name', 'ktirs-eoffice-[0-9-]+\.zip')

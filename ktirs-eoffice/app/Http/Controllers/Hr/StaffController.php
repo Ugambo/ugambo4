@@ -44,6 +44,8 @@ class StaffController extends Controller
 
     public const MARITAL = ['single' => 'Single', 'married' => 'Married', 'divorced' => 'Divorced', 'widowed' => 'Widowed'];
 
+    public const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
     public function index(Request $request): View|StreamedResponse
     {
         $this->authorize('viewAny', StaffRecord::class);
@@ -312,6 +314,7 @@ class StaffController extends Controller
             'employmentTypes' => EmploymentType::options(),
             'states' => array_combine(self::STATES, self::STATES),
             'marital' => self::MARITAL,
+            'bloodGroups' => array_combine(self::BLOOD_GROUPS, self::BLOOD_GROUPS),
         ];
     }
 
@@ -327,6 +330,7 @@ class StaffController extends Controller
             'gender' => ['required', 'in:male,female'],
             'date_of_birth' => ['nullable', 'date', 'before:'.today()->subYears(15)->toDateString(), 'after:1940-01-01'],
             'marital_status' => ['nullable', Rule::in(array_keys(self::MARITAL))],
+            'blood_group' => ['nullable', Rule::in(self::BLOOD_GROUPS)],
             'state_of_origin' => ['nullable', 'string', 'max:50'],
             'lga' => ['nullable', 'string', 'max:80'],
             'nationality' => ['nullable', 'string', 'max:50'],

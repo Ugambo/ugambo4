@@ -181,6 +181,13 @@ return [
     'promotion_skip_grades' => '11',
     'id_card_valid_years' => 4,
     'id_card_notice_days' => 30,
+    // ID card design (Phase 23): the portrait card of the earlier KTIRS-DAS system
+    'id_card_primary' => '#1266B1',
+    'id_card_dark' => '#103B68',
+    'id_card_heading' => 'Katsina State Government',
+    'id_card_terms' => 'This card remains the property of the issuing organization. If found, please return it to the address shown.',
+    'id_card_signatory_name' => null,
+    'id_card_signatory_title' => 'Executive Chairman',
     'meeting_action_days' => 10,
     'meeting_minutes_days' => 5,
     'reply_owed_days' => 10,

@@ -185,6 +185,13 @@ class Setting extends Model
             'id_card_valid_years' => ['Years an ID card is valid', 'int', ['required', 'integer', 'min:1', 'max:10'], 'HR appraisal, promotion and ID cards'],
             'id_card_notice_days' => ['Days before expiry to remind about an ID card', 'int', ['required', 'integer', 'min:1', 'max:180'], 'HR appraisal, promotion and ID cards',
                 'The officer is told to ask for a renewal this many days before their card expires.'],
+            'id_card_primary' => ['Card colour (main)', 'text', ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'], 'ID card design', 'A colour code such as #1266B1.'],
+            'id_card_dark' => ['Card colour (dark)', 'text', ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'], 'ID card design', 'Used for the bands and the name. A colour code such as #103B68.'],
+            'id_card_heading' => ['Line under the name of the Service', 'text', ['nullable', 'string', 'max:80'], 'ID card design'],
+            'id_card_terms' => ['Important information (back of the card)', 'textarea', ['required', 'string', 'max:300'], 'ID card design'],
+            'id_card_signatory_name' => ['Name of the person who signs the cards', 'text', ['nullable', 'string', 'max:80'], 'ID card design',
+                'Leave blank to print the name of the Executive Chairman on the user list. Upload the signature below.'],
+            'id_card_signatory_title' => ['Title of the person who signs the cards', 'text', ['required', 'string', 'max:60'], 'ID card design'],
 
             'meeting_action_days' => ['Working days usually given for an action point', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Meetings',
                 'Suggested as the due date when an action point is recorded; the secretary can change it.'],

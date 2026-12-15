@@ -10,6 +10,7 @@ use App\Models\Directorate;
 use App\Models\IdCard;
 use App\Models\Setting;
 use App\Models\StaffRecord;
+use App\Services\Hr\IdCardDesign;
 use App\Services\Hr\IdCardPdf;
 use App\Services\Hr\IdCardService;
 use App\Support\IdCardAccess;
@@ -94,7 +95,7 @@ class IdCardController extends Controller
         return $pdf->download($cards, $cards->count() === 1 ? str_replace('/', '-', (string) $cards->first()->number).'.pdf' : 'id-cards-'.now()->format('Ymd-His').'.pdf');
     }
 
-    public function show(Request $request, IdCard $card): View
+    public function show(Request $request, IdCard $card, IdCardDesign $design): View
     {
         $user = $request->user();
         abort_unless(IdCardAccess::canSee($user, $card), 403);
@@ -102,6 +103,8 @@ class IdCardController extends Controller
 
         return view('hr.id-cards.show', [
             'card' => $card, 'manager' => IdCardAccess::isManager($user),
+            // The card drawn on the page: as printed, or as it will print from the HR record now
+            'face' => $design->item($card) + $design->context(),
             'history' => IdCard::where('staff_record_id', $card->staff_record_id)->where('id', '!=', $card->id)->latest('id')->get(),
         ]);
     }

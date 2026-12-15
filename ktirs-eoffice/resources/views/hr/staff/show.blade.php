@@ -111,6 +111,7 @@
                             <div class="flex justify-between gap-3"><dt class="text-gray-500">Gender</dt><dd>{{ ucfirst($staff->gender) }}</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-gray-500">Date of birth</dt><dd>{{ $staff->date_of_birth?->format('j M Y') ?? '—' }}@if($staff->age()) ({{ $staff->age() }})@endif</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-gray-500">Marital status</dt><dd>{{ ucfirst((string) $staff->marital_status) ?: '—' }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-gray-500">Blood group</dt><dd>{{ $staff->blood_group ?: '—' }}</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-gray-500">State / LGA</dt><dd class="text-right">{{ $staff->state_of_origin ?: '—' }}{{ $staff->lga ? ' / '.$staff->lga : '' }}</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-gray-500">NIN</dt><dd class="font-mono">{{ $staff->nin ?: '—' }}</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-gray-500">Other phone</dt><dd>{{ $staff->alt_phone ?: '—' }}</dd></div>

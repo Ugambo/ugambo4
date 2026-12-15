@@ -27,7 +27,7 @@ class StaffRecord extends Model
 
     /** Fields an HR officer edits directly (posting changes go through Posting). */
     public const EDITABLE = [
-        'file_number', 'title', 'surname', 'first_name', 'other_names', 'gender', 'date_of_birth', 'marital_status',
+        'file_number', 'title', 'surname', 'first_name', 'other_names', 'gender', 'date_of_birth', 'marital_status', 'blood_group',
         'state_of_origin', 'lga', 'nationality', 'nin', 'phone', 'alt_phone', 'email', 'residential_address',
         'employment_type', 'cadre', 'grade_level', 'step', 'designation', 'rank',
         'date_of_first_appointment', 'date_of_present_appointment', 'date_of_confirmation',

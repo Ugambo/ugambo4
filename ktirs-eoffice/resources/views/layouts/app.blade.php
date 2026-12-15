@@ -7,6 +7,8 @@
     $hrRoll = $user->can('viewAny', \App\Models\StaffRecord::class);
     $hrManage = $user->can('manage staff records');
     $isAdmin = $user->can('manage users') || $user->can('manage organisation') || $user->can('manage delegations') || $user->can('manage settings') || $user->canViewAuditLog();
+    $crumbs = \App\Support\Breadcrumbs::for(request()->route()?->getName());
+    $firstName = \Illuminate\Support\Str::of($user->name)->explode(' ')->first();
 @endphp
 <!DOCTYPE html>
 <html lang="en" class="h-full bg-gray-100">
@@ -26,10 +28,10 @@
 <div x-cloak x-show="sidebarOpen" x-transition.opacity class="fixed inset-0 z-40 bg-gray-900/60 lg:hidden" @click="sidebarOpen = false"></div>
 
 <aside :class="{ '!translate-x-0': sidebarOpen }"
-       class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col bg-brand-900 transition-transform duration-200 lg:translate-x-0"
+       class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col bg-gradient-to-b from-brand-800 via-brand-900 to-brand-950 transition-transform duration-200 lg:translate-x-0"
        aria-label="Main navigation">
-    <div class="flex h-16 shrink-0 items-center gap-3 border-b border-brand-800 px-4">
-        <img src="{{ route('branding.logo') }}" alt="" class="h-10 w-10 rounded-full bg-white object-contain">
+    <div class="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4">
+        <img src="{{ route('branding.logo') }}" alt="" class="h-10 w-10 rounded-lg bg-white object-contain p-0.5 shadow">
         <div class="leading-tight">
             <div class="text-sm font-bold tracking-wide text-white">{{ $orgShort }} e-Office</div>
             <div class="text-[11px] text-brand-300">Paperless Office System</div>
@@ -38,6 +40,18 @@
             <span class="sr-only">Close menu</span><x-icon name="x" />
         </button>
     </div>
+
+    {{-- The signed-in person, as on the earlier KTIRS-DAS sidebar --}}
+    <a href="{{ route('profile.edit') }}" class="mx-3 mt-3 block rounded-lg bg-white/10 p-3 ring-1 ring-white/10 transition hover:bg-white/15">
+        <span class="flex items-center gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold-400 text-sm font-bold text-brand-950">{{ $user->initials() }}</span>
+            <span class="min-w-0 leading-tight">
+                <span class="block truncate text-sm font-semibold text-white">{{ $user->name }}</span>
+                <span class="block truncate text-[11px] text-brand-200">{{ $user->designation ?: $user->rank->label() }}</span>
+            </span>
+        </span>
+        <span class="mt-2 inline-block max-w-full truncate rounded bg-gold-400 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-950">{{ $user->scopeLabel() }}</span>
+    </a>
 
     <nav class="flex-1 space-y-4 overflow-y-auto px-3 py-3">
         <div class="space-y-1">
@@ -57,7 +71,7 @@
         </div>
 
         <div class="space-y-1">
-            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Records</p>
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Records</p>
             @if($user->canSeeRegistry())
                 <x-sidebar-link route="incoming.index" match="incoming.*" icon="envelope" label="Incoming letters" />
                 <x-sidebar-link route="dispatch.index" match="dispatch.*" icon="truck" label="Dispatch"
@@ -90,7 +104,7 @@
         </div>
 
         <div class="space-y-1">
-            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Staff</p>
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Staff</p>
             <x-sidebar-link route="hr.my-record" icon="id-card" label="My HR record" />
             @php
                 $trainingManager = \App\Support\TrainingAccess::isManager($user);
@@ -169,7 +183,7 @@
                 : \App\Models\IctTicket::where('requester_id', $user->id)->where('status', 'resolved')->count();
         @endphp
         <div class="space-y-1">
-            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">ICT</p>
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">ICT</p>
             <x-sidebar-link route="ict.tickets.index" match="ict.tickets.*" icon="cog" :label="$ictOfficer ? 'Help desk' : 'My ICT requests'" :count="$ictCount ?: null" />
             <x-sidebar-link route="ict.assets.mine" match="ict.assets.mine" icon="cube" label="My equipment" />
             @if($user->canSeeIctRegister())
@@ -189,7 +203,7 @@
                 : \App\Support\TransportAccess::awaitingApproval(\App\Models\TripRequest::query(), $user)->count();
         @endphp
         <div class="space-y-1">
-            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Transport</p>
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Transport</p>
             <x-sidebar-link route="transport.trips.index" match="transport.trips.*" icon="truck" :label="$transportOfficer ? 'Vehicle requests' : 'My vehicle requests'" :count="$tripCount ?: null" />
             @if($user->canSeeAllTransport())
                 @php $papersDue = \App\Models\FleetVehicle::active()->where(fn ($q) => $q->where('insurance_expires_on', '<', today()->toDateString())->orWhere('licence_expires_on', '<', today()->toDateString())->orWhere('roadworthiness_expires_on', '<', today()->toDateString()))->count(); @endphp
@@ -209,7 +223,7 @@
             $prcLate = $prcOfficer ? \App\Models\PurchaseOrder::late()->count() : 0;
         @endphp
         <div class="space-y-1">
-            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Procurement</p>
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Procurement</p>
             <x-sidebar-link route="procurement.requests.index" match="procurement.requests.*" icon="briefcase" label="Purchase requests" :count="$prcCount ?: null" />
             @if($prcOrders)
                 <x-sidebar-link route="procurement.orders.index" match="procurement.orders.*" icon="document" label="Orders and contracts" :count="$prcLate ?: null" />
@@ -232,7 +246,7 @@
                 : \App\Models\LegalAdviceRequest::where('requester_id', $user->id)->where('status', 'answered')->where('answered_at', '>=', now()->subDays(7))->count();
         @endphp
         <div class="space-y-1">
-            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Legal</p>
+            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Legal</p>
             <x-sidebar-link route="legal.advice.index" match="legal.advice.*" icon="book" :label="$legalOfficer ? 'Requests for advice' : 'Ask Legal'" :count="$adviceCount ?: null" />
             @if($user->canSeeLegalMatters())
                 @php $courtSoon = \App\Support\LegalAccess::scopeMatters(\App\Models\LegalMatter::open(), $user)->whereBetween('next_hearing_on', [today()->toDateString(), today()->addDays(7)->toDateString()])->count(); @endphp
@@ -259,7 +273,7 @@
                 $prCoverage = \App\Models\MediaCoverage::where('response_status', 'needed')->count();
             @endphp
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Public Relations</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Public Relations</p>
                 <x-sidebar-link route="pr.requests.index" match="pr.requests.*" icon="inbox" label="Requests" :count="$prRequests ?: null" />
                 <x-sidebar-link route="pr.releases.index" match="pr.releases.*" icon="megaphone" label="Press releases" :count="$prReleases ?: null" />
                 <x-sidebar-link route="pr.campaigns.index" match="pr.campaigns.*" icon="star" label="Campaigns" :count="$prCampaigns ?: null" />
@@ -278,7 +292,7 @@
                 $secKeys = \App\Models\KeyIssue::out()->where('due_back_at', '<', now())->count();
             @endphp
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Security</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Security</p>
                 <x-sidebar-link route="security.gate.index" match="security.gate.*" icon="building" label="Gate log" :count="$secInside ?: null" />
                 <x-sidebar-link route="security.passes.index" match="security.passes.*" icon="key" label="Gate passes" :count="$secPasses ?: null" />
                 <x-sidebar-link route="security.incidents.index" match="security.incidents.*" icon="exclamation" label="Incidents" :count="$secIncidents ?: null" />
@@ -294,7 +308,7 @@
                 $ntrDue = $ntrOfficer ? \App\Models\NtrFollowUp::pending()->where('follow_up_on', '<', today()->addDay()->toDateString())->count() : 0;
             @endphp
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Non-Tax Revenue</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Non-Tax Revenue</p>
                 <x-sidebar-link route="ntr.mdas.index" match="ntr.mdas.*" icon="building" label="MDAs" />
                 <x-sidebar-link route="ntr.returns.index" match="ntr.returns.*" icon="inbox" label="Returns" :count="$ntrToCheck ?: null" />
                 <x-sidebar-link route="ntr.follow-ups.index" match="ntr.follow-ups.*" icon="envelope" label="Follow-up" :count="$ntrDue ?: null" />
@@ -310,7 +324,7 @@
                     + ($planOfficer ? \App\Models\DataRequest::where('status', 'new')->count() : 0);
             @endphp
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Planning</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Planning</p>
                 @if(\App\Support\PlanningAccess::seesFigures($user))
                     <x-sidebar-link route="figures" match="figures" icon="chart" label="Figures for the EC" />
                 @endif
@@ -335,7 +349,7 @@
                 $iaVouchers = $iaAuditor ? \App\Models\VoucherAuditCheck::where('status', 'pending')->count() : 0;
             @endphp
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Internal audit</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Internal audit</p>
                 @if($iaAll)
                     <x-sidebar-link route="internal-audit.programmes.index" match="internal-audit.programmes.*" icon="calendar" label="Audit programme" />
                 @endif
@@ -354,7 +368,7 @@
         @if($user->canSeeRevenue())
             @php $revenueWaiting = app(\App\Services\Revenue\ReturnService::class)->waitingFor($user)->count(); @endphp
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Revenue</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Revenue</p>
                 <x-sidebar-link route="revenue.index" :match="['revenue.index', 'revenue.returns.*']" icon="banknotes" label="Monthly returns" :count="$revenueWaiting ?: null" />
                 <x-sidebar-link route="revenue.targets.index" match="revenue.targets.*" icon="calendar" label="Targets" />
                 <x-sidebar-link route="revenue.collections.index" match="revenue.collections.*" icon="document" label="Receipts" />
@@ -375,7 +389,7 @@
                 $toPay = $user->canManageFinance() ? \App\Models\Document::where('type', 'voucher')->whereIn('pay_status', ['awaiting', 'part_paid'])->where('created_by', '!=', $user->id)->count() : 0;
             @endphp
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Finance</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Finance</p>
                 <x-sidebar-link route="finance.payments.index" match="finance.payments.*" icon="banknotes" label="Payments" :count="$toPay ?: null" />
                 <x-sidebar-link route="finance.budget.index" match="finance.budget.*" icon="book" label="Budget" />
                 <x-sidebar-link route="finance.reports" match="finance.reports" icon="chart" label="Finance reports" />
@@ -398,7 +412,7 @@
                 $taxAuditAll = \App\Support\TaxAuditAccess::seesAll($user);
             @endphp
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Tax audit</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Tax audit</p>
                 <x-sidebar-link route="tax-audit.cases.index" match="tax-audit.cases.*" icon="search" label="Audit cases" :count="$auditDue ?: null" />
                 @if($taxAuditAll)<x-sidebar-link route="tax-audit.plans.index" match="tax-audit.plans.*" icon="calendar" label="Audit plans" />@endif
                 <x-sidebar-link route="tax-audit.enforcement.index" match="tax-audit.enforcement.*" icon="shield" label="Enforcement" />
@@ -419,7 +433,7 @@
                 $refundsWaiting = \App\Models\Refund::where('status', 'recommended')->get()->filter(fn ($r) => \App\Services\TaxAdmin\RefundService::canApprove($r, $user))->count();
             @endphp
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Tax administration</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Tax administration</p>
                 <x-sidebar-link route="tax-admin.taxpayers.index" match="tax-admin.taxpayers.*" icon="users" label="Taxpayers" />
                 <x-sidebar-link route="tax-admin.assessments.index" match="tax-admin.assessments.*" icon="document" label="Assessments" />
                 <x-sidebar-link route="tax-admin.objections.index" match="tax-admin.objections.*" icon="exclamation" label="Objections" :count="$objectionsOpen ?: null" />
@@ -435,7 +449,7 @@
                 $tsRegs = \App\Support\TaxpayerServiceAccess::scope(\App\Models\TinRegistration::open(), $user)->count();
             @endphp
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Taxpayer service</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Taxpayer service</p>
                 <x-sidebar-link route="taxpayer-service.cases.index" match="taxpayer-service.cases.*" icon="inbox" label="Service desk" :count="$tsMine ?: null" />
                 <x-sidebar-link route="taxpayer-service.registrations.index" match="taxpayer-service.registrations.*" icon="id-card" label="Registration (TMS)" :count="$tsRegs ?: null" />
                 <x-sidebar-link route="taxpayer-service.outreach.index" match="taxpayer-service.outreach.*" icon="megaphone" label="Outreach" />
@@ -443,7 +457,7 @@
             </div>
         @elseif($tsReferred = \App\Models\ServiceCase::open()->where('assigned_to', $user->id)->count())
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Taxpayer service</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Taxpayer service</p>
                 <x-sidebar-link route="taxpayer-service.cases.index" match="taxpayer-service.cases.*" icon="inbox" label="Cases referred to me" :count="$tsReferred" />
             </div>
         @endif
@@ -454,7 +468,7 @@
                 $roadHeld = \App\Models\OffenceTicket::where('impounded', true)->whereNull('released_on')->when($roadIds !== null, fn ($q) => $q->whereIn('revenue_centre_id', $roadIds ?: [0]))->count();
             @endphp
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Road taxes</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Road taxes</p>
                 <x-sidebar-link route="road-taxes.vehicles.index" match="road-taxes.vehicles.*" icon="truck" label="Vehicles" />
                 <x-sidebar-link route="road-taxes.papers.index" match="road-taxes.papers.*" icon="id-card" label="Papers issued" />
                 <x-sidebar-link route="road-taxes.plates.index" match="road-taxes.plates.*" icon="cube" label="Number plates" />
@@ -471,7 +485,7 @@
                 $storeOpen = $user->canManageStores() ? \App\Models\Document::whereIn('store_status', ['awaiting', 'part_issued'])->count() : 0;
             @endphp
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Stores</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Stores</p>
                 <x-sidebar-link route="stores.index" icon="cube" label="Stores overview" :count="$storePending ?: null" />
                 <x-sidebar-link route="stores.requisitions.index" match="stores.requisitions.*" icon="inbox" label="Requisitions" :count="$storeOpen ?: null" />
                 <x-sidebar-link route="stores.items.index" match="stores.items.*" icon="squares" label="Items and stock" />
@@ -482,7 +496,7 @@
 
         @if($hrRoll)
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Human Resources</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Human Resources</p>
                 <x-sidebar-link route="hr.dashboard" icon="briefcase" label="HR overview" />
                 <x-sidebar-link route="hr.staff.index" match="hr.staff.*" icon="user-group" label="Nominal roll" />
                 <x-sidebar-link route="hr.postings.index" icon="arrows" label="Postings" />
@@ -502,7 +516,7 @@
 
         @if($isAdmin)
             <div class="space-y-1">
-                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-400">Admin</p>
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">Admin</p>
                 @can('manage users')
                     <x-sidebar-link route="admin.users.index" match="admin.users.*" icon="users" label="Users" />
                     <x-sidebar-link route="admin.accounts.index" icon="id-card" label="Staff without accounts"
@@ -529,8 +543,13 @@
         @endif
     </nav>
 
-    <div class="border-t border-brand-800 px-4 py-3 text-[11px] text-brand-400">
-        {{ \App\Models\Setting::get('org_name') }}
+    <div class="border-t border-white/10 px-3 py-2">
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="flex w-full items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium text-brand-100 hover:bg-white/10 hover:text-white">
+                <x-icon name="logout" class="h-5 w-5 text-brand-300" /> Sign out
+            </button>
+        </form>
     </div>
 </aside>
 
@@ -541,10 +560,9 @@
             <span class="sr-only">Open menu</span><x-icon name="menu" class="h-6 w-6" />
         </button>
 
-        <div class="min-w-0 flex-1">
-            @isset($header)
-                <h1 class="truncate text-base font-semibold text-gray-900 sm:text-lg">{{ $header }}</h1>
-            @endisset
+        <div class="min-w-0 flex-1 leading-tight">
+            <div class="truncate text-sm font-bold text-brand-900 sm:text-base">{{ $crumbs[0]['label'] ?? (isset($header) ? $header : 'Dashboard') }}</div>
+            <div class="truncate text-xs text-gray-500">Welcome back, {{ $firstName }}</div>
         </div>
 
         @unless(request()->routeIs('search.index'))
@@ -552,7 +570,7 @@
                 <label for="top-search" class="sr-only">Search the e-Office</label>
                 <div class="relative">
                     <x-icon name="search" class="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
-                    <input id="top-search" name="q" maxlength="100" placeholder="Search…" class="w-56 rounded-md border border-gray-300 py-1.5 pl-8 pr-2 text-sm focus:border-brand-600 focus:ring-brand-600 lg:w-72">
+                    <input id="top-search" name="q" maxlength="100" placeholder="Search documents, files, staff…" class="w-56 rounded-lg border border-gray-200 bg-gray-50 py-1.5 pl-8 pr-2 text-sm focus:border-brand-600 focus:bg-white focus:ring-brand-600 lg:w-80">
                 </div>
             </form>
         @endunless
@@ -587,7 +605,7 @@
         </div>
 
         <div class="relative" x-data="{ open: false }" @click.outside="open = false">
-            <button type="button" @click="open = !open" class="flex items-center gap-2 rounded-full p-0.5 pr-2 hover:bg-gray-100">
+            <button type="button" @click="open = !open" class="flex items-center gap-2 rounded-full border border-gray-200 bg-white p-0.5 pr-3 hover:bg-gray-50">
                 <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">{{ $user->initials() }}</span>
                 <span class="hidden text-left leading-tight sm:block">
                     <span class="block text-sm font-medium text-gray-800">{{ $user->name }}</span>
@@ -626,11 +644,32 @@
             </div>
         @endif
 
+        @isset($header)
+            @unless($plain)
+                <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+                    <div class="min-w-0">
+                        <nav aria-label="Breadcrumb">
+                            <ol class="flex flex-wrap items-center gap-1 text-xs text-gray-500">
+                                <li><a href="{{ route('dashboard') }}" class="hover:text-brand-700 hover:underline">Home</a></li>
+                                @foreach($crumbs as $crumb)
+                                    <li aria-hidden="true" class="text-gray-300">/</li>
+                                    <li>@if($crumb['url'])<a href="{{ $crumb['url'] }}" class="hover:text-brand-700 hover:underline">{{ $crumb['label'] }}</a>@else{{ $crumb['label'] }}@endif</li>
+                                @endforeach
+                            </ol>
+                        </nav>
+                        <h1 class="mt-1 text-2xl font-bold tracking-tight text-brand-800">{{ $header }}</h1>
+                    </div>
+                    @isset($actions)<div class="flex flex-wrap items-center gap-2">{{ $actions }}</div>@endisset
+                </div>
+            @endunless
+        @endisset
+
         {{ $slot }}
     </main>
 
-    <footer class="border-t border-gray-200 bg-white px-6 py-3 text-xs text-gray-500">
-        {{ $orgShort }} e-Office · Internal use only · Every action is recorded.
+    <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 bg-white px-6 py-3 text-xs text-gray-500">
+        <span>© {{ now()->year }} {{ \App\Models\Setting::get('org_name') }} — {{ \App\Models\Setting::get('id_card_heading') ?: 'Katsina State Government' }}</span>
+        <span>{{ $orgShort }} e-Office · Internal use only · Every action is recorded.</span>
     </footer>
 </div>
 </body>

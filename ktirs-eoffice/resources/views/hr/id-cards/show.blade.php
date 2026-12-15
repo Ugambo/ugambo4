@@ -11,6 +11,24 @@
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div class="min-w-0 space-y-6 lg:col-span-2">
             <section class="card">
+                <div class="card-header"><h2 class="font-semibold">The card</h2>
+                    <span class="text-xs text-gray-500">{{ $face['preview'] ? 'Preview from the HR record now. The details are fixed when the card is printed.' : 'As printed.' }}</span></div>
+                <style>@include('pdf.partials.id-card-css', ['design' => $face['design']])
+                    .idc-zoom { zoom: 1.5; } .idc-zoom .idc { border-radius: 3mm; box-shadow: 0 1px 5px rgba(15, 23, 42, .3); text-align: left; }</style>
+                <div class="card-body overflow-x-auto">
+                    <div class="idc-screen flex flex-wrap justify-center gap-6">
+                        @foreach(['front', 'back'] as $side)
+                            <figure class="text-center">
+                                <div class="idc-zoom">@include('pdf.partials.id-card-'.$side, ['i' => $face, 'org' => $face['org'], 'logo' => $face['logo'], 'design' => $face['design']])</div>
+                                <figcaption class="mt-2 text-xs uppercase tracking-wide text-gray-500">{{ $side === 'front' ? 'Front' : 'Back' }}</figcaption>
+                            </figure>
+                        @endforeach
+                    </div>
+                    @unless($card->staff?->photo_path)<p class="mt-3 rounded bg-gold-50 p-2 text-sm text-gold-900">No photo on the HR record yet: the card cannot be printed until one is added.</p>@endunless
+                </div>
+            </section>
+
+            <section class="card">
                 <dl class="card-body grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                     <div><dt class="text-gray-500">Officer</dt><dd>{{ $card->staff?->displayName() }}<div class="text-xs text-gray-500">{{ $card->staff?->file_number }} · {{ $card->staff?->designation }}</div></dd></div>
                     <div><dt class="text-gray-500">Department</dt><dd>{{ $card->staff?->directorate?->name }}</dd></div>

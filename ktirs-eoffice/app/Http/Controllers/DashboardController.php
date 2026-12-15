@@ -154,13 +154,25 @@ class DashboardController extends Controller
 
         $inbox = Document::inboxFor($user);
         $myWork = [
-            ['label' => 'Awaiting my action', 'value' => (clone $inbox)->count(), 'route' => 'inbox.index', 'tone' => 'brand'],
-            ['label' => 'Sent by me, still moving', 'value' => Document::open()
-                ->where(fn ($q) => $q->where('created_by', $user->id)->orWhere('composed_by', $user->id))->count(), 'route' => 'sent.index', 'tone' => 'slate'],
-            ['label' => 'Overdue with me (over '.$sla.' working days)', 'value' => (clone $inbox)->where('held_since', '<', WorkingDays::overdueCutoff($sla))->count(), 'route' => 'inbox.index', 'tone' => 'red'],
-            ['label' => 'Drafts', 'value' => Document::where('status', DocumentStatus::Draft->value)
-                ->where(fn ($q) => $q->where('created_by', $user->id)->orWhere('composed_by', $user->id))->count(), 'route' => 'drafts.index', 'tone' => 'gold'],
+            ['label' => 'Awaiting my action', 'sub' => 'In my inbox', 'value' => (clone $inbox)->count(), 'route' => 'inbox.index', 'tone' => 'brand', 'icon' => 'inbox'],
+            ['label' => 'Sent by me, still moving', 'sub' => 'With others now', 'value' => Document::open()
+                ->where(fn ($q) => $q->where('created_by', $user->id)->orWhere('composed_by', $user->id))->count(), 'route' => 'sent.index', 'tone' => 'slate', 'icon' => 'send'],
+            ['label' => 'Overdue with me', 'sub' => 'Over '.$sla.' working days', 'value' => (clone $inbox)->where('held_since', '<', WorkingDays::overdueCutoff($sla))->count(), 'route' => 'inbox.index', 'tone' => 'red', 'icon' => 'clock'],
+            ['label' => 'Drafts', 'sub' => 'Not yet sent', 'value' => Document::where('status', DocumentStatus::Draft->value)
+                ->where(fn ($q) => $q->where('created_by', $user->id)->orWhere('composed_by', $user->id))->count(), 'route' => 'drafts.index', 'tone' => 'gold', 'icon' => 'pencil'],
         ];
+
+        // Quick actions, as on the earlier KTIRS-DAS dashboard: only what this person can do
+        $quick = array_values(array_filter([
+            ['label' => 'New memo', 'icon' => 'pencil', 'url' => route('documents.create')],
+            $user->staffRecord ? ['label' => 'Apply for leave', 'icon' => 'calendar', 'url' => route('documents.create', ['type' => 'leave'])] : null,
+            ['label' => 'Requisition', 'icon' => 'cube', 'url' => route('documents.create', ['type' => 'store_requisition'])],
+            ['label' => 'Travel request', 'icon' => 'truck', 'url' => route('travel.create')],
+            ['label' => 'My ID card', 'icon' => 'id-card', 'url' => route('hr.id-cards.index')],
+            $user->staffRecord ? ['label' => 'My HR record', 'icon' => 'user', 'url' => route('hr.my-record')] : null,
+            ['label' => 'My signature', 'icon' => 'key', 'url' => route('profile.signature.show')],
+            ['label' => 'Search', 'icon' => 'search', 'url' => route('search.index')],
+        ]));
 
         $awaiting = (clone $inbox)->inboxOrder()->with('holder', 'creator', 'directorate', 'latestTransfer.from')->withCount('attachments')->limit(8)->get();
 
@@ -524,6 +536,7 @@ class DashboardController extends Controller
             'registry' => $registry,
             'user' => $user,
             'myWork' => $myWork,
+            'quick' => $quick,
             'awaiting' => $awaiting,
             'orgWide' => $orgWide,
             'oldest' => $oldest,

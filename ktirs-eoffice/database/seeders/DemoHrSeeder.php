@@ -53,6 +53,7 @@ class DemoHrSeeder extends Seeder
                 // One Director close to retirement, to show the retirement report
                 'date_of_birth' => $user->staff_id === 'DEMO-0010' ? '1967-02-14' : Carbon::create(1975 + ($i % 15), ($i % 12) + 1, ($i % 27) + 1)->toDateString(),
                 'marital_status' => 'married',
+                'blood_group' => ['O+', 'A+', 'B+', 'O-', 'AB+', 'A-'][$i % 6],
                 'state_of_origin' => 'Katsina',
                 'lga' => ['Katsina', 'Daura', 'Funtua', 'Malumfashi', 'Dutsin-Ma'][$i % 5],
                 'phone' => $user->phone,

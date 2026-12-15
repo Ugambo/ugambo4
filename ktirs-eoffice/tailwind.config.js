@@ -17,8 +17,8 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                // System fonts only: no external font downloads on a slow connection
-                sans: ['"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', ...defaultTheme.fontFamily.sans],
+                // Inter, bundled with the e-Office (resources/css/app.css), as on the earlier KTIRS-DAS system
+                sans: ['Inter', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', ...defaultTheme.fontFamily.sans],
             },
             colors: {
                 brand: {
