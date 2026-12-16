@@ -10,7 +10,9 @@ use App\Models\Assessment;
 use App\Models\AuditCase;
 use App\Models\AuditEngagement;
 use App\Models\AuditQuery;
+use App\Models\AuditRisk;
 use App\Models\Circular;
+use App\Models\Confirmation;
 use App\Models\DataRequest;
 use App\Models\Directive;
 use App\Models\DisciplinaryCase;
@@ -190,13 +192,14 @@ final class ReferenceNumber
         return self::make((string) config('eoffice.legal_department', 'LSD'), $type, $taken);
     }
 
-    /** Internal audit (ENG), audit query (AQ) or finding (FND), e.g. KTIRS/IAU/AQ/2027/0001. */
+    /** Internal audit (ENG), audit query (AQ), finding (FND) or risk (RSK), e.g. KTIRS/IAU/AQ/2027/0001. */
     public static function internalAudit(string $type): string
     {
         $taken = match ($type) {
             'ENG' => fn (string $ref) => AuditEngagement::where('number', $ref)->exists(),
             'AQ' => fn (string $ref) => AuditQuery::where('number', $ref)->exists(),
             'FND' => fn (string $ref) => InternalAuditFinding::where('number', $ref)->exists(),
+            'RSK' => fn (string $ref) => AuditRisk::where('number', $ref)->exists(),
         };
 
         return self::make((string) config('eoffice.internal_audit_department', 'IAU'), $type, $taken);
@@ -230,6 +233,12 @@ final class ReferenceNumber
     public static function promotionLetter(): string
     {
         return self::make((string) config('eoffice.hr_department', 'HCMD'), 'PRM', fn (string $ref) => PromotionCandidate::where('letter_number', $ref)->exists());
+    }
+
+    /** Confirmation of appointment: KTIRS/HCMD/CNF/{YEAR}/{SEQ}, used as the letter's reference too. */
+    public static function confirmation(): string
+    {
+        return self::make((string) config('eoffice.hr_department', 'HCMD'), 'CNF', fn (string $ref) => Confirmation::where('number', $ref)->exists());
     }
 
     /** Staff ID card number, e.g. KTIRS/ID/00001: numbered on, not by year, and short enough for the card. */

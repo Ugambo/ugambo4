@@ -23,12 +23,14 @@ use App\Models\AttendanceOutsideDuty;
 use App\Models\AuditCase;
 use App\Models\AuditCaseEvent;
 use App\Models\AuditPlan;
+use App\Models\AuditRisk;
 use App\Models\BankLine;
 use App\Models\BudgetAdjustment;
 use App\Models\BudgetAllocation;
 use App\Models\BudgetLine;
 use App\Models\Circular;
 use App\Models\Committee;
+use App\Models\Confirmation;
 use App\Models\DataRequest;
 use App\Models\Delegation;
 use App\Models\Department;
@@ -124,6 +126,7 @@ use App\Models\TripRequest;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\Visitor;
+use App\Models\WorkingPaper;
 use App\Services\Finance\BudgetService;
 use App\Services\Revenue\RemittanceService;
 use App\Services\RoadTax\CollectionService;
@@ -500,6 +503,12 @@ class SeederTest extends TestCase
         $this->assertSame(['closed', 'investigating', 'investigating', 'review'], IntelCase::pluck('status')->map->value->sort()->values()->all());
         $this->assertSame('referred', IntelCase::where('status', 'closed')->sole()->outcome->value);
         $this->assertSame('secret', IntelCase::where('kind', 'staff_misconduct')->sole()->classification->value);
+
+        // Phase 27: the risk register, working papers in both audits, confirmations at each stage
+        $this->assertSame(7, AuditRisk::count());
+        $this->assertSame(1, AuditRisk::where('status', 'closed')->count());
+        $this->assertSame(['draft', 'for_review', 'returned', 'reviewed', 'reviewed'], WorkingPaper::pluck('status')->map->value->sort()->values()->all());
+        $this->assertSame(['decided', 'decided', 'due', 'recommended', 'report_requested'], Confirmation::pluck('status')->map->value->sort()->values()->all());
         $this->assertTrue(IntelTip::where('status', 'received')->sole()->hide_name);
         $this->assertSame('DEMO-0078', IntelAccess::head()->staff_id);
     }

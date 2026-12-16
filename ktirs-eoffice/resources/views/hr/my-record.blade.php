@@ -59,7 +59,9 @@
                     <div><dt class="text-gray-500">Blood group</dt><dd class="font-medium">{{ $staff->blood_group ?: 'Not recorded' }}</dd></div>
                     <div><dt class="text-gray-500">First appointment</dt><dd class="font-medium">{{ $staff->date_of_first_appointment?->format('j M Y') ?? '—' }}</dd></div>
                     <div><dt class="text-gray-500">Present appointment</dt><dd class="font-medium">{{ $staff->date_of_present_appointment?->format('j M Y') ?? '—' }}</dd></div>
-                    <div><dt class="text-gray-500">Confirmed</dt><dd class="font-medium">{{ $staff->date_of_confirmation?->format('j M Y') ?? 'Not recorded' }}</dd></div>
+                    <div><dt class="text-gray-500">Confirmed</dt><dd class="font-medium">{{ $staff->date_of_confirmation?->format('j M Y') ?? 'Not recorded' }}
+                        @foreach($confirmations as $cf)<div class="text-xs font-normal"><a href="{{ route('hr.confirmations.letter', $cf) }}" class="text-brand-700 hover:underline">{{ $cf->decisionLabel() }} · letter {{ $cf->number }}</a></div>@endforeach
+                        @if($confirmationRunning)<div class="text-xs font-normal text-gray-500">Confirmation under way</div>@endif</dd></div>
                     <div><dt class="text-gray-500">PFA / RSA PIN</dt><dd class="font-medium">{{ $staff->pfa_name ?: '—' }}{{ $staff->rsa_pin ? ' · '.$staff->rsa_pin : '' }}</dd></div>
                     <div><dt class="text-gray-500">Salary account</dt><dd class="font-medium">{{ $staff->bank_name ?: '—' }}{{ $staff->bank_account_number ? ' · '.$staff->bank_account_number : '' }}</dd></div>
                     <div><dt class="text-gray-500">Statutory retirement</dt><dd class="font-medium">{{ $staff->retirementDate()?->format('j M Y') ?? '—' }}</dd></div>

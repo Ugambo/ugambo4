@@ -46,6 +46,7 @@ class FindingService
         $finding = DB::transaction(function () use ($data, $by, $files, $engagement, $query, $unit) {
             $finding = InternalAuditFinding::create([
                 'number' => ReferenceNumber::internalAudit('FND'), 'audit_engagement_id' => $engagement?->id ?? $query?->audit_engagement_id, 'audit_query_id' => $query?->id,
+                'audit_risk_id' => ! empty($data['audit_risk_id']) ? (int) $data['audit_risk_id'] : null,
                 'directorate_id' => $unit->id, 'title' => $data['title'], 'observation' => $data['observation'], 'risk' => FindingRisk::from($data['risk']),
                 'recommendation' => $data['recommendation'], 'amount_involved' => ($data['amount_involved'] ?? null) !== null && $data['amount_involved'] !== '' ? $data['amount_involved'] : null,
                 'status' => FindingStatus::Open, 'response_due_on' => self::responseDue(now()), 'created_by' => $by->id,

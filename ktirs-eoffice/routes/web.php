@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\StructureImportController;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\Audit\WorkingPaperController;
 use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\Circulars\CircularController;
 use App\Http\Controllers\Correspondence\ReplyController;
@@ -30,6 +31,7 @@ use App\Http\Controllers\Finance\FinanceReportController;
 use App\Http\Controllers\Finance\PaymentController;
 use App\Http\Controllers\Hr\AppraisalController;
 use App\Http\Controllers\Hr\AttendanceController;
+use App\Http\Controllers\Hr\ConfirmationController;
 use App\Http\Controllers\Hr\DisciplineController;
 use App\Http\Controllers\Hr\HrCareerReportController;
 use App\Http\Controllers\Hr\HrCasesReportController;
@@ -58,6 +60,7 @@ use App\Http\Controllers\InternalAudit\FindingController as InternalAuditFinding
 use App\Http\Controllers\InternalAudit\InternalAuditReportController;
 use App\Http\Controllers\InternalAudit\ProgrammeController as AuditProgrammeController;
 use App\Http\Controllers\InternalAudit\QueryController as AuditQueryController;
+use App\Http\Controllers\InternalAudit\RiskController as AuditRiskController;
 use App\Http\Controllers\InternalAudit\VoucherCheckController;
 use App\Http\Controllers\Legal\AdviceController as LegalAdviceController;
 use App\Http\Controllers\Legal\AgreementController as LegalAgreementController;
@@ -408,6 +411,17 @@ Route::middleware('auth')->group(function () {
         Route::post('appraisals/{appraisal}/officers', [AppraisalController::class, 'reassign'])->name('appraisals.reassign');
         Route::post('appraisals/{appraisal}/cancel', [AppraisalController::class, 'cancel'])->name('appraisals.cancel');
         Route::get('appraisals/{appraisal}/pdf', [AppraisalController::class, 'pdf'])->middleware('throttle:30,1')->name('appraisals.pdf');
+
+        Route::get('confirmations', [ConfirmationController::class, 'index'])->name('confirmations.index');
+        Route::post('confirmations', [ConfirmationController::class, 'store'])->name('confirmations.store');
+        Route::post('confirmations/open-all', [ConfirmationController::class, 'openAll'])->middleware('throttle:10,1')->name('confirmations.open-all');
+        Route::get('confirmations/{confirmation}', [ConfirmationController::class, 'show'])->name('confirmations.show');
+        Route::post('confirmations/{confirmation}/request-report', [ConfirmationController::class, 'requestReport'])->name('confirmations.request-report');
+        Route::post('confirmations/{confirmation}/report', [ConfirmationController::class, 'report'])->name('confirmations.report');
+        Route::post('confirmations/{confirmation}/recommend', [ConfirmationController::class, 'recommend'])->name('confirmations.recommend');
+        Route::post('confirmations/{confirmation}/decide', [ConfirmationController::class, 'decide'])->name('confirmations.decide');
+        Route::post('confirmations/{confirmation}/cancel', [ConfirmationController::class, 'cancel'])->name('confirmations.cancel');
+        Route::get('confirmations/{confirmation}/letter', [ConfirmationController::class, 'letter'])->middleware('throttle:30,1')->name('confirmations.letter');
 
         Route::get('promotions', [PromotionController::class, 'index'])->name('promotions.index');
         Route::post('promotions', [PromotionController::class, 'store'])->name('promotions.store');
@@ -980,6 +994,14 @@ Route::middleware('auth')->group(function () {
         Route::get('reports/{report?}', [ProcurementReportController::class, 'show'])->name('reports');
     });
 
+    Route::prefix('working-papers')->name('working-papers.')->group(function () {
+        Route::get('{paper}', [WorkingPaperController::class, 'show'])->name('show');
+        Route::put('{paper}', [WorkingPaperController::class, 'update'])->name('update');
+        Route::post('{paper}/submit', [WorkingPaperController::class, 'submit'])->name('submit');
+        Route::post('{paper}/review', [WorkingPaperController::class, 'review'])->name('review');
+        Route::get('{paper}/attachments/{attachment}', [WorkingPaperController::class, 'attachment'])->name('attachment');
+    });
+
     Route::prefix('internal-audit')->name('internal-audit.')->group(function () {
         Route::get('programmes', [AuditProgrammeController::class, 'index'])->name('programmes.index');
         Route::post('programmes', [AuditProgrammeController::class, 'store'])->name('programmes.store');
@@ -1023,6 +1045,19 @@ Route::middleware('auth')->group(function () {
         Route::post('findings/{finding}/accept-risk', [InternalAuditFindingController::class, 'acceptRisk'])->name('findings.accept-risk');
         Route::post('findings/{finding}/comment', [InternalAuditFindingController::class, 'comment'])->name('findings.comment');
         Route::get('findings/{finding}/attachments/{attachment}', [InternalAuditFindingController::class, 'attachment'])->name('findings.attachment');
+
+        Route::get('risks', [AuditRiskController::class, 'index'])->name('risks.index');
+        Route::get('risks/new', [AuditRiskController::class, 'create'])->name('risks.create');
+        Route::post('risks', [AuditRiskController::class, 'store'])->middleware('throttle:30,1')->name('risks.store');
+        Route::get('risks/{risk}', [AuditRiskController::class, 'show'])->name('risks.show');
+        Route::get('risks/{risk}/edit', [AuditRiskController::class, 'edit'])->name('risks.edit');
+        Route::put('risks/{risk}', [AuditRiskController::class, 'update'])->name('risks.update');
+        Route::post('risks/{risk}/review', [AuditRiskController::class, 'review'])->name('risks.review');
+        Route::post('risks/{risk}/progress', [AuditRiskController::class, 'progress'])->name('risks.progress');
+        Route::post('risks/{risk}/close', [AuditRiskController::class, 'close'])->name('risks.close');
+        Route::post('risks/{risk}/reopen', [AuditRiskController::class, 'reopen'])->name('risks.reopen');
+        Route::post('audits/{engagement}/risks', [AuditRiskController::class, 'link'])->name('engagements.risks');
+        Route::post('audits/{engagement}/papers', [WorkingPaperController::class, 'storeForEngagement'])->middleware('throttle:30,1')->name('engagements.papers.store');
 
         Route::get('vouchers', [VoucherCheckController::class, 'index'])->name('vouchers.index');
         Route::post('vouchers/{check}/pass', [VoucherCheckController::class, 'pass'])->name('vouchers.pass');
@@ -1327,6 +1362,7 @@ Route::middleware('auth')->group(function () {
         Route::post('cases/{case}/close', [AuditCaseController::class, 'close'])->name('cases.close');
         Route::post('cases/{case}/reopen', [AuditCaseController::class, 'reopen'])->name('cases.reopen');
         Route::post('cases/{case}/events', [AuditCaseController::class, 'event'])->name('cases.events');
+        Route::post('cases/{case}/papers', [WorkingPaperController::class, 'storeForCase'])->middleware('throttle:30,1')->name('cases.papers.store');
         Route::get('cases/{case}/letters/{kind}', [AuditCaseController::class, 'letter'])->middleware('throttle:60,1')->whereIn('kind', ['notice', 'findings'])->name('cases.letter');
         Route::get('cases/{case}/attachments/{attachment}', [AuditCaseController::class, 'attachment'])->name('cases.attachment');
 

@@ -4,6 +4,7 @@
     $tabs = array_filter([
         ['hr.appraisals.index', 'Appraisal', 'hr.appraisals.*', []],
         \App\Support\AppraisalAccess::seesPromotions($me) ? ['hr.promotions.index', 'Promotions', 'hr.promotions.*', []] : null,
+        \App\Support\ConfirmationAccess::seesMenu($me) ? ['hr.confirmations.index', 'Confirmation', 'hr.confirmations.*', []] : null,
         ['hr.id-cards.index', 'ID cards', 'hr.id-cards.*', []],
         $reportsOk ? ['hr.career-reports', 'Reports', 'hr.career-reports', []] : null,
     ]);

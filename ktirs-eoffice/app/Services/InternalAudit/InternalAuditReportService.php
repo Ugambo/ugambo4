@@ -5,8 +5,11 @@ namespace App\Services\InternalAudit;
 use App\Enums\EngagementStatus;
 use App\Enums\FindingRisk;
 use App\Enums\FindingStatus;
+use App\Enums\RiskLevel;
+use App\Enums\RiskStatus;
 use App\Models\AuditEngagement;
 use App\Models\AuditQuery;
+use App\Models\AuditRisk;
 use App\Models\InternalAuditFinding;
 use App\Models\VoucherAuditCheck;
 use App\Support\InternalAuditAccess;
@@ -22,11 +25,12 @@ class InternalAuditReportService
         'coverage' => ['Programme coverage', "The year's audits unit by unit: planned, in fieldwork, reported and closed, and audits running late."],
         'queries' => ['Audit queries', 'Queries issued in the period by unit: how many were answered, how many on time, how many are still waiting, and how they ended.'],
         'findings' => ['Findings and follow-up', 'Findings by unit and risk: open, overdue, implemented and closed, and the amounts involved.'],
+        'risks' => ['Risk register', 'Open risks today by department and level, with the reviews that are due and the most serious risks.'],
         'vouchers' => ['Voucher checks', 'Payment vouchers checked by Internal Audit in the period: passed, queried, and how long they waited.'],
     ];
 
     /** Reports a head of department may run, on their own units. */
-    public const FOR_HEADS = ['queries', 'findings'];
+    public const FOR_HEADS = ['queries', 'findings', 'risks'];
 
     public function build(string $report, array $f): array
     {
@@ -36,6 +40,7 @@ class InternalAuditReportService
             'coverage' => $this->coverage($f),
             'queries' => $this->queries($f),
             'findings' => $this->findings($f),
+            'risks' => $this->risks($f),
             'vouchers' => $this->vouchers($f),
         };
     }
@@ -119,6 +124,36 @@ class InternalAuditReportService
                 'columns' => [['Unit', 'left'], ['Findings', 'right'], ['High risk', 'right'], ['Open', 'right'], ['Overdue', 'right'], ['Closed', 'right'], ['Risk accepted', 'right'], ['% closed', 'right'], ['Amount involved (₦)', 'right']],
             ],
             ['title' => 'Still open', 'rows' => $open, 'columns' => [['Finding', 'left'], ['Title', 'left'], ['Unit', 'left'], ['Risk', 'left'], ['Status', 'left'], ['Owner', 'left'], ['Due', 'left'], ['', 'left']]],
+        ]];
+    }
+
+    /** A snapshot of the register as it stands today (the dates do not apply). */
+    private function risks(array $f): array
+    {
+        $risks = InternalAuditAccess::scopeRisks(AuditRisk::query(), $f['user'])->open()->with('directorate', 'owner')->get();
+        $levels = RiskLevel::cases();
+        $row = fn ($g) => [
+            $g->count(), ...array_map(fn ($lv) => $g->filter(fn ($r) => $r->level() === $lv)->count(), $levels),
+            $g->where('status', RiskStatus::Treating)->count(), $g->filter->isReviewDue()->count(),
+            $g->count() ? number_format($g->avg('score'), 1) : '—',
+        ];
+        $rows = $risks->groupBy(fn ($r) => $r->directorate?->name ?? '—')->sortKeys()->map(fn ($g, $unit) => [$unit, ...$row($g)])->values()->all();
+        $link = fn ($r) => ['text' => $r->number, 'url' => route('internal-audit.risks.show', $r)];
+        $top = $risks->sortByDesc('score')->take(20)->map(fn ($r) => [
+            $link($r), $r->title, $r->directorate?->name, $r->category->label(), $r->level()->label().' ('.$r->score.')',
+            $r->residualScore() ? $r->residualLevel()->label().' ('.$r->residualScore().')' : '—', $r->owner?->name ?? '—', $r->status->label(),
+        ])->values()->all();
+        $due = $risks->filter->isReviewDue()->sortBy('review_on')->map(fn ($r) => [
+            $link($r), $r->title, $r->directorate?->name, $r->level()->label(), $r->review_on->format('j M Y'), $r->last_reviewed_at?->format('j M Y') ?? '—',
+        ])->values()->all();
+
+        return ['tables' => [
+            [
+                'title' => 'Open risks by department', 'rows' => $rows, 'foot' => ['Total', ...$row($risks)],
+                'columns' => [['Department or unit', 'left'], ['Open risks', 'right'], ...array_map(fn ($lv) => [$lv->label(), 'right'], $levels), ['Being treated', 'right'], ['Review due', 'right'], ['Average score', 'right']],
+            ],
+            ['title' => 'Most serious open risks', 'rows' => $top, 'columns' => [['Risk', 'left'], ['Title', 'left'], ['Department', 'left'], ['Kind', 'left'], ['Level (score)', 'left'], ['Residual', 'left'], ['Owner', 'left'], ['Status', 'left']]],
+            ['title' => 'Reviews due', 'rows' => $due, 'columns' => [['Risk', 'left'], ['Title', 'left'], ['Department', 'left'], ['Level', 'left'], ['Review due', 'left'], ['Last reviewed', 'left']]],
         ]];
     }
 

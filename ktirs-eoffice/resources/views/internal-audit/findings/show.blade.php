@@ -19,6 +19,9 @@
                         @if($finding->engagement)<a href="{{ route('internal-audit.engagements.show', $finding->engagement) }}" class="text-brand-700 hover:underline">{{ $finding->engagement->number }}</a> {{ $finding->engagement->title }}@endif
                         @if($finding->auditQuery)<div>Query <a href="{{ route('internal-audit.queries.show', $finding->auditQuery) }}" class="font-mono text-brand-700 hover:underline">{{ $finding->auditQuery->number }}</a></div>@endif
                         <div class="text-xs text-gray-500">{{ $finding->creator?->name }}, {{ $finding->created_at->format('j M Y') }}</div></dd></div>
+                    @if($finding->auditRisk)<div><dt class="text-gray-500">Risk in the register</dt><dd>
+                        @if(\App\Support\InternalAuditAccess::canSeeRisk(auth()->user(), $finding->auditRisk))<a href="{{ route('internal-audit.risks.show', $finding->auditRisk) }}" class="font-mono text-brand-700 hover:underline">{{ $finding->auditRisk->number }}</a>@else<span class="font-mono">{{ $finding->auditRisk->number }}</span>@endif
+                        {{ $finding->auditRisk->title }} <span class="badge {{ $finding->auditRisk->level()->badgeClasses() }}">{{ $finding->auditRisk->level()->label() }}</span></dd></div>@endif
                     @if($finding->amount_involved)<div><dt class="text-gray-500">Amount involved</dt><dd class="tabular-nums">₦{{ number_format((float) $finding->amount_involved, 2) }}</dd></div>@endif
                     <div class="sm:col-span-2"><dt class="text-gray-500">Observation</dt><dd class="whitespace-pre-line">{{ $finding->observation }}</dd></div>
                     <div class="sm:col-span-2"><dt class="text-gray-500">Recommendation</dt><dd class="whitespace-pre-line">{{ $finding->recommendation }}</dd></div>

@@ -7,6 +7,7 @@ use App\Enums\FindingStatus;
 use App\Models\Attachment;
 use App\Models\AuditEngagement;
 use App\Models\AuditQuery;
+use App\Models\AuditRisk;
 use App\Models\Directorate;
 use App\Models\InternalAuditFinding;
 use App\Models\Setting;
@@ -63,6 +64,7 @@ class FindingController extends Base
             'auditQuery' => $request->integer('query') ? AuditQuery::find($request->integer('query')) : null,
             'units' => Directorate::orderBy('name')->get(['id', 'name']), 'risks' => FindingRisk::options(),
             'days' => (int) Setting::get('internal_audit_response_days', 10),
+            'registerRisks' => AuditRisk::open()->with('directorate')->orderBy('directorate_id')->orderByDesc('score')->get(),
         ]);
     }
 
@@ -71,6 +73,7 @@ class FindingController extends Base
         $data = $request->validate([
             'directorate_id' => ['required', 'integer', 'exists:directorates,id'],
             'audit_engagement_id' => ['nullable', 'integer', 'exists:internal_audit_engagements,id'], 'audit_query_id' => ['nullable', 'integer', 'exists:internal_audit_queries,id'],
+            'audit_risk_id' => ['nullable', 'integer', 'exists:audit_risks,id'],
             'title' => ['required', 'string', 'max:255'], 'observation' => ['required', 'string', 'max:10000'], 'risk' => ['required', Rule::enum(FindingRisk::class)],
             'recommendation' => ['required', 'string', 'max:10000'], 'amount_involved' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
         ] + Attachments::rules(), Attachments::messages());
@@ -83,7 +86,7 @@ class FindingController extends Base
     {
         $user = $request->user();
         abort_unless(InternalAuditAccess::canSeeFinding($user, $finding), 403);
-        $finding->load('directorate.head', 'owner', 'creator', 'closer', 'engagement', 'auditQuery', 'events.user', 'attachments');
+        $finding->load('directorate.head', 'owner', 'creator', 'closer', 'engagement', 'auditQuery', 'auditRisk', 'events.user', 'attachments');
 
         return view('internal-audit.findings.show', [
             'finding' => $finding, 'auditor' => InternalAuditAccess::isAuditor($user), 'manager' => InternalAuditAccess::isManager($user),

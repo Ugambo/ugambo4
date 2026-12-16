@@ -3,18 +3,22 @@
 namespace App\Console\Commands;
 
 use App\Enums\AppraisalStatus;
+use App\Enums\ConfirmationStatus;
 use App\Enums\IdCardStatus;
 use App\Enums\PromotionExerciseStatus;
 use App\Enums\StaffStatus;
 use App\Models\Appraisal;
 use App\Models\AppraisalCycle;
+use App\Models\Confirmation;
 use App\Models\IdCard;
 use App\Models\PromotionExercise;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\OfficeNotice;
 use App\Services\Hr\AppraisalService;
+use App\Services\Hr\ConfirmationService;
 use App\Support\AppraisalAccess;
+use App\Support\ConfirmationAccess;
 use App\Support\HrAccess;
 use App\Support\IdCardAccess;
 use App\Support\WorkingDays;
@@ -26,7 +30,8 @@ use Illuminate\Console\Command;
  * reporting and countersigning officers once a form has waited the chase days; tells HR of disagreements to settle
  * and forms with no reporting officer. Promotion: chases the EC for a list waiting three working days. ID cards:
  * tells HR of cards approved but not printed, and printed but not collected, and on Mondays of leavers still holding
- * one; on Mondays tells officers whose card expires within the notice days. One notice per person and subject.
+ * one; on Mondays tells officers whose card expires within the notice days. Confirmation of appointment: see
+ * confirmationReminders(). One notice per person and subject.
  */
 class CareerReminders extends Command
 {
@@ -134,8 +139,51 @@ class CareerReminders extends Command
                 }
             }
         }
+        $sent += $this->confirmationReminders($monday, $nextDay);
         $this->info("Completed {$taken} appraisal(s) as seen; sent {$sent} reminder(s).");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Confirmation of appointment: heads with a report due by the next working day or overdue; HR, on Mondays, of
+     * officers due for confirmation and not yet started, reports in waiting for HR, and confirmations now due again
+     * after an extension; the approver of recommendations waiting three working days.
+     */
+    private function confirmationReminders(bool $monday, string $nextDay): int
+    {
+        $sent = 0;
+        $reports = Confirmation::where('status', ConfirmationStatus::ReportRequested->value)->where('report_due_on', '<=', $nextDay)->with('staff')->get()->groupBy('reporter_id');
+        foreach (User::active()->whereIn('id', $reports->keys()->filter()->all())->get() as $user) {
+            $list = $reports[$user->id];
+            $late = $list->filter->isReportOverdue();
+            $user->notify(new OfficeNotice('Confirmation report '.($late->isNotEmpty() ? 'overdue' : 'due'), 'Your report on '.$list->map(fn ($c) => $c->staff?->displayName())->filter()->join(', ')
+                .($late->isNotEmpty() ? ' is overdue.' : ' is due by tomorrow.'), $list->count() === 1 ? 'hr.confirmations.show' : 'hr.confirmations.index', $list->count() === 1 ? [$list->first()->id] : ['status' => 'mine'], 'Confirmation'));
+            $sent++;
+        }
+        if ($monday) {
+            $due = app(ConfirmationService::class)->dueQuery()->count();
+            $restart = Confirmation::where('status', ConfirmationStatus::Due->value)->where('due_on', '<=', today()->addDays((int) Setting::get('hr_confirmation_notice_days', 60))->toDateString())->count();
+            $reported = Confirmation::where('status', ConfirmationStatus::Reported->value)->count();
+            $parts = array_filter([
+                $due ? $due.' officer(s) due for confirmation, not yet started' : null,
+                $restart ? $restart.' confirmation(s) due again after probation was extended' : null,
+                $reported ? $reported.' confirmation report(s) in, waiting for HR\'s recommendation' : null,
+            ]);
+            if ($parts) {
+                foreach (AppraisalAccess::managers() as $user) {
+                    $user->notify(new OfficeNotice('Confirmation of appointment: action due', implode('. ', $parts).'.', 'hr.confirmations.index', ['status' => 'mine'], 'Confirmation'));
+                    $sent++;
+                }
+            }
+        }
+        $waiting = Confirmation::where('status', ConfirmationStatus::Recommended->value)->where('recommended_at', '<', WorkingDays::overdueCutoff(self::EC_WAIT_DAYS))->count();
+        if ($waiting && ($approver = ConfirmationAccess::approver())) {
+            $approver->notify(new OfficeNotice('Confirmation of appointment waiting for your decision', $waiting.' confirmation(s) recommended by HR are waiting for you.',
+                'hr.confirmations.index', ['status' => 'mine'], 'Confirmation'));
+            $sent++;
+        }
+
+        return $sent;
     }
 }

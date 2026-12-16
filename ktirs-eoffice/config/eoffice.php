@@ -75,6 +75,7 @@ return [
 
     // Tax Audit & Compliance
     'audit_response_days' => 21,
+    'tax_audit_papers_reviewed' => '1',
     'tax_audit_department' => env('EOFFICE_TAX_AUDIT_DEPARTMENT', 'TACD'),
     'road_taxes_department' => env('EOFFICE_ROAD_TAXES_DEPARTMENT', 'RTD'),
     'roadtax_low_plate_stock' => 20,
@@ -140,6 +141,9 @@ return [
     'internal_audit_query_days' => 10,
     'internal_audit_response_days' => 10,
     'internal_audit_voucher_check' => '0',
+    'ia_risk_review_months' => 6,
+    'ia_risk_review_months_high' => 3,
+    'internal_audit_papers_reviewed' => '1',
     // Procurement: the department and unit that buy for the Service and keep the fixed-asset register
     'procurement_department' => env('EOFFICE_PROCUREMENT_DEPARTMENT', 'AGSD'),
     'procurement_unit' => env('EOFFICE_PROCUREMENT_UNIT', 'AGSD-PRC'),
@@ -180,6 +184,11 @@ return [
     'promotion_exam_from_grade' => 7,
     'promotion_pass_mark' => 60,
     'promotion_skip_grades' => '11',
+    'hr_probation_months' => 24,
+    'hr_confirmation_notice_days' => 60,
+    'hr_confirmation_report_days' => 10,
+    'hr_confirmation_extension_months' => 6,
+    'hr_confirmation_approver' => 'ec',
     'id_card_valid_years' => 4,
     'id_card_notice_days' => 30,
     // Attendance (Phase 24)

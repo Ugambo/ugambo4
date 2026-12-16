@@ -145,6 +145,9 @@
                 </section>
             @endif
 
+            @include('working-papers.section', ['owner' => $case, 'papers' => $case->papers, 'canPaper' => $canPaper,
+                'storeRoute' => route('tax-audit.cases.papers.store', $case), 'gate' => 'the findings are issued'])
+
             <section class="card">
                 <div class="card-header"><h3 class="font-semibold">Case record</h3></div>
                 <ol class="divide-y divide-gray-100 text-sm">

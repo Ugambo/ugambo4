@@ -284,6 +284,15 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
   findings and voucher checks.
 - **The EC:** approve the programme or return it with a note; read any audit, query or finding; write on a query
   referred to you.
+- **Risk register** (Internal Audit, the owners of risks and the heads of their departments): *Risk register* shows
+  the heat map and the list. Internal Audit records a risk, rates likelihood and impact (1–5), the controls and the
+  mitigation, and reviews it when the next review falls due (reminders come on Mondays). The owner records progress on
+  the mitigation. An audit lists the risks it covers (*Choose the risks this audit covers*); *Record a finding* on a risk
+  ties the finding to it. Close a risk that no longer applies, with the reason.
+- **Working papers** (auditors): on an audit, *Start a working paper*, write the objective, the work done, the results
+  and the conclusion, attach the schedules, and *Send for review*. The lead auditor or the head marks it *Reviewed* or
+  returns it with a note. The report cannot be issued until every paper is reviewed. Tax auditors do the same on a case,
+  and the findings cannot be issued until the papers are reviewed.
 
 ## Procurement and assets
 
@@ -375,6 +384,19 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
 - **ICT / Super Admin:** the card's colours, the line under the name of the Service, the terms on the back and the
   name and title of the signatory are under *Settings → ID card design*. Upload the signature (a PNG with a clear
   background) under *Logo, office stamp and ID card signature*.
+
+## Confirmation of appointment
+
+- **HR:** *HR → Confirmation* lists officers due (probation ends within 60 days or has ended, no date of confirmation).
+  *Ask for the report* (or *Ask all the heads listed*); the head has 10 working days. Read the report and the record on
+  the right (appraisals, discipline, attendance), then recommend: confirm, extend probation (6 months) or do not
+  confirm. Once decided, print the letter. Officers confirmed before the e-Office: enter the date of confirmation on the
+  staff record and they leave the list.
+- **Heads of unit and Directors:** a request for a confirmation report comes as a notice. Score conduct, work,
+  attendance and relations from 1 to 5, comment, and recommend. Reminders come when it is due or late.
+- **Executive Chairman** (or the Director of Human Capital Management, if so set): confirmations waiting for you are
+  under *HR → Confirmation*. Confirm, extend or do not confirm, with a note and the date it takes effect.
+- **The officer:** the letter appears under *My HR record* once decided; the head's report is not shown.
 
 ## Attendance: HR
 

@@ -23,7 +23,7 @@ class InternalAuditFinding extends Model
     protected array $plainDates = ['target_on', 'response_due_on'];
 
     protected $fillable = [
-        'number', 'audit_engagement_id', 'audit_query_id', 'directorate_id', 'title', 'observation', 'risk', 'recommendation', 'amount_involved',
+        'number', 'audit_engagement_id', 'audit_query_id', 'audit_risk_id', 'directorate_id', 'title', 'observation', 'risk', 'recommendation', 'amount_involved',
         'status', 'management_response', 'agreed_action', 'owner_id', 'target_on', 'response_due_on', 'responded_at', 'implemented_at',
         'closed_at', 'closed_by', 'created_by',
     ];
@@ -44,6 +44,12 @@ class InternalAuditFinding extends Model
     public function auditQuery(): BelongsTo
     {
         return $this->belongsTo(AuditQuery::class, 'audit_query_id');
+    }
+
+    /** The register risk this finding bears on, if any. */
+    public function auditRisk(): BelongsTo
+    {
+        return $this->belongsTo(AuditRisk::class, 'audit_risk_id');
     }
 
     public function directorate(): BelongsTo

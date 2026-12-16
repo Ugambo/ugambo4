@@ -129,6 +129,11 @@ class StaffRecord extends Model
         return $this->hasMany(IdCard::class)->orderByDesc('id');
     }
 
+    public function confirmations(): HasMany
+    {
+        return $this->hasMany(Confirmation::class)->latest('id');
+    }
+
     public function promotionCandidacies(): HasMany
     {
         return $this->hasMany(PromotionCandidate::class);

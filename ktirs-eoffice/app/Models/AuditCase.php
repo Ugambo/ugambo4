@@ -83,6 +83,11 @@ class AuditCase extends Model
         return $this->hasMany(AuditCollection::class)->orderBy('received_on')->orderBy('id');
     }
 
+    public function papers(): MorphMany
+    {
+        return $this->morphMany(WorkingPaper::class, 'workable')->orderBy('id');
+    }
+
     public function attachments(): MorphMany
     {
         return $this->morphMany(Attachment::class, 'attachable');

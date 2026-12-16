@@ -27,6 +27,13 @@
             <div><label for="amount_involved" class="form-label">Amount involved, ₦ (optional)</label><input id="amount_involved" name="amount_involved" type="number" step="0.01" min="0" value="{{ old('amount_involved') }}" class="form-input">@error('amount_involved')<p class="form-error">{{ $message }}</p>@enderror</div>
             <div><label for="attachments" class="form-label">Evidence (optional)</label><input id="attachments" name="attachments[]" type="file" multiple class="block w-full text-sm"></div>
         </div>
+        @if($registerRisks->isNotEmpty())
+            @php $riskOptions = $registerRisks->when($fixedUnit, fn ($c) => $c->sortByDesc(fn ($r) => $r->directorate_id === $fixedUnit))
+                ->map(fn ($r) => ['id' => $r->id, 'name' => $r->number.' · '.$r->title, 'detail' => ($r->directorate?->name ?? '—').' · '.$r->level()->label().' ('.$r->score.')'])->values()->all(); @endphp
+            <div><label for="audit_risk_id" class="form-label">Risk in the register this bears on (optional)</label>
+                <x-picker name="audit_risk_id" id="audit_risk_id" :options="$riskOptions" :selected="old('audit_risk_id', request('risk'))" placeholder="Search the risk register…" />
+                @error('audit_risk_id')<p class="form-error">{{ $message }}</p>@enderror</div>
+        @endif
         <p class="text-xs text-gray-500">The head of the department is asked for management's response within {{ $days }} working days. For a high risk, their Executive Director is told too.</p>
         <div class="flex flex-wrap gap-2"><button class="btn-primary">Record the finding</button>
             <a href="{{ $engagement ? route('internal-audit.engagements.show', $engagement) : route('internal-audit.findings.index') }}" class="btn-secondary">Cancel</a></div>

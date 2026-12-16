@@ -73,6 +73,37 @@
                 </table></div>
             </section>
 
+            @if($auditor)
+                @include('working-papers.section', ['owner' => $engagement, 'papers' => $papers, 'canPaper' => $canPaper,
+                    'storeRoute' => route('internal-audit.engagements.papers.store', $engagement), 'gate' => 'the report is issued'])
+            @endif
+
+            @if($engagement->risks->isNotEmpty() || ($leads && ! in_array($status, ['closed', 'cancelled'], true)))
+                <section class="card">
+                    <div class="card-header"><h2 class="font-semibold">Risks covered</h2><span class="text-sm text-gray-500">From the risk register</span></div>
+                    @if($engagement->risks->isNotEmpty())
+                        <ul class="divide-y divide-gray-100 text-sm">
+                            @foreach($engagement->risks as $r)
+                                <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+                                    <span>@if(\App\Support\InternalAuditAccess::canSeeRisk(auth()->user(), $r))<a href="{{ route('internal-audit.risks.show', $r) }}" class="font-mono text-brand-700 hover:underline">{{ $r->number }}</a>@else<span class="font-mono">{{ $r->number }}</span>@endif {{ $r->title }}</span>
+                                    <span class="badge {{ $r->level()->badgeClasses() }}">{{ $r->level()->label() }} {{ $r->score }}</span></li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    @if($leads && ! in_array($status, ['closed', 'cancelled'], true))
+                        <details class="border-t border-gray-100 px-4 py-3 text-sm" @if($engagement->risks->isEmpty()) open @endif>
+                            <summary class="cursor-pointer font-medium text-brand-700">Choose the risks this audit covers</summary>
+                            <form method="POST" action="{{ route('internal-audit.engagements.risks', $engagement) }}" class="mt-2 space-y-2">@csrf
+                                <x-picker name="risk_ids" id="risk_ids" :options="$riskOptions" :selected="$engagement->risks->pluck('id')->all()" :multiple="true" placeholder="Search the risk register…" />
+                                @error('risk_ids')<p class="form-error">{{ $message }}</p>@enderror
+                                <p class="text-xs text-gray-500">{{ $engagement->directorate?->name }}'s own risks are listed first.</p>
+                                <button class="btn-secondary btn-sm">Save</button>
+                            </form>
+                        </details>
+                    @endif
+                </section>
+            @endif
+
             @include('internal-audit.partials.papers', ['attachments' => $engagement->attachments, 'route' => 'internal-audit.engagements.attachment', 'owner' => $engagement])
             @include('internal-audit.partials.trail', ['events' => $engagement->events])
         </div>

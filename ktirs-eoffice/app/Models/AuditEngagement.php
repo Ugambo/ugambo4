@@ -8,6 +8,7 @@ use App\Models\Concerns\StoresPlainDates;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Collection;
@@ -62,6 +63,17 @@ class AuditEngagement extends Model
     public function findings(): HasMany
     {
         return $this->hasMany(InternalAuditFinding::class)->orderBy('id');
+    }
+
+    /** Risks from the register this audit covers. */
+    public function risks(): BelongsToMany
+    {
+        return $this->belongsToMany(AuditRisk::class, 'audit_engagement_risk', 'audit_engagement_id', 'audit_risk_id')->orderByDesc('score');
+    }
+
+    public function papers(): MorphMany
+    {
+        return $this->morphMany(WorkingPaper::class, 'workable')->orderBy('id');
     }
 
     public function events(): MorphMany

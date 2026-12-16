@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\EngagementStatus;
 use App\Models\AuditEngagement;
 use App\Models\AuditQuery;
+use App\Models\AuditRisk;
 use App\Models\Directorate;
 use App\Models\InternalAuditFinding;
 use App\Models\User;
@@ -133,11 +134,36 @@ final class InternalAuditAccess
         return $f->owner_id === $user->id || self::isHeadOf($user, $f->directorate_id);
     }
 
+    // Risk register
+
+    /** Internal Audit and those who read everything see the whole register; heads and EDs see their departments' risks, owners their own. */
+    public static function scopeRisks(Builder $query, User $user): Builder
+    {
+        if (self::seesAll($user)) {
+            return $query;
+        }
+        $units = self::unitIds($user);
+
+        return $query->where(fn ($q) => $q->where('owner_id', $user->id)->orWhereIn('directorate_id', $units ?: [0]));
+    }
+
+    public static function canSeeRisk(User $user, AuditRisk $r): bool
+    {
+        return self::seesAll($user) || $r->owner_id === $user->id || in_array($r->directorate_id, self::unitIds($user), true);
+    }
+
+    /** The risk's owner, or the head of its department, reports what is being done about it. */
+    public static function canUpdateRisk(User $user, AuditRisk $r): bool
+    {
+        return $r->owner_id === $user->id || self::isHeadOf($user, $r->directorate_id);
+    }
+
     /** Sees the Internal audit menu: auditors, the EC, and anyone with audits, queries or findings of their own. */
     public static function seesMenu(User $user): bool
     {
         return self::seesAll($user) || self::unitIds($user) !== []
-            || AuditQuery::where('addressed_to', $user->id)->exists() || InternalAuditFinding::where('owner_id', $user->id)->exists();
+            || AuditQuery::where('addressed_to', $user->id)->exists() || InternalAuditFinding::where('owner_id', $user->id)->exists()
+            || AuditRisk::where('owner_id', $user->id)->exists();
     }
 
     /** Internal auditors who take audits (not the EC). @return Collection<int, User> */

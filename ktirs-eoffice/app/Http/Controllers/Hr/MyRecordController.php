@@ -32,6 +32,8 @@ class MyRecordController extends Controller
                 'taken' => $staff->leaveTaken($t, $year),
                 'balance' => $staff->leaveBalance($t, $year),
             ]) : collect(),
+            'confirmations' => $staff ? $staff->confirmations()->whereNotNull('decision')->get() : collect(),
+            'confirmationRunning' => $staff && $staff->confirmations()->open()->exists(),
             'applications' => Document::where('created_by', $user->id)
                 ->whereIn('type', [DocumentType::LeaveApplication->value, DocumentType::HrRequest->value])
                 ->where('status', '!=', 'draft')->with('holder')->latest('sent_at')->limit(15)->get(),

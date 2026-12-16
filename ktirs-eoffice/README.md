@@ -47,6 +47,7 @@ files and approvals moving online between directorates.
 | 24 | Attendance: clocking in and out (from the dashboard or *Attendance*), working hours 08:00–16:00 with 15 minutes' grace, lateness and leaving early recorded; each working day closed after hours (absent, on leave, on confirmed outside duty or approved travel; weekends and public holidays skipped); officers explain, HR decides (excused, outside duty, a day of leave, warned, query, no further action); official duty outside the office confirmed by the head; days recorded or corrected by HR or the head; daily and monthly registers (CSV, PDF) and a summary by officer | **Done** |
 | 25 | Directives and tasks: directives from the EC, EDs, Directors and heads of units (or their P.A.s) to officers under them, with urgency, a due date and papers; each officer's part acknowledged on opening, worked with progress, reported done with evidence and accepted or returned by the issuer, the directive completed when every part is accepted; officers added, the date changed, closed or withdrawn; a part passed on as a task; tasks kept for oneself or given to officers under one, on a board (to do, in progress, for review, done) or a list, with comments, evidence, review, reassigning and cancelling; a report by officer (completed, finished late, overdue now, on time; CSV); daily reminders | **Done** |
 | 26 | Intelligence & Investigation (IIU, a unit of the EC's office): information from any member of staff, with the name kept from investigators if asked, opened as a case or filed by the head; restricted, confidential or secret cases seen only by the EC, the lead, the people named and (by marking) the head and intelligence officers, never through a delegation or by the member of staff a case is about; investigation, review, close with an outcome, shelve, reopen; evidence with its chain of custody; field reports and findings reviewed by the head; escalations to staff (with read access) or bodies outside; notes, papers kept out of search, a history of every step and every opening; a case brief PDF; a report; daily reminders | **Done** |
+| 27 | Internal Audit risk register (likelihood × impact, a heat map, controls and their rating, mitigation with a target date, residual rating, reviews on a timetable set by the level, linked to audits and findings, a snapshot report); working papers in Internal Audit and Tax Audit (objective, work done, results, conclusion, papers; reviewed by the lead or a manager, who is never the preparer; by default every paper must be reviewed before the report or the findings go out); HR confirmation of appointment (the officers due, a report from the head with scores and a recommendation, HR's recommendation, approval by the EC or the Director, the letter, the record updated, extension of probation); reminders | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -2150,6 +2151,44 @@ php artisan optimize
 ```
 
 Then set the head of Intelligence & Investigation in *Admin → Departments* and give its officers the role.
+
+## What Phase 27 contains: risks, working papers and confirmation of appointment
+
+- **Risk register** (*Internal audit → Risk register*). Each risk has a number (`KTIRS/IAU/RSK/2026/0001`), a kind
+  (strategic, operational, financial, compliance, fraud and integrity, ICT and information, reputation), the department
+  or unit and the owner, likelihood and impact from 1 to 5 (score = likelihood × impact: critical 16–25, high 10–15,
+  medium 5–9, low 1–4), the controls in place and how well they work, the mitigation with a target date, and the rating
+  once the controls work. The heat map shows open risks by cell; click a cell to list them. A review records the new
+  rating and sets the next review: every 6 months for low and medium, every 3 for high and critical (*Settings →
+  Internal audit*). The owner (or the head of the department) records progress; Internal Audit closes and reopens.
+  An audit lists the risks it covers; a finding can be tied to a risk. The report *Risk register* is a snapshot.
+- **Working papers** on an internal audit (auditors only, never the audited unit) and on a tax audit case. Each paper
+  (`WP-01`, `WP-02`, …) holds the objective, the work done, the results and exceptions, the conclusion and the papers.
+  The preparer sends it for review; the lead auditor or a manager (never the preparer) marks it *Reviewed* or returns it
+  with a note. By default an audit report cannot be issued, nor tax audit findings, while a paper is not reviewed
+  (*Settings → Internal audit / Tax audit*). The trail shows only the paper's reference.
+- **Confirmation of appointment** (*HR → Confirmation*). Officers in service whose first appointment is set, who have no
+  date of confirmation and whose probation (24 months) ends within 60 days or has ended are listed as due. HR asks the
+  officer's head for a report (10 working days): four factors scored 1–5, comments and a recommendation (confirm,
+  extend probation, do not confirm). HR adds the record (appraisals, discipline, attendance) and recommends; the EC (or,
+  by setting, the Director of Human Capital Management) decides. *Confirm* sets the date of confirmation on the staff
+  record and the career history; *Extend* (6 months by default) starts the process again later; the letter is a PDF
+  on the letterhead and appears under *My HR record*. The officer never sees the head's report. All periods and the
+  approver are in *Settings → HR appraisal, promotion and ID cards*.
+- **Reminders** run inside the existing jobs: `internal-audit:reminders` (risk reviews due on Mondays, mitigation past
+  its target) and `hr:career-reminders` (confirmation reports due and overdue, HR's weekly list, decisions waiting).
+- **Demo data:** seven risks (one closed, one review overdue), three IA papers and two tax papers at each stage, and
+  five confirmations: report asked, with the approver, confirmed, extended, and due again after an extension.
+
+### Upgrading an existing install to Phase 27
+
+```bash
+php artisan migrate     # risks, risk history, audit-risk links, working papers, confirmations and their history
+php artisan optimize
+```
+
+Officers already confirmed before the e-Office should have their *date of confirmation* entered on the staff record;
+until then they appear on HR's *due* list.
 
 ## Scheduler (cron)
 

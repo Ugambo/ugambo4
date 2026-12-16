@@ -15,7 +15,7 @@ class Breadcrumbs
         'admin' => 'Admin', 'copied' => 'Copied to me', 'hr' => 'Human Resources', 'ict' => 'ICT', 'id-cards' => 'ID cards',
         'incoming' => 'Incoming letters', 'intelligence' => 'Intelligence', 'internal-audit' => 'Internal audit', 'ntr' => 'Non-Tax Revenue', 'pr' => 'Public Relations',
         'profile' => 'My profile', 'register' => 'Department register', 'road-taxes' => 'Road taxes', 'tax-admin' => 'Tax administration',
-        'tax-audit' => 'Tax audit', 'taxpayer-service' => 'Taxpayer service', 'two-factor' => 'Two-step sign-in',
+        'tax-audit' => 'Tax audit', 'taxpayer-service' => 'Taxpayer service', 'two-factor' => 'Two-step sign-in', 'working-papers' => 'Working papers',
     ];
 
     private const WORDS = ['id' => 'ID', 'ict' => 'ICT', 'tcc' => 'TCC', 'tin' => 'TIN', 'lpo' => 'LPO', 'pa' => 'P.A.', 'sms' => 'SMS', 'kpi' => 'KPI', 'kpis' => 'KPIs', 'tips' => 'information'];

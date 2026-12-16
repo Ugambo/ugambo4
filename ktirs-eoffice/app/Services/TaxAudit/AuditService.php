@@ -13,6 +13,7 @@ use App\Models\AuditPlan;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\OfficeNotice;
+use App\Services\Audit\WorkingPaperService;
 use App\Support\Attachments;
 use App\Support\LegalAccess;
 use App\Support\ReferenceNumber;
@@ -210,6 +211,7 @@ class AuditService
     {
         $this->mustWork($case, $by, [AuditStatus::InProgress, AuditStatus::Objected]);
         $case->load('findings', 'collections');
+        WorkingPaperService::mustAllBeReviewed($case, 'issued_on');
         if ($case->assessed() <= 0) {
             throw ValidationException::withMessages(['issued_on' => 'There is no additional tax in the findings. If none is due, close the case as nil.']);
         }

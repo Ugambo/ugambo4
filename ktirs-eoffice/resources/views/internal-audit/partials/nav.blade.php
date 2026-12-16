@@ -5,6 +5,7 @@
         ['internal-audit.engagements.index', 'Audits', 'internal-audit.engagements.*'],
         ['internal-audit.queries.index', 'Queries', 'internal-audit.queries.*'],
         ['internal-audit.findings.index', 'Findings', 'internal-audit.findings.*'],
+        ['internal-audit.risks.index', 'Risk register', 'internal-audit.risks.*'],
         $iaAll ? ['internal-audit.vouchers.index', 'Voucher checks', 'internal-audit.vouchers.*'] : null,
         $iaAll || \App\Support\InternalAuditAccess::unitIds($me) !== [] ? ['internal-audit.reports', 'Reports', 'internal-audit.reports'] : null,
     ]) as [$route, $label, $also])

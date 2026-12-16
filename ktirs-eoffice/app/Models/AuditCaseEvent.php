@@ -12,7 +12,7 @@ class AuditCaseEvent extends Model
         'created' => 'Case opened', 'notice' => 'Audit notice issued', 'visit' => 'Visit to the taxpayer', 'meeting' => 'Meeting',
         'fieldwork' => 'Audit started', 'documents' => 'Documents', 'findings' => 'Findings issued', 'response' => 'Taxpayer\'s response',
         'objection' => 'Objection', 'revised' => 'Findings revised', 'instalments' => 'Instalments agreed', 'payment' => 'Payment seen',
-        'legal' => 'Referred to Legal Services', 'closed' => 'Case closed', 'reopened' => 'Case reopened', 'assigned' => 'Team assigned', 'note' => 'Note',
+        'legal' => 'Referred to Legal Services', 'closed' => 'Case closed', 'reopened' => 'Case reopened', 'assigned' => 'Team assigned', 'papers' => 'Working papers', 'note' => 'Note',
     ];
 
     /** Kinds an auditor can add by hand; the rest are written by the case's actions. */

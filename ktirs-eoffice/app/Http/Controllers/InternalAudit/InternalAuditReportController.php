@@ -33,7 +33,8 @@ class InternalAuditReportController extends Controller
         $year = (int) ($filters['year'] ?? today()->year);
         $result = $reports->build($report, ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'year' => $year, 'user' => $user]);
         $byYear = $report === 'coverage';
-        $subtitle = ($byYear ? 'Year '.$year : $from->format('j M Y').' to '.$to->format('j M Y')).' · '.($all ? 'All of KTIRS' : 'Your department or unit');
+        $snapshot = $report === 'risks';
+        $subtitle = ($snapshot ? 'As at '.today()->format('j M Y') : ($byYear ? 'Year '.$year : $from->format('j M Y').' to '.$to->format('j M Y'))).' · '.($all ? 'All of KTIRS' : 'Your department or unit');
 
         if ($export = $filters['export'] ?? null) {
             activity('internal_audit')->causedBy($user)->event('export')
@@ -44,7 +45,7 @@ class InternalAuditReportController extends Controller
         }
 
         return view('internal-audit.reports', [
-            'key' => $report, 'result' => $result, 'subtitle' => $subtitle, 'byYear' => $byYear,
+            'key' => $report, 'result' => $result, 'subtitle' => $subtitle, 'byYear' => $byYear, 'snapshot' => $snapshot,
             'reports' => collect(InternalAuditReportService::REPORTS)->when(! $all, fn ($r) => $r->only(InternalAuditReportService::FOR_HEADS))->all(),
             'filters' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'year' => $year],
         ]);

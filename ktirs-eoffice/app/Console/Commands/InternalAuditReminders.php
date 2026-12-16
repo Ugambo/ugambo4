@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\FindingStatus;
 use App\Models\AuditEngagement;
 use App\Models\AuditQuery;
+use App\Models\AuditRisk;
 use App\Models\InternalAuditFinding;
 use App\Models\User;
 use App\Models\VoucherAuditCheck;
@@ -19,7 +20,8 @@ use Illuminate\Console\Command;
  * overdue, and the owner and head of agreed actions past their date; tells Internal Audit's
  * managers of what is overdue across the Service, of actions reported done waiting to be
  * verified and of vouchers waiting for the check; and, on Mondays, tells each lead (and the
- * managers) of audits running late. One notice per person.
+ * managers) of audits running late, Internal Audit of risks due for review, and each risk's owner and
+ * head of department of mitigation past its date. One notice per person.
  */
 class InternalAuditReminders extends Command
 {
@@ -78,6 +80,17 @@ class InternalAuditReminders extends Command
                     $lines[$id]['late'][] = $e->number;
                 }
             }
+            // The risk register: reviews due go to Internal Audit; mitigation past its date to the owner and the head.
+            foreach (AuditRisk::reviewDue()->get(['id', 'number', 'created_by']) as $r) {
+                foreach (array_unique(array_filter(array_merge([$r->created_by], $managers))) as $id) {
+                    $lines[$id]['reviews'][$r->number] = $r->number;
+                }
+            }
+            foreach (AuditRisk::open()->whereNotNull('target_on')->where('target_on', '<', today()->toDateString())->with('directorate')->get() as $r) {
+                foreach (array_unique(array_filter([$r->owner_id, $r->directorate?->head_user_id])) as $id) {
+                    $lines[$id]['mitigate'][] = $r->number;
+                }
+            }
         }
 
         $sent = 0;
@@ -92,6 +105,8 @@ class InternalAuditReminders extends Command
                 isset($l['verify']) ? $l['verify'].' action(s) reported done, waiting to be verified' : null,
                 isset($l['vouchers']) ? $l['vouchers'].' payment voucher(s) waiting for the check before payment' : null,
                 isset($l['late']) ? 'Audits running late: '.implode(', ', array_unique($l['late'])) : null,
+                isset($l['reviews']) ? count($l['reviews']).' risk(s) in the register due for review' : null,
+                isset($l['mitigate']) ? 'Risk mitigation past its date: '.implode(', ', array_unique($l['mitigate'])) : null,
             ]);
             [$route, $params] = match (true) {
                 isset($l['queriesLate']) || isset($l['queriesDue']) => ['internal-audit.queries.index', ['status' => 'to_me']],
@@ -99,6 +114,8 @@ class InternalAuditReminders extends Command
                 isset($l['vouchers']) => ['internal-audit.vouchers.index', []],
                 isset($l['verify']) => ['internal-audit.findings.index', ['status' => 'to_verify']],
                 isset($l['auditLate']) => ['internal-audit.queries.index', ['status' => 'overdue']],
+                isset($l['mitigate']) => ['internal-audit.risks.index', []],
+                isset($l['reviews']) && ! isset($l['late']) => ['internal-audit.risks.index', ['status' => 'review']],
                 default => ['internal-audit.engagements.index', ['status' => 'late']],
             };
             $user->notify(new OfficeNotice('Internal audit: action due', implode('. ', $parts).'.', $route, $params, 'Internal Audit'));

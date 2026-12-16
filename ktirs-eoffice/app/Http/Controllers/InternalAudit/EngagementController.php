@@ -8,11 +8,13 @@ use App\Enums\ProgrammeStatus;
 use App\Models\Attachment;
 use App\Models\AuditEngagement;
 use App\Models\AuditProgramme;
+use App\Models\AuditRisk;
 use App\Models\Directorate;
 use App\Services\InternalAudit\InternalAuditPdf;
 use App\Services\InternalAudit\ProgrammeService;
 use App\Support\Attachments;
 use App\Support\InternalAuditAccess;
+use App\Support\WorkingPaperAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -88,12 +90,18 @@ class EngagementController extends Base
     {
         $user = $request->user();
         abort_unless(InternalAuditAccess::canSeeEngagement($user, $engagement), 403);
-        $engagement->load('directorate.head', 'lead', 'programme', 'queries.addressee', 'findings.owner', 'events.user', 'attachments');
+        $engagement->load('directorate.head', 'lead', 'programme', 'queries.addressee', 'findings.owner', 'events.user', 'attachments', 'risks', 'papers.preparer', 'papers.attachments');
         $auditor = InternalAuditAccess::isAuditor($user);
+        $leads = $engagement->lead_id === $user->id || InternalAuditAccess::isManager($user);
 
         return view('internal-audit.engagements.show', [
             'engagement' => $engagement, 'auditor' => $auditor, 'manager' => InternalAuditAccess::isManager($user),
-            'leads' => $engagement->lead_id === $user->id || InternalAuditAccess::isManager($user), 'team' => $engagement->team(),
+            'leads' => $leads, 'team' => $engagement->team(),
+            'riskOptions' => $leads ? AuditRisk::open()->with('directorate')->get()
+                ->sortBy(fn ($r) => [$r->directorate_id === $engagement->directorate_id ? 0 : 1, -$r->score])
+                ->map(fn ($r) => ['id' => $r->id, 'name' => $r->number.' · '.$r->title, 'detail' => ($r->directorate?->name ?? '—').' · '.$r->level()->label().' ('.$r->score.')'])->values()->all() : [],
+            'papers' => $auditor ? $engagement->papers : collect(),
+            'canPaper' => WorkingPaperAccess::canWrite($user, $engagement),
         ]);
     }
 

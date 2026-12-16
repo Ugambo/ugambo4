@@ -9,6 +9,7 @@ use App\Models\AuditEngagement;
 use App\Models\AuditProgramme;
 use App\Models\Directorate;
 use App\Models\User;
+use App\Services\Audit\WorkingPaperService;
 use App\Support\Attachments;
 use App\Support\InternalAuditAccess;
 use App\Support\ReferenceNumber;
@@ -148,6 +149,7 @@ class ProgrammeService
         if ($engagement->status !== EngagementStatus::Fieldwork) {
             throw ValidationException::withMessages(['report_summary' => 'Only an audit in fieldwork is reported.']);
         }
+        WorkingPaperService::mustAllBeReviewed($engagement, 'report_summary');
         DB::transaction(function () use ($engagement, $summary, $files, $by) {
             $engagement->forceFill(['status' => EngagementStatus::Reported, 'report_summary' => $summary, 'reported_at' => now()])->save();
             Attachments::storeMany($files, $engagement, $by, 'report');

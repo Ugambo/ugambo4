@@ -10,7 +10,9 @@
     </nav>
 
     <form method="GET" class="card mb-4 grid grid-cols-2 gap-3 p-4 [&>*]:min-w-0 lg:grid-cols-6">
-        @if($byYear)
+        @if($snapshot)
+            <p class="col-span-2 self-end text-sm text-gray-600">The register as it stands today.</p>
+        @elseif($byYear)
             <div><label for="year" class="form-label">Year</label><input id="year" name="year" type="number" min="2020" max="2100" value="{{ $filters['year'] }}" class="form-input"></div>
         @else
             <div><label for="from" class="form-label">From</label><input id="from" name="from" type="date" value="{{ $filters['from'] }}" class="form-input"></div>

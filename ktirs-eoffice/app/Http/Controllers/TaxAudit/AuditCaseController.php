@@ -23,6 +23,7 @@ use App\Support\Attachments;
 use App\Support\LegalAccess;
 use App\Support\Roles;
 use App\Support\TaxAuditAccess;
+use App\Support\WorkingPaperAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,7 +86,7 @@ class AuditCaseController extends Controller
     {
         $user = $request->user();
         abort_unless(TaxAuditAccess::canSeeCase($user, $case), 403);
-        $case->load('plan', 'office', 'lead', 'members', 'creator', 'closer', 'events.user', 'documentsRequested', 'findings.taxHead', 'collections.recorder', 'attachments');
+        $case->load('plan', 'office', 'lead', 'members', 'creator', 'closer', 'events.user', 'documentsRequested', 'findings.taxHead', 'collections.recorder', 'attachments', 'papers.preparer', 'papers.attachments');
 
         $legalMatter = LegalMatter::where('audit_case_id', $case->id)->first();
 
@@ -93,6 +94,7 @@ class AuditCaseController extends Controller
             'case' => $case, 'legalMatter' => $legalMatter && LegalAccess::canSeeMatter($user, $legalMatter) ? $legalMatter : null, 'canWork' => TaxAuditAccess::canWorkOn($user, $case), 'isManager' => TaxAuditAccess::isManager($user),
             'taxHeads' => TaxHead::active()->ordered()->get(), 'auditors' => $this->auditors(), 'outcomes' => AuditOutcome::options(),
             'manualKinds' => collect(AuditCaseEvent::MANUAL)->mapWithKeys(fn ($k) => [$k => AuditCaseEvent::KINDS[$k]]),
+            'canPaper' => WorkingPaperAccess::canWrite($user, $case),
         ]);
     }
 
