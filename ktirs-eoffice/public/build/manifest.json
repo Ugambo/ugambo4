@@ -32,12 +32,12 @@
     "src": "node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-Bzyggxn4.css",
+    "file": "assets/app-DJIoVU_3.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BkoO4S3e.js",
+    "file": "assets/app-WS0r6QXQ.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true
@@ -50,5 +50,11 @@
     "css": [
       "assets/editor-B116Bax6.css"
     ]
+  },
+  "resources/js/landing.js": {
+    "file": "assets/landing-CXXUiEUz.js",
+    "name": "landing",
+    "src": "resources/js/landing.js",
+    "isEntry": true
   }
 }

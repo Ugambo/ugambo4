@@ -554,6 +554,9 @@
                 @endcan
                 @can('manage settings')
                     <x-sidebar-link route="admin.settings.edit" match="admin.settings.*" icon="cog" label="Settings" />
+                    <x-sidebar-link route="admin.broadcasts.index" match="admin.broadcasts.*" icon="megaphone" label="Broadcast a notice" />
+                    <x-sidebar-link route="admin.leadership.index" match="admin.leadership.*" icon="user-group" label="Landing page: leadership" />
+                    <x-sidebar-link route="admin.online-services.index" match="admin.online-services.*" icon="globe" label="Landing page: online services" />
                     <x-sidebar-link route="admin.backups.index" match="admin.backups.*" icon="folder" label="Backups" />
                     <x-sidebar-link route="admin.health" icon="check" label="System health" />
                 @endcan
@@ -689,7 +692,7 @@
     </main>
 
     <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-200 bg-white px-6 py-3 text-xs text-gray-500">
-        <span>© {{ now()->year }} {{ \App\Models\Setting::get('org_name') }} — {{ \App\Models\Setting::get('id_card_heading') ?: 'Katsina State Government' }}</span>
+        <span>© {{ now()->year }} {{ \App\Models\Setting::get('org_name') }} — {{ \App\Models\Setting::get('state_name') ?: 'Katsina State Government' }}</span>
         <span>{{ $orgShort }} e-Office · Internal use only · Every action is recorded.</span>
     </footer>
 </div>

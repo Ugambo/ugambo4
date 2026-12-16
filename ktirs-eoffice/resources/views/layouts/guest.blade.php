@@ -1,7 +1,9 @@
 @php
     $orgName = \App\Models\Setting::get('org_name');
     $orgShort = \App\Models\Setting::get('org_short_name');
-    $state = \App\Models\Setting::get('id_card_heading') ?: 'Katsina State Government';
+    $state = \App\Models\Setting::get('state_name') ?: 'Katsina State Government';
+    $loginBg = (bool) \App\Models\Setting::get('login_background_path');
+    $landing = (bool) (int) \App\Models\Setting::get('landing_enabled', '1');
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -18,6 +20,9 @@
 <div class="flex min-h-screen">
     {{-- Left: the Service, as on the earlier KTIRS-DAS sign-in page --}}
     <section class="relative hidden w-1/2 flex-col justify-center overflow-hidden bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 px-12 py-10 text-white lg:flex xl:px-16">
+        @if($loginBg)
+            <img src="{{ route('branding.login-background') }}" alt="" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 mix-blend-luminosity">
+        @endif
         <div aria-hidden="true" class="pointer-events-none absolute -right-24 -top-28 h-96 w-96 rounded-full bg-white/5"></div>
         <div aria-hidden="true" class="pointer-events-none absolute -bottom-40 right-10 h-[28rem] w-[28rem] rounded-full bg-gold-400/10"></div>
         <div class="relative max-w-lg">
@@ -46,6 +51,9 @@
 
             <p class="mt-6 rounded-lg bg-gray-50 px-4 py-3 text-xs text-gray-600">For authorised {{ $orgShort }} staff only. Protected by session security, sign-in limits and a full audit log.</p>
         </div>
+        @if($landing)
+            <a href="{{ route('home') }}" class="mt-6 text-sm font-medium text-brand-700 hover:underline">← Back to the {{ $orgShort }} home page</a>
+        @endif
         <p class="mt-8 px-4 text-center text-xs text-gray-400">© {{ now()->year }} {{ $orgName }} — {{ $state }}</p>
     </section>
 </div>

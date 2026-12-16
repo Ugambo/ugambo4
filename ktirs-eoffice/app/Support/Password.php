@@ -2,19 +2,33 @@
 
 namespace App\Support;
 
+use App\Models\Setting;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 
 final class Password
 {
-    /** Password policy: at least 8 characters, upper and lower case, and a number. */
+    /** Password policy: at least the set length (8 unless changed in Settings), upper and lower case, and a number. */
     public static function rule(): PasswordRule
     {
-        return PasswordRule::min(8)->mixedCase()->numbers();
+        return PasswordRule::min(self::minLength())->mixedCase()->numbers();
+    }
+
+    /** The shortest password allowed (Settings → Security), 8 when the settings cannot be read. */
+    public static function minLength(): int
+    {
+        try {
+            $length = (int) Setting::get('password_min_length', 8);
+        } catch (\Throwable) {
+            $length = 8;
+        }
+
+        return max(8, min(32, $length));
     }
 
     /** A random password that satisfies the policy (no look-alike characters). */
     public static function generate(int $length = 12): string
     {
+        $length = max($length, self::minLength());
         $upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
         $lower = 'abcdefghijkmnpqrstuvwxyz';
         $digits = '23456789';

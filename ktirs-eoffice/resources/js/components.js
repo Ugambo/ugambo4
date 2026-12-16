@@ -51,6 +51,12 @@ export function registerComponents(Alpine) {
         },
     }));
 
+    // Broadcast a notice: show the list for the chosen audience (directorate, department or rank).
+    Alpine.data('audienceChooser', (initial) => ({
+        audience: initial || 'all',
+        is(value) { return this.audience === value; },
+    }));
+
     // Directorate → unit selects (admin user form, staff record form, posting form).
     Alpine.data('unitChooser', (dir, dept, map) => ({
         dir: dir === null || dir === undefined ? '' : String(dir),

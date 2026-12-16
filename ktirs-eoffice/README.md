@@ -51,6 +51,7 @@ files and approvals moving online between directorates.
 | 28 | Planning key performance indicators (target, unit and officer answerable, monthly, quarterly or yearly readings with achievement in green, amber or red, readings due and late) and research projects (proposal, approval, work, report and acceptance, findings sent to management); revenue forecasts by tax head (started from last year's collections with a growth rate, low, expected and high cases, approval, compared with collections through the year); asset maintenance log for fixed and ICT assets (services, repairs and inspections, cost, service interval and next service, a board of services due); document version history (each version kept, word-by-word comparison, put a draft back to an earlier version, the author revises a returned document); reminders | **Done** |
 | 29 | Bringing the old KTIRS-DAS records across: `php artisan legacy:import` reads the old database (trial run by default, `--commit` to keep), matches the office structure (with a map file for what does not match), and brings staff records with photos and next of kin, logins (new temporary passwords, never the old ones; HR, ICT and audit roles carried), staff history, ID cards (old QR codes still check), leave granted, attendance, directives, tasks, memos and incoming letters with their trails and attachments; can be run again without doubling anything; lists what stays in the old system | **Done** |
 | 30 | Fingerprint clocks (ZKTeco) at the gate of headquarters and each area office: the clocks send each clock-in to the e-Office as it happens (ADMS "cloud server"), or HR uploads the clock's USB file; a new clock waits for ICT or HR to approve it and can be held to its office's internet address; officers are matched by file number or a device ID, clock-ins nobody owns are listed to give to an officer; the first touch is the time in, the last the time out; *Fingerprint clocks only* closes the dashboard button wherever a clock is in use; ICT and HR are told of a new or silent clock | **Done** |
+| 31 | Public landing page at the e-Office address (from the earlier KTIRS-DAS portal): the Service, the Governor, the Executive Chairman and the Executive Directors, the directorates, departments, units and area offices, the online portals, tax assistance that points taxpayers to the right portal, contact details and a Staff login button; settings brought across from the old system: State Government name, landing page text, pictures (State Government logo, banner, sign-in photo), wrong passwords allowed, minutes sign-in stays paused, shortest password; *Broadcast a notice* to everyone or a directorate, department or rank | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -2329,6 +2330,53 @@ php artisan optimize
 
 Then set up each clock (DEPLOY.md, *Fingerprint clocks*) and, when every office's clock is in use and staff are
 enrolled, choose *Fingerprint clocks only* in *Settings → Attendance*.
+
+## What Phase 31 contains: the public landing page
+
+The e-Office address now opens a public landing page, as the earlier KTIRS-DAS portal did, instead of going
+straight to the sign-in page. It shows:
+
+| Section | What it holds, and where it is set |
+|---|---|
+| Header and banner | The State Government logo (if uploaded) and the Service's logo, the Service's name, a heading, a line under it and a short introduction, with *Staff access* (or *My dashboard* for someone signed in). *Settings → Landing page*; pictures under *Settings → Pictures for the landing and sign-in pages*. |
+| Go directly to | Shortcuts to the main portals. *Admin → Landing page: online services* (tick *In the "Go directly to" bar*). |
+| About | *Settings → Landing page → About the Service* (blank: a sentence built from the Service's name), and a panel counting the departments in each directorate. |
+| Leadership | The Governor, the Executive Chairman (with the Chairman's message) and one Executive Director for each active directorate, each with a photo, name, position and short profile. Only those marked *Show on the landing page* appear; without a photo the initials are shown. *Admin → Landing page: leadership*. Photos are stored privately and served only while published. |
+| Directorates, departments and units | Read from the structure under *Admin → Directorates / Departments / Units & Area Offices*, with the area revenue offices. Can be hidden (*Settings → Landing page*). |
+| The e-Office | What the e-Office does, for visitors (fixed text). |
+| Online services | The Service's portals (Revenue, ITAS, E-Filing, CMR, VCentral, VCentral Self Service, Tax Verification), each with *Open service*. Added, changed, reordered or hidden under *Admin → Landing page: online services*. |
+| Tax assistance | Answers common questions (TIN, annual returns, payments, tax clearance, verification, vehicles, ITAS, CMR, registration) and links to the right portal. It runs in the visitor's browser from a fixed list: nothing typed is sent to the server or saved, and it never answers questions about a taxpayer's own case. The portal each answer links to is the online service chosen for it under *Tax assistance uses it for*. Can be turned off. |
+| Security, contact, footer | How the e-Office protects records; the address, email, phone and office hours (*Settings → Organisation* and *Landing page*); a Staff login card; quick links and the portals ticked *In the footer*. |
+
+To keep the old behaviour, set *Settings → Landing page → Public landing page* to *Go straight to the sign-in page*.
+The page keeps the strict content security policy: its script is bundled (`resources/js/landing.js`), and the
+portals open in a new tab.
+
+Settings brought across from the old system: **State Government** (shown on the landing page, the sign-in page and
+the footer of every screen), **Wrong passwords allowed before sign-in is paused** and **Minutes sign-in stays
+paused** (both were fixed in `config/eoffice.php`), **Shortest password** (8 to 32 characters; still with upper and
+lower case and a number), and pictures for the **State Government logo**, the **landing page banner** and the
+**sign-in page** (the sign-in page shows its photo behind the green panel, and a link back to the home page).
+
+**Broadcast a notice** (*Admin → Broadcast a notice*, for Super Admins): a heading and a message sent to the
+notifications of every active member of staff, or of one directorate, one department or one rank, and by email to
+those who asked for email. Each notice is listed with who sent it, to whom and how many it reached, and recorded in
+the audit log.
+
+Not brought across, because the e-Office already does it another way: the old per-module reference prefixes (one
+*Reference format* with `{TYPE}`), the list of positions (ranks and designations on each account), the ID card QR
+switches (every card carries its QR code) and the old attendance and ID card settings (*Settings → Attendance* and
+*ID card design*).
+
+### Upgrading an existing install to Phase 31
+
+```bash
+php artisan migrate     # leadership_profiles, online_services (with the Service's 8 portals), broadcasts
+php artisan optimize
+```
+
+Then enter the leadership under *Admin → Landing page: leadership*, check the portals under *Admin → Landing page:
+online services*, and upload the pictures under *Settings*.
 
 ## Scheduler (cron)
 

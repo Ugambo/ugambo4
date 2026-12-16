@@ -347,6 +347,13 @@ Uploading the same file twice adds nothing.
 **Changeover.** Leave *Settings → Attendance → How staff clock in* on *Fingerprint clocks and the dashboard* until
 the clocks are in use and staff enrolled; then choose *Fingerprint clocks only, where the office has one*.
 
+### The public landing page
+
+The address of the e-Office opens a public landing page (README, Phase 31). Before go-live, under *Admin*: enter the
+leadership (*Landing page: leadership*), check the portal addresses (*Landing page: online services*), upload the
+State Government logo and a banner photo (*Settings*), and fill in *Settings → Landing page*. To open the sign-in page
+directly instead, set *Public landing page* to *Go straight to the sign-in page*.
+
 ## 8. Two-step sign-in
 
 Two-step sign-in asks for a 6-digit code from an authenticator app (Google Authenticator, Microsoft

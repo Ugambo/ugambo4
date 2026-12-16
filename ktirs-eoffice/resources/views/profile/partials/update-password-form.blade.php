@@ -5,7 +5,7 @@
         </h2>
 
         <p class="mt-1 text-sm text-gray-600">
-            At least 8 characters, with upper and lower case letters and a number.
+            At least {{ \App\Support\Password::minLength() }} characters, with upper and lower case letters and a number.
         </p>
     </header>
 

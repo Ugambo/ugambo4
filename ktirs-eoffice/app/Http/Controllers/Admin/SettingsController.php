@@ -18,7 +18,13 @@ class SettingsController extends Controller
         'logo_path' => 'logo',
         'stamp_path' => 'stamp',
         'id_card_signature_path' => 'id_card_signature',
+        'government_logo_path' => 'government_logo',
+        'landing_hero_path' => 'landing_hero',
+        'login_background_path' => 'login_background',
     ];
+
+    /** Larger photos allowed for the landing page and sign-in backgrounds. */
+    private const PHOTOS = ['landing_hero', 'login_background'];
 
     public function edit(): View
     {
@@ -33,6 +39,9 @@ class SettingsController extends Controller
             'hasLogo' => (bool) Setting::get('logo_path'),
             'hasStamp' => (bool) Setting::get('stamp_path'),
             'hasCardSignature' => (bool) Setting::get('id_card_signature_path'),
+            'hasGovLogo' => (bool) Setting::get('government_logo_path'),
+            'hasHero' => (bool) Setting::get('landing_hero_path'),
+            'hasLoginBg' => (bool) Setting::get('login_background_path'),
         ]);
     }
 
@@ -43,7 +52,9 @@ class SettingsController extends Controller
             $rules[$key] = $def[2];
         }
         foreach (self::IMAGES as $key => $field) {
-            $rules[$field] = ['nullable', 'file', 'max:2048', 'mimes:png,jpg,jpeg', 'dimensions:max_width=3000,max_height=3000'];
+            $rules[$field] = in_array($field, self::PHOTOS, true)
+                ? ['nullable', 'file', 'max:4096', 'mimes:png,jpg,jpeg,webp', 'dimensions:max_width=4000,max_height=4000']
+                : ['nullable', 'file', 'max:2048', 'mimes:png,jpg,jpeg', 'dimensions:max_width=3000,max_height=3000'];
             $rules['remove_'.$field] = ['boolean'];
         }
         $validated = $request->validate($rules);

@@ -18,7 +18,7 @@
         <div>
             <x-input-label for="password" value="New password" />
             <x-text-input id="password" name="password" type="password" class="mt-1 block w-full" required autocomplete="new-password" />
-            <p class="form-help">At least 8 characters, with upper and lower case letters and a number.</p>
+            <p class="form-help">At least {{ \App\Support\Password::minLength() }} characters, with upper and lower case letters and a number.</p>
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 

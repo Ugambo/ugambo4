@@ -26,6 +26,18 @@ return [
     'voucher_program_code' => '',
     'voucher_program_code_2' => '',
     'org_website' => 'irs.kt.gov.ng',
+    'state_name' => 'Katsina State Government',
+
+    // Public landing page (Phase 31)
+    'landing_enabled' => '1',
+    'landing_hero_title' => '',
+    'landing_hero_subtitle' => 'Digital Administration & Paperless Office',
+    'landing_hero_text' => 'A secure, paperless office unifying staff records, approvals, correspondence and service delivery across the Service.',
+    'landing_about' => '',
+    'landing_office_hours' => 'Monday – Friday, 8:00am – 4:00pm',
+    'landing_footer_text' => 'Digital Administration & Paperless Office',
+    'landing_show_structure' => '1',
+    'landing_tax_assistance' => '1',
 
     // Workflow
     'sla_working_days' => 3,
@@ -43,6 +55,7 @@ return [
     'session_idle_minutes' => (int) env('SESSION_LIFETIME', 30),
     'login_max_attempts' => 5,
     'login_lockout_minutes' => 15,
+    'password_min_length' => 8,
 
     /*
     | Two-step sign-in (a 6-digit code from an authenticator app). Anyone may turn it on in My profile.

@@ -2,10 +2,13 @@
 
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\BroadcastController;
 use App\Http\Controllers\Admin\DelegationController;
 use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\DirectorateController;
 use App\Http\Controllers\Admin\ExecutiveDirectorateController;
+use App\Http\Controllers\Admin\LeadershipController;
+use App\Http\Controllers\Admin\OnlineServiceController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StructureImportController;
 use App\Http\Controllers\Admin\SystemController;
@@ -65,6 +68,7 @@ use App\Http\Controllers\InternalAudit\ProgrammeController as AuditProgrammeCont
 use App\Http\Controllers\InternalAudit\QueryController as AuditQueryController;
 use App\Http\Controllers\InternalAudit\RiskController as AuditRiskController;
 use App\Http\Controllers\InternalAudit\VoucherCheckController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Legal\AdviceController as LegalAdviceController;
 use App\Http\Controllers\Legal\AgreementController as LegalAgreementController;
 use App\Http\Controllers\Legal\LegalReportController;
@@ -181,10 +185,18 @@ use App\Services\Travel\TravelReportService;
 use App\Support\Roles;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'login'));
+// The public landing page (Admin → Settings → Landing page), or straight to sign-in when it is turned off
+Route::get('/', LandingController::class)->name('home');
 
 // Organisation logo (uploaded under Admin → Settings, or the bundled placeholder). Not sensitive.
 Route::get('/branding/logo', [BrandingController::class, 'logo'])->name('branding.logo');
+// Pictures for the landing and sign-in pages, and published leadership photos
+Route::controller(BrandingController::class)->name('branding.')->group(function () {
+    Route::get('/branding/government-logo', 'governmentLogo')->name('government-logo');
+    Route::get('/branding/hero', 'hero')->name('hero');
+    Route::get('/branding/login-background', 'loginBackground')->name('login-background');
+    Route::get('/branding/leader/{slot}', 'leaderPhoto')->where('slot', '[a-z0-9\-]{3,40}')->name('leader');
+});
 
 // Verification of signed PDFs (public or login-only, per Settings; checked in the controller)
 Route::middleware('throttle:30,1')->group(function () {
@@ -1481,6 +1493,15 @@ Route::middleware('auth')->group(function () {
                 ->middleware(['password.confirm', 'throttle:10,1'])->name('backups.download');
             Route::get('health', [SystemController::class, 'health'])->name('health');
             Route::post('health/sms-test', [SystemController::class, 'testSms'])->middleware('throttle:3,10')->name('health.sms-test');
+
+            // Landing page content (Phase 31)
+            Route::get('leadership', [LeadershipController::class, 'index'])->name('leadership.index');
+            Route::get('leadership/{slot}/edit', [LeadershipController::class, 'edit'])->where('slot', '[a-z0-9\-]{3,40}')->name('leadership.edit');
+            Route::put('leadership/{slot}', [LeadershipController::class, 'update'])->where('slot', '[a-z0-9\-]{3,40}')->name('leadership.update');
+            Route::get('leadership/{slot}/photo', [LeadershipController::class, 'photo'])->where('slot', '[a-z0-9\-]{3,40}')->name('leadership.photo');
+            Route::resource('online-services', OnlineServiceController::class)->except(['show']);
+            Route::get('broadcasts', [BroadcastController::class, 'index'])->name('broadcasts.index');
+            Route::post('broadcasts', [BroadcastController::class, 'store'])->middleware('throttle:10,10')->name('broadcasts.store');
         });
 
         // Admins with audit rights and the Executive Chairman

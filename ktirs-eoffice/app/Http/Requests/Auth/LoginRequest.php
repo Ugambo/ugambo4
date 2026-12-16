@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -73,7 +74,7 @@ class LoginRequest extends FormRequest
 
     public function ensureIsNotRateLimited(): void
     {
-        $maxAttempts = (int) config('eoffice.login_max_attempts', 5);
+        $maxAttempts = (int) Setting::get('login_max_attempts', 5);
         $accountLimited = RateLimiter::tooManyAttempts($this->accountKey(), $maxAttempts);
         $ipLimited = RateLimiter::tooManyAttempts($this->ipKey(), self::IP_MAX_ATTEMPTS);
 
@@ -95,7 +96,7 @@ class LoginRequest extends FormRequest
 
     private function recordFailure(): void
     {
-        $decay = 60 * (int) config('eoffice.login_lockout_minutes', 15);
+        $decay = 60 * (int) Setting::get('login_lockout_minutes', 15);
         RateLimiter::hit($this->accountKey(), $decay);
         RateLimiter::hit($this->ipKey(), $decay);
     }

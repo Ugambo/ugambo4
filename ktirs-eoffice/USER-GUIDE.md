@@ -619,3 +619,26 @@ Rules for administrators:
 - Never ask a user for their password, PIN or recovery codes; reset them instead.
 - When someone leaves the Service or changes post, update or deactivate their account the same day.
 - Installation, restoring a backup and updates are in `DEPLOY.md`.
+
+## The public landing page and notices to all staff (Super Admins)
+
+The e-Office address opens the Service's public landing page; *Staff login* on it leads to the sign-in page.
+
+- **Text**: *Admin → Settings → Landing page*: the heading, the line under it, the introduction, *About the Service*,
+  office hours and footer text; whether to show the structure and the tax assistance; or *Go straight to the
+  sign-in page* to switch the landing page off.
+- **Pictures**: *Settings → Pictures for the landing and sign-in pages*: the State Government logo, a wide banner photo
+  and a photo for the sign-in page.
+- **Leadership**: *Admin → Landing page: leadership*. Click *Enter* or *Edit* beside the Governor, the Executive
+  Chairman or an Executive Director, type the full name, a short profile (and the Chairman's message), upload a
+  portrait photo and tick *Show on the landing page*. Untick it to take someone off the page without losing the
+  details. A new directorate adds a line for its Executive Director.
+- **Online services**: *Admin → Landing page: online services*. Change an address when a portal moves, add a new
+  portal, set the display order, and choose which appear under the banner and in the footer. *Tax assistance uses it
+  for* tells the tax assistance which portal to link when a visitor asks, for example, how to file an annual return.
+- **Broadcast a notice**: *Admin → Broadcast a notice*. Type a heading and the message, choose *Everyone* or one
+  directorate, department or rank, and send. Everyone in that group who is active gets it in their notifications
+  (and by email if they asked for email). It cannot be called back, so check it first.
+- **Sign-in limits and passwords**: *Settings → Security*: wrong passwords allowed before sign-in is paused, how
+  many minutes it stays paused, and the shortest password allowed. A longer minimum applies to new passwords only.
+

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Setting;
 use App\Models\User;
 use App\Support\TwoFactor;
 use Illuminate\Auth\Events\Failed;
@@ -40,7 +41,7 @@ class TwoFactorChallengeController extends Controller
         }
         $data = $request->validate(['code' => ['nullable', 'string', 'max:20'], 'recovery_code' => ['nullable', 'string', 'max:30']]);
         $key = 'two-factor:'.$user->id;
-        $max = (int) config('eoffice.login_max_attempts', 5);
+        $max = (int) Setting::get('login_max_attempts', 5);
         if (RateLimiter::tooManyAttempts($key, $max)) {
             $request->session()->forget(self::PENDING);
             throw ValidationException::withMessages(['code' => 'Too many wrong codes. Try again in '.ceil(RateLimiter::availableIn($key) / 60).' minutes.'])
@@ -50,7 +51,7 @@ class TwoFactorChallengeController extends Controller
         $recovery = filled($data['recovery_code'] ?? null);
         $ok = $recovery ? TwoFactor::useRecoveryCode($user, $data['recovery_code']) : TwoFactor::verify($user, (string) ($data['code'] ?? ''));
         if (! $ok) {
-            RateLimiter::hit($key, 60 * (int) config('eoffice.login_lockout_minutes', 15));
+            RateLimiter::hit($key, 60 * (int) Setting::get('login_lockout_minutes', 15));
             event(new Failed('web', $user, ['login' => $user->staff_id, 'reason' => $recovery ? 'wrong recovery code' : 'wrong two-step code']));
             $field = $recovery ? 'recovery_code' : 'code';
 
