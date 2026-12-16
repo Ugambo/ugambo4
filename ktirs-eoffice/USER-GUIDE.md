@@ -126,6 +126,10 @@ morning, and your heads see it on their dashboards.
   the date. Complete the parts in [[double brackets]]: the document is not sent until they are done.
 - **Files** (under Records): the files you may see, with every document filed in them.
 - **Organisation**: the structure of the Service and who heads each part.
+- **From the old system (KTIRS-DAS)**: memos and incoming letters brought across keep their old reference and are
+  closed; their trail shows each old step as a minute starting *Old system:*. Anything still moving there is raised
+  afresh here. Your leave, attendance, directives, tasks and ID card came across too. On first sign-in use your file
+  number and the temporary password ICT gives you: your old password does not work here.
 
 ## Signed PDFs and checking a document
 

@@ -16,13 +16,13 @@ use App\Models\User;
 use App\Policies\StaffRecordPolicy;
 use App\Services\Hr\Handover;
 use App\Support\CsvReader;
+use App\Support\StaffPhoto;
 use App\Support\UserOptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\ValidationException;
@@ -391,24 +391,10 @@ class StaffController extends Controller
         if (! $file) {
             return;
         }
-        $image = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
-        if (! $image) {
+        $path = StaffPhoto::store((string) file_get_contents($file->getRealPath()));
+        if (! $path) {
             throw ValidationException::withMessages(['photo' => 'That image could not be read. Upload a JPG or PNG photo.']);
         }
-        $w = imagesx($image);
-        $h = imagesy($image);
-        $scale = min(1, 600 / max($w, $h));
-        $out = imagecreatetruecolor((int) round($w * $scale), (int) round($h * $scale));
-        imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255));
-        imagecopyresampled($out, $image, 0, 0, 0, 0, imagesx($out), imagesy($out), $w, $h);
-        ob_start();
-        imagejpeg($out, null, 85);
-        $bytes = ob_get_clean();
-        imagedestroy($image);
-        imagedestroy($out);
-
-        $path = 'staff-photos/'.Str::random(40).'.jpg';
-        Storage::disk('local')->put($path, $bytes);
         if ($staff->photo_path) {
             Storage::disk('local')->delete($staff->photo_path);
         }

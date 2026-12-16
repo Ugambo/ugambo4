@@ -34,6 +34,24 @@ class IdCardVerifyController extends Controller
         ]);
     }
 
+    /**
+     * /id_verify.php?token=…: the QR code on a card printed by the old system (KTIRS-DAS) leads here once the e-Office
+     * takes its web address. A card brought across by the import keeps its old token, so the check still works.
+     */
+    public function legacy(Request $request): View|RedirectResponse
+    {
+        $token = strtolower((string) $request->query('token', ''));
+        $card = preg_match('/^[a-f0-9]{32}$/', $token) === 1 ? IdCard::where('details->legacy_token', $token)->first() : null;
+        if ($card) {
+            return redirect()->route('id-cards.verify', $card->verification_code);
+        }
+        if (Setting::get('verify_mode', 'public') === 'login' && ! $request->user()) {
+            return redirect()->guest(route('login'));
+        }
+
+        return view('verify.id-card', ['card' => null, 'code' => '', 'showPhoto' => false, 'canOpen' => false]);
+    }
+
     /** The holder's photo on the HR record, for signed-in staff checking a card. */
     public function photo(Request $request, string $code): Response
     {

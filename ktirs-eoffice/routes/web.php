@@ -192,6 +192,7 @@ Route::middleware('throttle:30,1')->group(function () {
 });
 // Staff ID card check from the QR code on the card (public or login-only, as for documents)
 Route::get('/id/{code}', IdCardVerifyController::class)->where('code', '[A-Za-z0-9]{6,20}')->middleware('throttle:30,1')->name('id-cards.verify');
+Route::get('/id_verify.php', [IdCardVerifyController::class, 'legacy'])->middleware('throttle:30,1')->name('id-cards.verify.legacy');
 Route::get('/id/{code}/photo', [IdCardVerifyController::class, 'photo'])->where('code', '[A-Za-z0-9]{6,20}')->middleware(['auth', 'throttle:30,1'])->name('id-cards.verify.photo');
 Route::post('/verify/{code}', [VerifyController::class, 'check'])->where('code', '[A-Za-z0-9\-]{4,30}')
     ->middleware('throttle:10,1')->name('verify.check');

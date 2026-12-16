@@ -49,6 +49,7 @@ files and approvals moving online between directorates.
 | 26 | Intelligence & Investigation (IIU, a unit of the EC's office): information from any member of staff, with the name kept from investigators if asked, opened as a case or filed by the head; restricted, confidential or secret cases seen only by the EC, the lead, the people named and (by marking) the head and intelligence officers, never through a delegation or by the member of staff a case is about; investigation, review, close with an outcome, shelve, reopen; evidence with its chain of custody; field reports and findings reviewed by the head; escalations to staff (with read access) or bodies outside; notes, papers kept out of search, a history of every step and every opening; a case brief PDF; a report; daily reminders | **Done** |
 | 27 | Internal Audit risk register (likelihood × impact, a heat map, controls and their rating, mitigation with a target date, residual rating, reviews on a timetable set by the level, linked to audits and findings, a snapshot report); working papers in Internal Audit and Tax Audit (objective, work done, results, conclusion, papers; reviewed by the lead or a manager, who is never the preparer; by default every paper must be reviewed before the report or the findings go out); HR confirmation of appointment (the officers due, a report from the head with scores and a recommendation, HR's recommendation, approval by the EC or the Director, the letter, the record updated, extension of probation); reminders | **Done** |
 | 28 | Planning key performance indicators (target, unit and officer answerable, monthly, quarterly or yearly readings with achievement in green, amber or red, readings due and late) and research projects (proposal, approval, work, report and acceptance, findings sent to management); revenue forecasts by tax head (started from last year's collections with a growth rate, low, expected and high cases, approval, compared with collections through the year); asset maintenance log for fixed and ICT assets (services, repairs and inspections, cost, service interval and next service, a board of services due); document version history (each version kept, word-by-word comparison, put a draft back to an earlier version, the author revises a returned document); reminders | **Done** |
+| 29 | Bringing the old KTIRS-DAS records across: `php artisan legacy:import` reads the old database (trial run by default, `--commit` to keep), matches the office structure (with a map file for what does not match), and brings staff records with photos and next of kin, logins (new temporary passwords, never the old ones; HR, ICT and audit roles carried), staff history, ID cards (old QR codes still check), leave granted, attendance, directives, tasks, memos and incoming letters with their trails and attachments; can be run again without doubling anything; lists what stays in the old system | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -2237,6 +2238,68 @@ php artisan optimize
 New settings, with their defaults: days to record a reading (10), amber from (90%), who approves research (the
 Director), who approves forecasts (the EC), forecast range (10%), and in Procurement the days' notice of a service (14).
 Documents sent before the upgrade have no versions; the first revision keeps the text as first sent.
+
+## What Phase 29 contains: bringing the old system's records across
+
+`php artisan legacy:import` reads the old KTIRS-DAS database and brings its records into the e-Office. It only reads
+the old database. Without `--commit` it is a **trial run**: everything is worked out inside a transaction that is
+then undone, no file is copied, and the report says what would happen. Each row brought across is noted
+(`legacy_links`), so the command can be run again, after fixing the structure map say, and only picks up what is
+still missing.
+
+| Old system | e-Office |
+|---|---|
+| Directorates, departments, units | **Matched, never created**: by code, by name and by the known KTIRS-DAS names (e.g. Human Resources → HCMD, Finance → FAD, ICT → ICTD). What does not match is listed; a map file places it. |
+| Staff | Staff records (file number, else staff number), with posting, grade, status, pension and bank details, next of kin and emergency contact, photo (re-encoded). A file number already in the e-Office is linked, not copied or changed. Records without surname, first name or gender are listed for HR. |
+| Users | Login accounts for those staff: login ID = file number, a new random password, must change it at first sign-in, open only if the person is in service. Old password hashes are never copied. HR manager, ICT officer and auditor roles are carried; the old administrator login is not. |
+| Staff history | Staff history (promotion, training, discipline, commendation, status or note). |
+| ID cards | ID cards with their numbers, dates and status (the newer card replaces the older). The old QR token is kept, so a card printed by the old system still checks at `/id_verify.php` once the e-Office takes the old web address. |
+| Leave | Leave types matched by code or name (a missing one is added switched off); approved and completed leave becomes leave granted. Applications still waiting are listed: staff apply again. Balances are not carried. |
+| Attendance | Attendance days (a day already in the e-Office is kept) and exceptions, closed, so nobody is asked to explain an old one again. |
+| Directives, tasks | Directives with their assignments and responses, tasks with their comments; old numbers kept where free. |
+| Memos, incoming letters | Closed documents with the old reference, the trail (each old step as a minute), copies and attachments; drafts are not carried. Work still moving in the old system is raised afresh in the e-Office. |
+
+Everything else in the old system (audit logs, settings, permissions, taxpayers, legal, PR and so on) is listed at the
+end as staying in the old system: keep it running read-only for reference, or keep its backup.
+
+### Running it
+
+1. Restore the old system's backup into its own database (e.g. `ktirs_das`) on the same server, and give the
+   e-Office a database user that can **read** it.
+2. Add to `.env` (then `php artisan config:clear`):
+   ```
+   LEGACY_DB_HOST=localhost
+   LEGACY_DB_DATABASE=ktirs_das
+   LEGACY_DB_USERNAME=...
+   LEGACY_DB_PASSWORD=...
+   ```
+3. Trial run, with the old system's uploads folder for photos and attachments:
+   ```bash
+   php artisan legacy:import --files=/path/to/old/uploads
+   ```
+   Read the report. For any unit or department that did not match, write a map file (CSV) and run again with
+   `--map=map.csv`:
+   ```
+   level,code,directorate,department
+   unit,MDACL-RO,NTRD,
+   department,RO-ROD,FOD,
+   ```
+   (`level` is `unit`, `department` or blank for either; `directorate` is the e-Office abbreviation; `department` is
+   optional, the e-Office department's name.)
+4. When the report is right, keep it: `php artisan legacy:import --files=/path/to/old/uploads --map=map.csv --commit`.
+   Add `--passwords` to have the new logins' temporary passwords written to
+   `storage/app/private/legacy-import/first-sign-in-….csv` for handing out (delete the file afterwards); without it
+   ICT issues each person a temporary password from *Admin → Users*.
+5. `--only=staff,logins,…` runs some sections only; `--by=STAFF-ID` records the import against that administrator
+   (default: the first Super Admin); `--details` lists every note.
+6. When done, remove the `LEGACY_DB_*` lines from `.env`.
+
+### Upgrading an existing install to Phase 29
+
+```bash
+php artisan migrate     # legacy_links
+php artisan optimize
+```
 
 ## Scheduler (cron)
 

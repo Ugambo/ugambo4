@@ -57,7 +57,7 @@ class IdCardService
             $card = IdCard::create([
                 'staff_record_id' => $staff->id, 'user_id' => $staff->user_id, 'kind' => $kind, 'reason' => $kind === IdCardKind::Replacement ? $reason : null,
                 'status' => IdCardStatus::Requested, 'request_note' => $note ? trim($note) : null, 'requested_by' => $by->id, 'replaces_id' => $current?->id,
-                'verification_code' => $this->code(),
+                'verification_code' => self::verificationCode(),
             ]);
             $this->event($card, $by, ($self ? 'Asked for' : 'Asked for by HR').': '.mb_strtolower($kind->label()).($card->reason ? ' ('.mb_strtolower($card->reason->label()).')' : '').'.');
             if (! $self) {
@@ -173,7 +173,7 @@ class IdCardService
                         $card = IdCard::create([
                             'staff_record_id' => $staff->id, 'user_id' => $staff->user_id, 'status' => IdCardStatus::Requested, 'requested_by' => $by->id,
                             'kind' => $current || IdCard::where('staff_record_id', $staff->id)->whereNotNull('printed_at')->exists() ? IdCardKind::Renewal : IdCardKind::New,
-                            'replaces_id' => $current?->id, 'verification_code' => $this->code(),
+                            'replaces_id' => $current?->id, 'verification_code' => self::verificationCode(),
                         ]);
                         $this->event($card, $by, 'Asked for by HR for all staff without a valid card.');
                         $this->approveNow($card, $by, null);
@@ -192,8 +192,8 @@ class IdCardService
         $this->event($card, $by, 'Approved as '.$card->number.'; to print.'.($note ? ' '.trim($note) : ''));
     }
 
-    /** A random code for the QR link, without letters easily mistaken for one another. */
-    private function code(): string
+    /** A new code for the QR on a card: ten letters and figures that cannot be mistaken for each other. */
+    public static function verificationCode(): string
     {
         do {
             $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

@@ -291,6 +291,13 @@ With `APP_ENV=production` every link the e-Office makes starts with `https://`, 
    legal. The README lists what each role does.
 8. Heads of departments: make sure each department has its head set, since approvals go to the head.
 
+### Records from the old system (KTIRS-DAS)
+
+If the Service is moving from the old KTIRS-DAS system, bring its staff, logins, ID cards, leave, attendance,
+directives, tasks, memos and letters across with `php artisan legacy:import` once the structure is set up (see the
+README, *What Phase 29 contains*): restore the old backup into its own database, set `LEGACY_DB_*` in `.env`, do a
+trial run, fix the structure map, then run with `--commit`. Keep the old system read-only for what stays behind.
+
 ## 8. Two-step sign-in
 
 Two-step sign-in asks for a 6-digit code from an authenticator app (Google Authenticator, Microsoft
@@ -392,6 +399,8 @@ Test a restore once a year on a spare cPanel account or a local copy, so you kno
       the real ones (the KTIRS logo is bundled; the office stamp must be uploaded).
 - [ ] Staff accounts created with the right ranks and roles; everyone has been shown how to set up two-step
       sign-in.
+- [ ] If moving from KTIRS-DAS: `legacy:import --commit` done, its report checked by HR and ICT, temporary
+      passwords handed out (and any `first-sign-in` CSV deleted), `LEGACY_DB_*` removed from `.env`.
 - [ ] Staff have the user guide (`USER-GUIDE.md`) and a short training session.
 
 ## 11. Updating to a new version

@@ -2,7 +2,7 @@
     @if(! $card || ! $card->printed_at)
         <div class="rounded-md border border-red-300 bg-red-50 p-4 text-red-800">
             <p class="text-lg font-bold">✖ No such card</p>
-            <p class="mt-1 text-sm">No {{ \App\Models\Setting::get('org_short_name') }} staff ID card has the code {{ $code }}. The card may be forged; do not accept it.</p>
+            <p class="mt-1 text-sm">No {{ \App\Models\Setting::get('org_short_name') }} staff ID card {{ $code !== '' ? 'has the code '.$code : 'matches this QR code' }}. The card may be forged; do not accept it.</p>
         </div>
     @elseif($card->isValid())
         <div class="rounded-md border border-brand-300 bg-brand-50 p-4 text-brand-900">
