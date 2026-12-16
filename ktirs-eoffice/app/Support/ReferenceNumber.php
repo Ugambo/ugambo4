@@ -27,6 +27,8 @@ use App\Models\GatePass;
 use App\Models\IctAsset;
 use App\Models\IctTicket;
 use App\Models\IdCard;
+use App\Models\IntelCase;
+use App\Models\IntelTip;
 use App\Models\InternalAuditFinding;
 use App\Models\LegalAdviceRequest;
 use App\Models\LegalAgreement;
@@ -352,6 +354,18 @@ final class ReferenceNumber
     public static function task(User $assignee): string
     {
         return self::make(self::officeOf($assignee), 'TSK', fn (string $ref) => Task::where('number', $ref)->exists());
+    }
+
+    /** An intelligence case: KTIRS/IIU/INT/2027/0001. */
+    public static function intelCase(): string
+    {
+        return self::make((string) config('eoffice.intelligence_department', 'IIU'), 'INT', fn (string $ref) => IntelCase::where('number', $ref)->exists());
+    }
+
+    /** Information given to Intelligence & Investigation: KTIRS/IIU/INF/2027/0001. */
+    public static function intelTip(): string
+    {
+        return self::make((string) config('eoffice.intelligence_department', 'IIU'), 'INF', fn (string $ref) => IntelTip::where('number', $ref)->exists());
     }
 
     /** The short name of a person's office: EC, an ED's directorate, or their department. */

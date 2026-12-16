@@ -69,6 +69,14 @@
             <x-sidebar-link route="tasks.index" match="tasks.*" icon="check" label="Tasks"
                             :count="(\App\Models\Task::where('assigned_to', $user->id)->whereIn('status', ['todo', 'in_progress'])->count()
                                 + \App\Models\Task::where('assigned_by', $user->id)->where('assigned_to', '!=', $user->id)->where('status', 'review')->count()) ?: null" />
+            @if(\App\Support\IntelAccess::usesModule($user))
+                @php
+                    $intelManager = \App\Support\IntelAccess::isManager($user);
+                    $intelCount = \App\Models\IntelEscalation::where('to_user_id', $user->id)->where('status', 'sent')->count()
+                        + ($intelManager ? \App\Models\IntelTip::where('status', 'received')->count() + \App\Support\IntelAccess::scopeCases(\App\Models\IntelCase::where('status', 'review'), $user)->count() : 0);
+                @endphp
+                <x-sidebar-link route="intelligence.cases.index" :match="['intelligence.cases.*', 'intelligence.evidence.*', 'intelligence.report']" icon="shield" label="Intelligence" :count="$intelCount ?: null" />
+            @endif
             @if(\App\Models\Document::canOpenRegister($user))
                 <x-sidebar-link route="register.index" icon="book" label="Department register" />
             @endif
@@ -173,6 +181,7 @@
                 <x-sidebar-link route="security.passes.index" match="security.passes.*" icon="key" label="Gate passes" :count="$passesToMe ?: null" />
                 <x-sidebar-link route="security.incidents.create" match="security.incidents.*" icon="exclamation" label="Report an incident" />
             @endunless
+            <x-sidebar-link route="intelligence.tips.create" match="intelligence.tips.*" icon="shield" label="Give information" />
             @php
                 $ntrAll = \App\Support\NtrAccess::seesAll($user);
                 $planAll = \App\Support\PlanningAccess::seesAll($user);

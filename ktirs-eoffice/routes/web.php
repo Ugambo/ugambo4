@@ -49,6 +49,10 @@ use App\Http\Controllers\Ict\IctReportController;
 use App\Http\Controllers\Ict\LicenceController;
 use App\Http\Controllers\Ict\TicketController as IctTicketController;
 use App\Http\Controllers\IdCardVerifyController;
+use App\Http\Controllers\Intelligence\CaseController as IntelCaseController;
+use App\Http\Controllers\Intelligence\CaseWorkController as IntelWorkController;
+use App\Http\Controllers\Intelligence\IntelReportController;
+use App\Http\Controllers\Intelligence\TipController as IntelTipController;
 use App\Http\Controllers\InternalAudit\EngagementController as AuditEngagementController;
 use App\Http\Controllers\InternalAudit\FindingController as InternalAuditFindingController;
 use App\Http\Controllers\InternalAudit\InternalAuditReportController;
@@ -251,6 +255,45 @@ Route::middleware('auth')->group(function () {
         Route::post('{task}/cancel', 'cancel')->name('cancel');
         Route::post('{task}/reopen', 'reopen')->name('reopen');
         Route::get('{task}/papers/{attachment}', 'paper')->name('paper');
+    });
+
+    // Intelligence & Investigation: information from staff, restricted cases (access in IntelAccess)
+    Route::prefix('intelligence')->name('intelligence.')->group(function () {
+        Route::controller(IntelTipController::class)->prefix('information')->name('tips.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('give', 'create')->name('create');
+            Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
+            Route::get('{tip}', 'show')->name('show');
+            Route::post('{tip}/file', 'file')->name('file');
+            Route::get('{tip}/papers/{attachment}', 'paper')->name('paper');
+        });
+        Route::get('report', IntelReportController::class)->name('report');
+        Route::controller(IntelCaseController::class)->prefix('cases')->name('cases.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('create', 'create')->name('create');
+            Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+            Route::get('{case}', 'show')->name('show');
+            Route::get('{case}/edit', 'edit')->name('edit');
+            Route::put('{case}', 'update')->name('update');
+            Route::post('{case}/step', 'step')->name('step');
+            Route::post('{case}/lead', 'lead')->name('lead');
+            Route::post('{case}/access', 'grant')->name('grant');
+            Route::delete('{case}/access/{member}', 'revoke')->name('revoke');
+            Route::post('{case}/note', 'note')->name('note');
+            Route::get('{case}/brief', 'brief')->name('brief');
+            Route::get('{case}/papers/{attachment}', 'paper')->name('paper');
+        });
+        Route::controller(IntelWorkController::class)->prefix('cases/{case}')->group(function () {
+            Route::post('evidence', 'storeEvidence')->name('evidence.store');
+            Route::get('evidence/{evidence}', 'evidence')->name('evidence.show');
+            Route::post('evidence/{evidence}/custody', 'custody')->name('evidence.custody');
+            Route::post('reports', 'storeReport')->name('reports.store');
+            Route::post('reports/{report}/review', 'reviewReport')->name('reports.review');
+            Route::post('findings', 'storeFinding')->name('findings.store');
+            Route::post('findings/{finding}/decide', 'decideFinding')->name('findings.decide');
+            Route::post('escalations', 'escalate')->name('escalations.store');
+            Route::post('escalations/{escalation}', 'answer')->name('escalations.answer');
+        });
     });
 
     // Attendance: clocking in and out, exceptions, official duty outside, registers (access in AttendanceAccess)

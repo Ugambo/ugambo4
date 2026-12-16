@@ -125,6 +125,18 @@
             </section>
         @endif
 
+        @if($intelPanel)
+            <section class="card">
+                <div class="card-header"><h3 class="flex items-center gap-2 font-semibold"><x-icon name="shield" class="h-4 w-4 text-brand-600" /> Intelligence</h3><a href="{{ route('intelligence.cases.index') }}" class="text-sm text-brand-700 hover:underline">Cases</a></div>
+                <dl class="grid grid-cols-4 gap-2 px-4 py-3 text-center text-sm">
+                    <div><dt class="text-xs text-gray-500">Live</dt><dd class="text-xl font-bold">{{ $intelPanel['live'] }}</dd></div>
+                    <div><dt class="text-xs text-gray-500"><a href="{{ route('intelligence.cases.index', ['status' => 'review']) }}" class="hover:underline">For review</a></dt><dd class="text-xl font-bold text-violet-700">{{ $intelPanel['review'] }}</dd></div>
+                    <div><dt class="text-xs text-gray-500"><a href="{{ route('intelligence.cases.index', ['status' => 'overdue']) }}" class="hover:underline">Late</a></dt><dd @class(['text-xl font-bold', 'text-red-700' => $intelPanel['overdue']])>{{ $intelPanel['overdue'] }}</dd></div>
+                    <div><dt class="text-xs text-gray-500"><a href="{{ route('intelligence.tips.index') }}" class="hover:underline">Information</a></dt><dd class="text-xl font-bold text-gold-700">{{ $intelPanel['tips'] }}</dd></div>
+                </dl>
+            </section>
+        @endif
+
         @if($attendancePanel)
             <section class="card">
                 <div class="card-header"><h3 class="flex items-center gap-2 font-semibold"><x-icon name="clock" class="h-4 w-4 text-brand-600" /> Attendance today</h3><a href="{{ route('attendance.register') }}" class="text-sm text-brand-700 hover:underline">Register</a></div>

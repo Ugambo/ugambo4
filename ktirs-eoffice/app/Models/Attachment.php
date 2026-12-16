@@ -39,11 +39,24 @@ class Attachment extends Model
     {
         // New files are read in the background so their words can be searched
         static::created(function (Attachment $attachment) {
+            if ($attachment->isUnread()) {
+                $attachment->forceFill(['text_status' => self::TEXT_UNSUPPORTED])->saveQuietly();
+
+                return;
+            }
             if (TextExtractor::enabled() && TextExtractor::supports($attachment->mime)) {
                 $attachment->forceFill(['text_status' => self::TEXT_PENDING])->saveQuietly();
                 ExtractAttachmentText::dispatch($attachment->id)->afterCommit();
             }
         });
+    }
+
+    /** Owners whose files are never read for search: intelligence papers stay only in their case. */
+    public const UNREAD_OWNERS = [IntelCase::class, IntelEvidence::class, IntelReport::class, IntelTip::class];
+
+    public function isUnread(): bool
+    {
+        return in_array($this->attachable_type, self::UNREAD_OWNERS, true);
     }
 
     public function attachable(): MorphTo

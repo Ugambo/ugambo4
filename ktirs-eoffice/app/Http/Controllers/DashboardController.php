@@ -64,6 +64,8 @@ use App\Models\IctAsset;
 use App\Models\IctLicence;
 use App\Models\IctTicket;
 use App\Models\IdCard;
+use App\Models\IntelCase;
+use App\Models\IntelTip;
 use App\Models\InternalAuditFinding;
 use App\Models\KeyIssue;
 use App\Models\LegalAdviceRequest;
@@ -129,6 +131,7 @@ use App\Support\FinanceAccess;
 use App\Support\HrAccess;
 use App\Support\IctAccess;
 use App\Support\IdCardAccess;
+use App\Support\IntelAccess;
 use App\Support\InternalAuditAccess;
 use App\Support\LegalAccess;
 use App\Support\MeetingAccess;
@@ -210,6 +213,18 @@ class DashboardController extends Controller
             'reviewParts' => DirectiveAssignment::where('status', 'submitted')->whereHas('directive', fn ($d) => $d->where('status', 'open')->where('issued_by', $user->id))->count(),
             'reviewTasks' => Task::where('assigned_by', $user->id)->where('assigned_to', '!=', $user->id)->where('status', 'review')->count(),
         ];
+
+        // Intelligence: numbers only, for the EC and the head of the unit (no titles on the dashboard)
+        $intelPanel = null;
+        if (IntelAccess::isManager($user)) {
+            $seen = fn () => IntelAccess::scopeCases(IntelCase::query(), $user);
+            $intelPanel = [
+                'live' => $seen()->whereIn('status', ['open', 'investigating', 'review'])->count(),
+                'review' => $seen()->where('status', 'review')->count(),
+                'overdue' => $seen()->whereIn('status', ['open', 'investigating'])->whereDate('target_on', '<', today())->count(),
+                'tips' => IntelTip::where('status', 'received')->count(),
+            ];
+        }
 
         $awaiting = (clone $inbox)->inboxOrder()->with('holder', 'creator', 'directorate', 'latestTransfer.from')->withCount('attachments')->limit(8)->get();
 
@@ -577,6 +592,7 @@ class DashboardController extends Controller
             'clock' => $clock,
             'attendancePanel' => $attendancePanel,
             'workPanel' => $workPanel,
+            'intelPanel' => $intelPanel,
             'awaiting' => $awaiting,
             'orgWide' => $orgWide,
             'oldest' => $oldest,

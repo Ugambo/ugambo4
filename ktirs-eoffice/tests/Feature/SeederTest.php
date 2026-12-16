@@ -57,6 +57,8 @@ use App\Models\IctLicence;
 use App\Models\IctLicenceRenewal;
 use App\Models\IctTicket;
 use App\Models\IdCard;
+use App\Models\IntelCase;
+use App\Models\IntelTip;
 use App\Models\KeyIssue;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
@@ -125,6 +127,7 @@ use App\Models\Visitor;
 use App\Services\Finance\BudgetService;
 use App\Services\Revenue\RemittanceService;
 use App\Services\RoadTax\CollectionService;
+use App\Support\IntelAccess;
 use App\Support\LegalAccess;
 use App\Support\RemittanceAccess;
 use App\Support\RoadTaxAccess;
@@ -146,8 +149,8 @@ class SeederTest extends TestCase
 
         // The KTIRS structure: 4 Directorates, 13 departments + 4 units of the EC's office, a Transport unit, 18 Area Revenue Offices with 5 desks each
         $this->assertSame(4, ExecutiveDirectorate::count());
-        $this->assertSame(17, Directorate::count());
-        $this->assertSame(4, Directorate::whereNull('executive_directorate_id')->whereNull('supervising_ed_id')->count());
+        $this->assertSame(18, Directorate::count());
+        $this->assertSame(5, Directorate::whereNull('executive_directorate_id')->whereNull('supervising_ed_id')->count());
         $this->assertSame(18, Department::where('type', 'area_office')->count());
         $this->assertSame(90, Department::where('type', 'desk')->count());
         $this->assertSame(0, Department::where('type', 'desk')->whereNull('parent_id')->count());
@@ -164,7 +167,7 @@ class SeederTest extends TestCase
 
         $this->assertSame(1, User::ofRank(Rank::ExecutiveChairman)->count());
         $this->assertSame(4, User::ofRank(Rank::ExecutiveDirector)->count());
-        $this->assertSame(16, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes, Taxpayer Service, ICT, the heads of Internal Audit, Human Capital Management, Public Relations and Security, Non-Tax Revenue, Planning and Revenue Accounting');
+        $this->assertSame(17, User::ofRank(Rank::Director)->count(), 'four, plus Tax Audit & Compliance, Legal Services, Road Taxes, Taxpayer Service, ICT, the heads of Internal Audit, Human Capital Management, Public Relations and Security, Non-Tax Revenue, Planning, Revenue Accounting and Intelligence & Investigation');
         $this->assertSame(User::ofRank(Rank::Director)->count(), User::ofRank(Rank::Director)->distinct()->count('name'), 'no two Directors share a name');
         $this->assertSame('DEMO-0061', Directorate::where('abbreviation', 'IAU')->sole()->head->staff_id);
         $this->assertSame('DEMO-0068', Directorate::where('abbreviation', 'PRU')->sole()->head->staff_id);
@@ -491,6 +494,14 @@ class SeederTest extends TestCase
         $this->assertSame('DEMO-0013', DirectiveAssignment::where('status', 'submitted')->whereHas('directive', fn ($d) => $d->where('subject', 'like', 'Fourth-quarter%'))->sole()->user->staff_id);
         $this->assertSame('DEMO-0041', Task::whereNotNull('directive_assignment_id')->sole()->assignee->staff_id);
         $this->assertSame(11, Task::count());
+
+        // Intelligence: a case of each kind of state, information waiting with the name kept back, a secret case for the EC
+        $this->assertSame(4, IntelCase::count());
+        $this->assertSame(['closed', 'investigating', 'investigating', 'review'], IntelCase::pluck('status')->map->value->sort()->values()->all());
+        $this->assertSame('referred', IntelCase::where('status', 'closed')->sole()->outcome->value);
+        $this->assertSame('secret', IntelCase::where('kind', 'staff_misconduct')->sole()->classification->value);
+        $this->assertTrue(IntelTip::where('status', 'received')->sole()->hide_name);
+        $this->assertSame('DEMO-0078', IntelAccess::head()->staff_id);
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void
@@ -505,6 +516,7 @@ class SeederTest extends TestCase
         $this->assertSame(1, LeaveRecord::where('note', 'not like', 'Absence on %')->orWhereNull('note')->count());
         $this->assertSame($attendance, AttendanceDay::count());
         $this->assertSame(4, Directive::count());
+        $this->assertSame(4, IntelCase::count());
         $this->assertSame(5, Dispatch::count());
         $this->assertSame(9, DiaryEntry::count());
         $this->assertSame(10, TravelRequest::count());
@@ -513,7 +525,7 @@ class SeederTest extends TestCase
         $this->assertSame(16, OfficeFile::count());
         $this->assertSame(6, LetterTemplate::count());
         $this->assertSame(2, Disposal::count());
-        $this->assertSame(17, Directorate::count());
+        $this->assertSame(18, Directorate::count());
         $this->assertSame(110, Department::count());
         $this->assertSame(10, Supplier::count());
         $this->assertSame(10, PurchaseRequest::count());

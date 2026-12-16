@@ -214,6 +214,13 @@ class Setting extends Model
             'directive_review_days' => ['Working days to review work reported done', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Directives and tasks',
                 'Work reported done and not accepted or returned within this many working days is shown as waiting, and whoever gave it is reminded.'],
 
+            'intel_case_days' => ['Working days usually given to investigate a case', 'int', ['required', 'integer', 'min:1', 'max:250'], 'Intelligence',
+                'Suggested as the target date for a case to be sent for review; the head of the unit can change it. The lead officer is reminded once it passes.'],
+            'intel_tip_days' => ['Working days to deal with information received', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Intelligence',
+                'Information from staff not turned into a case or filed within this many working days is shown as waiting, and the head of the unit is reminded.'],
+            'intel_escalation_days' => ['Working days to acknowledge an escalation', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Intelligence',
+                'Whoever a case is escalated to inside the Service is reminded if they have not acknowledged it within this many working days.'],
+
             'meeting_action_days' => ['Working days usually given for an action point', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Meetings',
                 'Suggested as the due date when an action point is recorded; the secretary can change it.'],
             'meeting_minutes_days' => ['Working days to get minutes approved', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Meetings',

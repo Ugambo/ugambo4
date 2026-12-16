@@ -154,6 +154,7 @@ in *Admin → Settings → Organisation*.
 | Act on a directive | *Directives* lists those given to you, with the due date. Open it (that tells the issuer you have seen it), record progress under *Your part*, then *Report it done* with what was done and any evidence. The issuer accepts it or returns it with what more is needed. |
 | Keep a to-do list | *Tasks → New task* and pick yourself. Only you see your own tasks; *Done* finishes one, and you can reopen it. |
 | Work on a task given to you | *Tasks* shows your board. *Start* it, record progress on its page, and *Report it done* with a note and any evidence; whoever gave it accepts it or returns it. Comment on it to ask a question. |
+| Give information to Intelligence & Investigation | *Staff → Give information*: what you know about tax evasion, fraud, corruption or misconduct, with any papers. Tick *Keep my name from the investigators* if you wish; only the head of the unit and the EC will then know it came from you. Nobody else sees it, not even your own head. You see when it has been dealt with, not what a case found. |
 | Read circulars | *Staff → Circulars* (a number shows unread ones). |
 | Report a computer, printer or network problem | *ICT → My ICT requests*. You can rate the fix afterwards. |
 | See the equipment issued to you | *ICT → My equipment*. |
@@ -448,6 +449,35 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
 - **The Director of PRS:** approves or refuses releasing data outside the Service.
 - **The Executive Chairman:** approves the plan or returns it with what is to change. *Figures for the EC* gives the
   month's revenue, non-tax revenue, the plan and the office work waiting, on one page; *PDF* prints it.
+
+## Intelligence & Investigation
+
+A unit of the EC's office (IIU in *Admin → Departments*; the head is set there, officers have the role
+*Intelligence officer*). Its work never shows in search, in other menus or on anyone's dashboard but the EC's and
+the head's, and its papers are never read into search.
+
+- **Who sees a case.** The EC, the lead officer and the people named on it always; then by its marking:
+  *restricted*, the head and every intelligence officer; *confidential*, the head; *secret*, nobody else, not even
+  the head unless named. Only the EC or the head marks a case secret. Nobody sees a case through a delegation or a
+  P.A. office, and the member of staff a case is about never sees it, even if named by mistake.
+- **Information from staff** (*Intelligence → Information received*, head and EC): *Open a case from it* or *File it*
+  with a note. A name kept back shows to investigators as *a member of staff (name withheld)*.
+- **A case**: *Open a case* (kind, what is known, who or what it is about, marking, risk, urgency, lead, target date,
+  papers). The lead *starts the investigation*, works it and *sends it for review* with a note; the head or the EC
+  closes it with the outcome (substantiated, not substantiated, referred for action, no further action) or
+  returns it. Cases can be shelved and resumed, and a closed case reopened.
+- **Work on it** (the lead, the head, and people given *may add work*): *Log evidence* (each item numbered EV-01…
+  with files); on its page record each handing over, examination, return, release or destruction, so the chain of
+  custody is complete. *Write a field report* (the head accepts or returns it). *Record a finding* backed by
+  evidence (the head decides it). *Escalate* to a member of staff, who is given read access and acknowledges it,
+  then records what was done; the head or the EC can also refer a case to a body outside (Police, EFCC, ICPC…).
+  *Notes and history* keeps every step.
+- **Access and records.** The head and the EC give or take away access (*may read* or *may add work*, with the
+  reason) and see who has opened the case and how often. The *Case brief (PDF)* carries the marking; printing it
+  is recorded.
+- **Report** (*Intelligence → Report*): cases by status, kind and outcome, live cases by age, information, and
+  escalations waiting. Reminders go out each working day: information not dealt with in 2 working days, cases past
+  their target date (weekly), and escalations not acknowledged in 5. Notices give only the case number.
 
 ## Registry: visitors at the front desk
 

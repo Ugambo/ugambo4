@@ -116,6 +116,7 @@ return [
     'internal_audit_department' => env('EOFFICE_INTERNAL_AUDIT_DEPARTMENT', 'IAU'),
     'pr_department' => env('EOFFICE_PR_DEPARTMENT', 'PRU'),
     'security_department' => env('EOFFICE_SECURITY_DEPARTMENT', 'SEU'),
+    'intelligence_department' => env('EOFFICE_INTELLIGENCE_DEPARTMENT', 'IIU'),
     'ntr_department' => env('EOFFICE_NTR_DEPARTMENT', 'NTRD'),
     // Text messages (SMS). Staff opt in on their profile. The "log" driver (the default) sends nothing: it writes the
     // message to the log. "http" posts to a generic SMS gateway; set its address, token and field names below in .env.
@@ -193,6 +194,11 @@ return [
     'directive_days' => 10,
     'directive_urgent_days' => 3,
     'directive_review_days' => 2,
+
+    // Intelligence & Investigation
+    'intel_case_days' => 20,
+    'intel_tip_days' => 2,
+    'intel_escalation_days' => 5,
     // ID card design (Phase 23): the portrait card of the earlier KTIRS-DAS system
     'id_card_primary' => '#1266B1',
     'id_card_dark' => '#103B68',

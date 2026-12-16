@@ -46,6 +46,7 @@ files and approvals moving online between directorates.
 | 23 | The look of the earlier KTIRS-DAS system: the staff ID card in its portrait design (front and back, blue bands, photo, staff ID number, Directorate, department and unit, employment date, expiry, blood group, card number; on the back the terms, emergency contact, QR check, address and the Executive Chairman's signature), with its colours, wording and signature as settings and a preview on the card's page; blood group on the HR record; the sidebar with the person's card and office, a trail and a large title on every page, the dashboard banner, figures with icons and quick actions, the split sign-in page, and the Inter font served by the e-Office | **Done** |
 | 24 | Attendance: clocking in and out (from the dashboard or *Attendance*), working hours 08:00–16:00 with 15 minutes' grace, lateness and leaving early recorded; each working day closed after hours (absent, on leave, on confirmed outside duty or approved travel; weekends and public holidays skipped); officers explain, HR decides (excused, outside duty, a day of leave, warned, query, no further action); official duty outside the office confirmed by the head; days recorded or corrected by HR or the head; daily and monthly registers (CSV, PDF) and a summary by officer | **Done** |
 | 25 | Directives and tasks: directives from the EC, EDs, Directors and heads of units (or their P.A.s) to officers under them, with urgency, a due date and papers; each officer's part acknowledged on opening, worked with progress, reported done with evidence and accepted or returned by the issuer, the directive completed when every part is accepted; officers added, the date changed, closed or withdrawn; a part passed on as a task; tasks kept for oneself or given to officers under one, on a board (to do, in progress, for review, done) or a list, with comments, evidence, review, reassigning and cancelling; a report by officer (completed, finished late, overdue now, on time; CSV); daily reminders | **Done** |
+| 26 | Intelligence & Investigation (IIU, a unit of the EC's office): information from any member of staff, with the name kept from investigators if asked, opened as a case or filed by the head; restricted, confidential or secret cases seen only by the EC, the lead, the people named and (by marking) the head and intelligence officers, never through a delegation or by the member of staff a case is about; investigation, review, close with an outcome, shelve, reopen; evidence with its chain of custody; field reports and findings reviewed by the head; escalations to staff (with read access) or bodies outside; notes, papers kept out of search, a history of every step and every opening; a case brief PDF; a report; daily reminders | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -2104,6 +2105,52 @@ php artisan migrate      # directives, their parts and history; tasks and their 
 php artisan optimize
 ```
 
+## What Phase 26 contains: Intelligence & Investigation
+
+- **The unit.** *Intelligence & Investigation* (IIU) joins the EC's units, following the old system's Intelligence &
+  Investigation office. Its head is set in *Admin → Departments*; officers get the role *Intelligence officer*
+  (`do intelligence`). No other role, auditors included, opens its cases.
+- **Who sees a case** (`IntelAccess`): the EC, the lead officer and the people named on it; by marking, the head
+  (restricted and confidential) and every intelligence officer (restricted). Secret cases are for the EC, the lead
+  and those named only. Delegations and P.A. offices never open a case, and the member of staff a case is about
+  never sees it (they cannot be given access or escalated to).
+- **Information** (`intel_tips`): anyone gives it (*Staff → Give information*), with papers; the name can be kept
+  from investigators. The head (or, with no head, the EC) opens a case from it or files it with a note. The giver
+  sees only that it was dealt with.
+- **Cases** (`intel_cases`, `KTIRS/IIU/INT/YYYY/NNNN`): kind, summary, subject (person, business, TIN or a member of
+  staff), source, marking, risk, urgency, lead, target date (20 working days by default). Opened → under
+  investigation (the lead starts) → for review (the lead sends with a note) → closed by the EC or head with an
+  outcome and note, or returned; shelved and resumed; closed cases reopened. The head and the EC change details
+  and the lead, and give or take away access (*may read* or *may add work*, with the reason).
+- **Work on a case**: evidence (`EV-01`…) with a chain of custody (received, handed over, examined, returned,
+  released, destroyed; the holder and status follow); field reports (`FR-01`…) accepted or returned; findings linked
+  to evidence and decided; escalations to a member of staff (given read access; acknowledge, then record action)
+  or, by the EC or head, to a body outside; notes and papers. Every step goes into the case history; each opening
+  of the case is logged (once an hour per person) and shown to the head and EC.
+- **Kept apart.** Intelligence papers are never read into search (`Attachment::UNREAD_OWNERS`); they download only
+  through the case, for those who see it. Notices carry only the case number, never a title or details, and are not
+  sent by text message. The case brief PDF carries the marking and records who printed it.
+- **Where it shows.** *Intelligence* in the sidebar for officers, the EC and anyone named on a case (count:
+  information waiting, cases for review, escalations to acknowledge); *Give information* for everyone; numbers only
+  on the EC's and head's dashboards; *Intelligence → Report* for the EC and head.
+- **Reminders.** `intel:reminders` (weekdays, 08:47): information not dealt with in 2 working days (to the head),
+  cases past their target date (to the lead and head, at most weekly) and escalations not acknowledged in 5 working
+  days. The three periods are in *Settings → Intelligence*.
+- **Demo data:** DEMO-0078 (head), DEMO-0079 and DEMO-0080 (intelligence officers): information waiting with the
+  name kept back, a confidential case under investigation with evidence and a field report to review, a restricted
+  case for review, a closed case referred to Tax Audit, and a secret case the EC opened with an escalation to the EC.
+
+### Upgrading an existing install to Phase 26
+
+```bash
+php artisan migrate                                          # information, cases, members, evidence, custody, reports, findings, escalations, history
+php artisan db:seed --class=OrganisationSeeder --force        # adds the Intelligence & Investigation unit (IIU)
+php artisan db:seed --class=RolesAndPermissionsSeeder --force # the Intelligence officer role
+php artisan optimize
+```
+
+Then set the head of Intelligence & Investigation in *Admin → Departments* and give its officers the role.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -2128,7 +2175,7 @@ replies due and overdue, replies awaited past their date) and `diary:programme` 
 for each office, engagements for those invited, appointment requests waiting) and `travel:reminders` (weekdays, 08:35: travel to recommend or approve, advances to pay,
 retirements to check, due and overdue) and `internal-audit:reminders` (weekdays, 08:40: audit query replies and finding
 responses due and overdue, actions to verify, vouchers waiting for the check, audits running late) and `procurement:reminders` (weekdays, 08:45: requests waiting for a
-decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC) and `pr:reminders` (weekdays, 09:02: requests not taken up, releases to approve, calendar items not recorded, coverage needing a response, campaign reports due) and `security:reminders` (weekdays, 08:17: property not back on gate passes, incidents not assigned; with `--keys` at 18:40, keys not returned) and `ntr:reminders` (weekdays, 09:06: follow-ups due, returns to check, MDAs behind) and `planning:reminders` (weekdays, 09:08: quarterly progress reports, requests for data due, data waiting for approval, a plan waiting for the EC) and `revenue:remittance-reminders` (weekdays, 07:54: months not fully paid into the State account or without a schedule sent) and `attendance:reminders` (weekdays, 09:10: explanations due, explanations to decide, outside duty to confirm) and `directives:reminders` (weekdays, 08:52: directive parts and tasks overdue or due, work reported done waiting for the issuer); `attendance:close-day` (weekdays, 17:35) closes each working day (absences, leave, outside duty, missing clock-outs). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
+decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC) and `pr:reminders` (weekdays, 09:02: requests not taken up, releases to approve, calendar items not recorded, coverage needing a response, campaign reports due) and `security:reminders` (weekdays, 08:17: property not back on gate passes, incidents not assigned; with `--keys` at 18:40, keys not returned) and `ntr:reminders` (weekdays, 09:06: follow-ups due, returns to check, MDAs behind) and `planning:reminders` (weekdays, 09:08: quarterly progress reports, requests for data due, data waiting for approval, a plan waiting for the EC) and `revenue:remittance-reminders` (weekdays, 07:54: months not fully paid into the State account or without a schedule sent) and `attendance:reminders` (weekdays, 09:10: explanations due, explanations to decide, outside duty to confirm) and `directives:reminders` (weekdays, 08:52: directive parts and tasks overdue or due, work reported done waiting for the issuer) and `intel:reminders` (weekdays, 08:47: information waiting, cases past their target date, escalations not acknowledged); `attendance:close-day` (weekdays, 17:35) closes each working day (absences, leave, outside duty, missing clock-outs). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map
@@ -2159,6 +2206,8 @@ app/Policies/StaffRecordPolicy.php     who may see, see personal details of, and
 app/Services/Hr/{PostingService,LeaveService,Handover,AccountProvisioner,AttendanceService}.php
 app/Services/Work/{DirectiveService,TaskService}.php   directives, parts, review; tasks (personal and given)
 app/Support/DirectiveAccess.php                     who directs whom, who sees what
+app/Services/Intel/IntelService.php                intelligence: information, cases, evidence, custody, reports, findings, escalations
+app/Support/IntelAccess.php                         who sees an intelligence case (marking, named people, never by delegation)
 app/Http/Controllers/Hr/               roll, record tabs, import, postings, leave, leave types, overview and reports
 app/Console/Commands/{ApplyPostings,RetirementReminders}.php
 app/Models/Dispatch.php, app/Enums/{DeliveryMethod,DispatchStatus}.php   dispatch register

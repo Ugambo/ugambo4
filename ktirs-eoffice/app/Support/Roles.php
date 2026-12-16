@@ -68,6 +68,9 @@ final class Roles
 
     public const PLANNING_OFFICER = 'planning_officer';
 
+    /** Intelligence & Investigation (IIU): opens and works restricted cases. */
+    public const INTEL_OFFICER = 'intel_officer';
+
     // Permissions
     public const MANAGE_USERS = 'manage users';
 
@@ -243,6 +246,9 @@ final class Roles
     /** Read the whole annual plan and the data requests log. */
     public const VIEW_PLANNING = 'view planning';
 
+    /** Intelligence: open cases and work on restricted ones. There is deliberately no "view all" permission: cases are opened to people by name. */
+    public const DO_INTEL = 'do intelligence';
+
     public static function labels(): array
     {
         return [
@@ -276,6 +282,7 @@ final class Roles
             self::SECURITY_OFFICER => 'Security officer (gate log, gate passes, incidents, keys register)',
             self::NTR_OFFICER => 'Non-Tax Revenue officer (register of MDAs, their returns, reminders and follow-up)',
             self::PLANNING_OFFICER => 'Planning officer (annual plan, progress reports, requests for data)',
+            self::INTEL_OFFICER => 'Intelligence officer (opens and works on intelligence cases; sees restricted cases and those they are named on)',
         ];
     }
 
@@ -329,6 +336,8 @@ final class Roles
             self::SECURITY_OFFICER => [self::DO_SECURITY, self::VIEW_SECURITY],
             self::NTR_OFFICER => [self::DO_NTR, self::VIEW_NTR],
             self::PLANNING_OFFICER => [self::DO_PLANNING, self::VIEW_PLANNING],
+            // Intelligence cases are opened to people by name: no other role, auditors included, reads them.
+            self::INTEL_OFFICER => [self::DO_INTEL],
         ];
     }
 

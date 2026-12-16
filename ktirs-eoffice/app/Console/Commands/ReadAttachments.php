@@ -26,6 +26,7 @@ class ReadAttachments extends Command
         $this->line('PDF reader: '.(TextExtractor::pdfAvailable() ? 'installed' : 'not found').' · OCR (Tesseract): '.(TextExtractor::ocrAvailable() ? 'installed' : 'not found'));
         $statuses = $this->option('again') ? [Attachment::TEXT_EMPTY, Attachment::TEXT_FAILED, Attachment::TEXT_PENDING] : [];
         $query = Attachment::query()
+            ->whereNotIn('attachable_type', Attachment::UNREAD_OWNERS)
             ->where(fn ($q) => $q->whereNull('text_status')->when($statuses, fn ($w) => $w->orWhereIn('text_status', $statuses)))
             ->whereIn('mime', ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain', 'text/csv',
                 'image/png', 'image/jpeg', 'image/tiff', 'image/bmp', 'image/webp'])

@@ -47,6 +47,7 @@ class OrganisationSeeder extends Seeder
         'PRU' => 'Public Relations',
         'PTU' => 'Protocol',
         'SEU' => 'Security',
+        'IIU' => 'Intelligence & Investigation',
     ];
 
     /** Area Revenue Offices under Field Operations: code => [town, address] */
