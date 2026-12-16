@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StructureImportController;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Assets\MaintenanceController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\Audit\WorkingPaperController;
 use App\Http\Controllers\BrandingController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Diary\FrontDeskController;
 use App\Http\Controllers\Diary\VisitorController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentPdfController;
+use App\Http\Controllers\DocumentVersionController;
 use App\Http\Controllers\Files\FileActionController;
 use App\Http\Controllers\Files\FileController;
 use App\Http\Controllers\Finance\BudgetController;
@@ -77,8 +79,11 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganisationController;
 use App\Http\Controllers\Planning\DataRequestController;
 use App\Http\Controllers\Planning\FiguresController as PlanningFiguresController;
+use App\Http\Controllers\Planning\ForecastController;
+use App\Http\Controllers\Planning\KpiController;
 use App\Http\Controllers\Planning\PlanController as AnnualPlanController;
 use App\Http\Controllers\Planning\ReportController as PlanningReportController;
+use App\Http\Controllers\Planning\ResearchController;
 use App\Http\Controllers\Procurement\FixedAssetController;
 use App\Http\Controllers\Procurement\ProcurementReportController;
 use App\Http\Controllers\Procurement\PurchaseOrderController;
@@ -220,6 +225,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/documents/{document}/recall', [DocumentController::class, 'recall'])->name('documents.recall');
     Route::post('/documents/{document}/comment', [DocumentController::class, 'comment'])->name('documents.comment');
     Route::post('/documents/{document}/copies', [DocumentController::class, 'addCopies'])->name('documents.copies');
+    Route::get('/documents/{document}/versions', [DocumentVersionController::class, 'index'])->name('documents.versions');
+    Route::get('/documents/{document}/versions/{version}', [DocumentVersionController::class, 'show'])->name('documents.versions.show');
+    Route::post('/documents/{document}/versions/{version}/restore', [DocumentVersionController::class, 'restore'])->name('documents.versions.restore');
+    Route::get('/documents/{document}/revise', [DocumentVersionController::class, 'edit'])->name('documents.revise');
+    Route::put('/documents/{document}/revise', [DocumentVersionController::class, 'update'])->middleware('throttle:30,1')->name('documents.revise.update');
     Route::get('/documents/{document}/pdf', [DocumentPdfController::class, 'show'])->middleware('throttle:30,1')->name('documents.pdf');
     Route::get('/attachments/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
 
@@ -840,6 +850,9 @@ Route::middleware('auth')->group(function () {
         Route::post('assets/{asset}/disposal/decide', [IctAssetController::class, 'decideDisposal'])->name('assets.disposal.decide');
         Route::post('assets/{asset}/dispose', [IctAssetController::class, 'dispose'])->name('assets.dispose');
         Route::get('assets/{asset}/handover', [IctAssetController::class, 'handover'])->middleware('throttle:60,1')->name('assets.handover');
+        Route::post('assets/{asset}/maintenance', [MaintenanceController::class, 'storeIct'])->middleware('throttle:30,1')->name('assets.maintenance');
+        Route::post('assets/{asset}/service-schedule', [MaintenanceController::class, 'scheduleIct'])->name('assets.schedule');
+        Route::get('maintenance', [MaintenanceController::class, 'ict'])->name('maintenance');
 
         Route::get('licences', [LicenceController::class, 'index'])->name('licences.index');
         Route::get('licences/new', [LicenceController::class, 'create'])->name('licences.create');
@@ -985,6 +998,9 @@ Route::middleware('auth')->group(function () {
         Route::get('assets/{asset}', [FixedAssetController::class, 'show'])->name('assets.show');
         Route::get('assets/{asset}/edit', [FixedAssetController::class, 'edit'])->name('assets.edit');
         Route::put('assets/{asset}', [FixedAssetController::class, 'update'])->name('assets.update');
+        Route::post('assets/{asset}/maintenance', [MaintenanceController::class, 'storeFixed'])->middleware('throttle:30,1')->name('assets.maintenance');
+        Route::post('assets/{asset}/service-schedule', [MaintenanceController::class, 'scheduleFixed'])->name('assets.schedule');
+        Route::get('maintenance', [MaintenanceController::class, 'fixed'])->name('maintenance');
         Route::post('assets/{asset}/transfer', [FixedAssetController::class, 'transfer'])->name('assets.transfer');
         Route::post('assets/{asset}/repair', [FixedAssetController::class, 'repair'])->name('assets.repair');
         Route::post('assets/{asset}/disposal', [FixedAssetController::class, 'disposal'])->name('assets.disposal');
@@ -993,6 +1009,8 @@ Route::middleware('auth')->group(function () {
 
         Route::get('reports/{report?}', [ProcurementReportController::class, 'show'])->name('reports');
     });
+
+    Route::get('maintenance/{entry}/papers/{attachment}', [MaintenanceController::class, 'attachment'])->name('maintenance.attachment');
 
     Route::prefix('working-papers')->name('working-papers.')->group(function () {
         Route::get('{paper}', [WorkingPaperController::class, 'show'])->name('show');
@@ -1214,6 +1232,36 @@ Route::middleware('auth')->group(function () {
         Route::post('data-requests/{dataRequest}/close', [DataRequestController::class, 'close'])->name('requests.close');
         Route::post('data-requests/{dataRequest}/comment', [DataRequestController::class, 'comment'])->name('requests.comment');
         Route::get('data-requests/{dataRequest}/papers/{attachment}', [DataRequestController::class, 'attachment'])->name('requests.attachment');
+
+        Route::get('kpis', [KpiController::class, 'index'])->name('kpis.index');
+        Route::get('kpis/new', [KpiController::class, 'create'])->name('kpis.create');
+        Route::post('kpis', [KpiController::class, 'store'])->name('kpis.store');
+        Route::get('kpis/{kpi}', [KpiController::class, 'show'])->name('kpis.show');
+        Route::get('kpis/{kpi}/edit', [KpiController::class, 'edit'])->name('kpis.edit');
+        Route::put('kpis/{kpi}', [KpiController::class, 'update'])->name('kpis.update');
+        Route::post('kpis/{kpi}/readings', [KpiController::class, 'record'])->middleware('throttle:60,1')->name('kpis.record');
+
+        Route::get('research', [ResearchController::class, 'index'])->name('research.index');
+        Route::get('research/new', [ResearchController::class, 'create'])->name('research.create');
+        Route::post('research', [ResearchController::class, 'store'])->name('research.store');
+        Route::get('research/{project}', [ResearchController::class, 'show'])->name('research.show');
+        Route::get('research/{project}/edit', [ResearchController::class, 'edit'])->name('research.edit');
+        Route::put('research/{project}', [ResearchController::class, 'update'])->name('research.update');
+        Route::post('research/{project}/decide', [ResearchController::class, 'decide'])->name('research.decide');
+        Route::post('research/{project}/start', [ResearchController::class, 'start'])->name('research.start');
+        Route::post('research/{project}/report', [ResearchController::class, 'report'])->name('research.report');
+        Route::post('research/{project}/review', [ResearchController::class, 'review'])->name('research.review');
+        Route::post('research/{project}/cancel', [ResearchController::class, 'cancel'])->name('research.cancel');
+        Route::post('research/{project}/comment', [ResearchController::class, 'comment'])->name('research.comment');
+        Route::get('research/{project}/papers/{attachment}', [ResearchController::class, 'attachment'])->name('research.attachment');
+
+        Route::get('forecasts', [ForecastController::class, 'index'])->name('forecasts.index');
+        Route::post('forecasts', [ForecastController::class, 'store'])->name('forecasts.store');
+        Route::get('forecasts/{forecast}', [ForecastController::class, 'show'])->name('forecasts.show');
+        Route::put('forecasts/{forecast}', [ForecastController::class, 'update'])->name('forecasts.update');
+        Route::post('forecasts/{forecast}/submit', [ForecastController::class, 'submit'])->name('forecasts.submit');
+        Route::post('forecasts/{forecast}/decide', [ForecastController::class, 'decide'])->name('forecasts.decide');
+        Route::post('forecasts/{forecast}/comment', [ForecastController::class, 'comment'])->name('forecasts.comment');
 
         Route::get('reports/{report?}', [PlanningReportController::class, 'planning'])->middleware('throttle:60,1')
             ->whereIn('report', array_keys(PlanningReportService::REPORTS))->name('reports');

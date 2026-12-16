@@ -26,6 +26,7 @@ enum MovementAction: string
     case Paid = 'paid';
     case PaymentReversed = 'payment_reversed';
     case PaymentClosed = 'payment_closed';
+    case Revised = 'revised';
 
     public function label(): string
     {
@@ -51,6 +52,7 @@ enum MovementAction: string
             self::Paid => 'Payment recorded by Finance',
             self::PaymentReversed => 'Payment reversed by Finance',
             self::PaymentClosed => 'Closed for payment by Finance',
+            self::Revised => 'Revised by the author',
         };
     }
 
@@ -72,6 +74,7 @@ enum MovementAction: string
             self::Closed, self::Noted, self::Filed => 'bg-slate-500',
             self::Recalled => 'bg-gray-400',
             self::Commented => 'bg-sky-400',
+            self::Revised => 'bg-teal-500',
             default => 'bg-brand-400',
         };
     }

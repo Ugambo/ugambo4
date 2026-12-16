@@ -165,6 +165,23 @@ class DocumentPolicy
         return $document->creator && $user->canActFor($document->creator) && ! $document->is_confidential;
     }
 
+    /**
+     * Revise the subject, the content and the papers of a document returned to its author, before passing it on
+     * again. Not once anyone has signed it or it is locked: a signed text must stay as it was signed.
+     */
+    public function revise(User $user, Document $document): bool
+    {
+        if (! $document->isOpen() || $document->current_holder_id !== $document->created_by || $document->isLocked()
+            || $document->signatures()->exists()) {
+            return false;
+        }
+        if ($document->created_by === $user->id || $document->composed_by === $user->id) {
+            return true;
+        }
+
+        return $document->creator && $user->canActFor($document->creator) && ! $document->is_confidential;
+    }
+
     public function download(User $user, Document $document): bool
     {
         return $this->view($user, $document);

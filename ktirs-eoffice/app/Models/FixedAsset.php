@@ -6,6 +6,7 @@ use App\Enums\AssetCondition;
 use App\Enums\AssetDisposalMethod;
 use App\Enums\FixedAssetCategory;
 use App\Enums\FixedAssetStatus;
+use App\Models\Concerns\HasMaintenance;
 use App\Models\Concerns\StoresPlainDates;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -15,21 +16,22 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 /** An item in the general fixed-asset register (KTIRS/FA/{CODE}/{SEQ}): furniture, a building, a generator, plant or office equipment. */
 class FixedAsset extends Model
 {
-    use StoresPlainDates;
+    use HasMaintenance, StoresPlainDates;
 
-    protected array $plainDates = ['acquired_on', 'disposed_on'];
+    protected array $plainDates = ['acquired_on', 'disposed_on', 'next_service_on'];
 
     protected $fillable = [
         'tag', 'name', 'category', 'make_model', 'serial_number', 'location', 'directorate_id', 'department_id', 'custodian_id', 'acquired_on',
         'cost', 'supplier_id', 'purchase_order_id', 'condition', 'status', 'notes', 'disposal_reason', 'disposal_requested_by', 'disposed_on',
         'disposal_method', 'disposal_value', 'disposal_approved_by', 'created_by',
+        'service_interval_months', 'next_service_on',
     ];
 
     protected function casts(): array
     {
         return [
             'category' => FixedAssetCategory::class, 'condition' => AssetCondition::class, 'status' => FixedAssetStatus::class,
-            'disposal_method' => AssetDisposalMethod::class, 'acquired_on' => 'date', 'disposed_on' => 'date', 'cost' => 'decimal:2',
+            'disposal_method' => AssetDisposalMethod::class, 'acquired_on' => 'date', 'disposed_on' => 'date', 'next_service_on' => 'date', 'service_interval_months' => 'integer', 'cost' => 'decimal:2',
             'disposal_value' => 'decimal:2',
         ];
     }

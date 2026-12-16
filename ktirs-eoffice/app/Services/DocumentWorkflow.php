@@ -173,6 +173,17 @@ class DocumentWorkflow
         return $this->finish($doc, MovementAction::Closed, $principal, $actor, $minute);
     }
 
+    /** The author, holding a returned document, revises it; the trail records it, with what changed. */
+    public function revise(Document $doc, User $principal, User $actor, string $note): DocumentMovement
+    {
+        $this->assertHolder($doc, $principal);
+        if ($doc->created_by !== $principal->id) {
+            throw ValidationException::withMessages(['action' => 'Only the author can revise this document.']);
+        }
+
+        return $this->record($doc, MovementAction::Revised, $principal, $actor, null, $note);
+    }
+
     /** Recall to draft while the first recipient has not opened it. */
     public function recall(Document $doc, User $principal, User $actor): DocumentMovement
     {

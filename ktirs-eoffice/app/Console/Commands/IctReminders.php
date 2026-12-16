@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\IctAsset;
 use App\Models\IctLicence;
 use App\Models\IctTicket;
 use App\Models\Setting;
@@ -9,6 +10,7 @@ use App\Models\User;
 use App\Notifications\OfficeNotice;
 use App\Services\Ict\TicketService;
 use App\Support\IctAccess;
+use App\Support\MaintenanceReminders;
 use Illuminate\Console\Command;
 
 /**
@@ -29,6 +31,7 @@ class IctReminders extends Command
             return self::SUCCESS;
         }
         $closed = $tickets->autoClose();
+        MaintenanceReminders::send(IctAsset::class, IctAccess::managers(), 'ict.maintenance', 'pieces of ICT equipment');
         $lines = [];
         $managers = IctAccess::managers();
 

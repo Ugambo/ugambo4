@@ -4,6 +4,7 @@
         ['ict.tickets.index', $me->isIctOfficer() ? 'Help desk' : 'My ICT requests', 'ict.tickets.*'],
         ['ict.assets.mine', 'My equipment', 'ict.assets.mine'],
         $me->canSeeIctRegister() ? ['ict.assets.index', 'Asset register', ['ict.assets.show', 'ict.assets.create', 'ict.assets.edit']] : null,
+        $me->canSeeIctRegister() ? ['ict.maintenance', 'Maintenance', 'ict.maintenance'] : null,
         $me->canSeeAllIct() ? ['ict.licences.index', 'Licences', 'ict.licences.*'] : null,
         $me->canSeeIctRegister() ? ['ict.reports', 'Reports', 'ict.reports'] : null,
     ]) as [$route, $label, $also])

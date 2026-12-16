@@ -106,6 +106,11 @@ of the people before you, then:
 | **Close & file** | The matter is finished: it is closed and stays in its file. |
 | **Add comment** | If you are copied, or handled it earlier, you can add a comment without holding it. |
 
+**Versions.** Every save and every sending keeps the text as a version. On the document, *see what changed* lists
+them and shows, word by word, what was taken out (struck through) and added. While it is a draft you can *Put the
+draft back to this version*. If a document is **returned to you** and you wrote it, *Revise it*: change the subject
+and text, add papers, and say what you changed; then send it on as usual. The earlier text stays in the history.
+
 Anything you hold longer than the agreed number of working days is **overdue**: you get a reminder each weekday
 morning, and your heads see it on their dashboards.
 
@@ -309,6 +314,9 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
   page compares them. When the goods are in or the work certified, *Prepare the payment voucher*: it is drafted in
   the department's name for the requester to send on. Keep the *Suppliers* register up to date and enter assets in
   *Fixed assets* (from an order line, several at once, each with its own tag); record moves, repairs and condition.
+  On each asset, *Record maintenance* (service, repair, inspection: date, who did it, cost, papers) and set the
+  *Service schedule* (every so many months, next service). *Maintenance* lists services due and late. ICT officers do
+  the same for ICT equipment under *ICT → Maintenance*.
 - **Head of Procurement:** *Award* to a quotation (write the reason if it is not the lowest or there are fewer than
   three quotations); the LPO or contract is issued and can be printed. Cancel an order nothing has been received on,
   suspend or blacklist a supplier, and approve or refuse asset disposals. *Procurement reports*: requests, spend,
@@ -468,8 +476,18 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
 - **Planning officers:** draft the plan for the year and its activities by unit, and *Send to the Executive
   Chairman*. Log requests for data that come by letter from outside the Service, take requests up, and close them
   when the data is sent. Data for outside the Service goes for approval first (*Send for approval*).
-- **The Director of PRS:** approves or refuses releasing data outside the Service.
-- **The Executive Chairman:** approves the plan or returns it with what is to change. *Figures for the EC* gives the
+- **Indicators (KPIs):** planning officers set up each indicator with its target, unit, how often it is read and
+  who records it. If you are named on one (or head its unit), *KPIs* shows *Readings to record*: open it and
+  *Record a reading* for the period (within 10 days of its end), with a note on what explains it. Green is on target,
+  amber close (90%), red short.
+- **Research:** planning officers *Propose research*; the lead marks it under way, then sends the findings,
+  recommendations and the report. Team members and the unit it is for can follow it and write messages.
+- **Revenue forecasts:** planning officers *Start a forecast* for a year: each tax head starts from last year's
+  collections plus the growth rate. Change the figures, *Save*, then *Send for approval*. Once approved, the page
+  compares collections so far with the forecast.
+- **The Director of PRS:** approves or refuses releasing data outside the Service, approves research proposals and
+  accepts their reports (or returns them).
+- **The Executive Chairman:** approves the plan and the revenue forecast or returns them with what is to change. *Figures for the EC* gives the
   month's revenue, non-tax revenue, the plan and the office work waiting, on one page; *PDF* prints it.
 
 ## Intelligence & Investigation

@@ -150,6 +150,7 @@ return [
     'procurement_director_limit' => 250000,
     'procurement_ed_limit' => 2000000,
     'procurement_min_quotations' => 3,
+    'asset_service_notice_days' => 14,
     'procurement_delivery_days' => 14,
     'procurement_decision_days' => 3,
 
@@ -270,6 +271,11 @@ return [
     'plan_update_days' => 10,
     'data_request_days' => 5,
     'data_release_approver' => 'head',
+    'planning_kpi_report_days' => 10,
+    'planning_kpi_amber_percent' => 90,
+    'planning_research_approver' => 'head',
+    'planning_forecast_approver' => 'ec',
+    'planning_forecast_spread' => 10,
 
     'scan_text_enabled' => env('EOFFICE_SCAN_TEXT', true) ? '1' : '0',
     'ocr_language' => 'eng',

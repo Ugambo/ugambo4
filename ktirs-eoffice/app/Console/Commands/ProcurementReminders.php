@@ -9,6 +9,7 @@ use App\Models\PurchaseRequest;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\OfficeNotice;
+use App\Support\MaintenanceReminders;
 use App\Support\ProcurementAccess;
 use App\Support\WorkingDays;
 use Illuminate\Console\Command;
@@ -31,6 +32,7 @@ class ProcurementReminders extends Command
         if (today()->isWeekend()) {
             return self::SUCCESS;
         }
+        MaintenanceReminders::send(FixedAsset::class, ProcurementAccess::officers(), 'procurement.maintenance', 'fixed assets');
         $lines = [];
         $cutoff = WorkingDays::overdueCutoff((int) Setting::get('procurement_decision_days', 3));
         $officers = ProcurementAccess::officers()->pluck('id')->all();

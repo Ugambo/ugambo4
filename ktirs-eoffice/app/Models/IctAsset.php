@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AssetCategory;
 use App\Enums\AssetStatus;
 use App\Enums\DisposalMethod;
+use App\Models\Concerns\HasMaintenance;
 use App\Models\Concerns\StoresPlainDates;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,20 +14,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** A piece of ICT equipment on the register: where it is, who holds it, and its history. */
 class IctAsset extends Model
 {
-    use StoresPlainDates;
+    use HasMaintenance, StoresPlainDates;
 
-    protected array $plainDates = ['acquired_on', 'warranty_until', 'disposed_on'];
+    protected array $plainDates = ['acquired_on', 'warranty_until', 'disposed_on', 'next_service_on'];
 
     protected $fillable = [
         'tag', 'category', 'make', 'model', 'serial_number', 'description', 'acquired_on', 'cost', 'supplier', 'purchase_ref', 'warranty_until',
         'status', 'assigned_to', 'directorate_id', 'department_id', 'location', 'disposed_on', 'disposal_method', 'disposal_note', 'disposed_by', 'notes', 'created_by',
         'disposal_requested_by', 'disposal_requested_at', 'disposal_proposed_method', 'disposal_reason', 'disposal_approved_by', 'disposal_approved_at', 'disposal_approval_note',
+        'service_interval_months', 'next_service_on',
     ];
 
     protected function casts(): array
     {
         return [
-            'acquired_on' => 'date', 'warranty_until' => 'date', 'disposed_on' => 'date', 'cost' => 'decimal:2',
+            'acquired_on' => 'date', 'warranty_until' => 'date', 'next_service_on' => 'date', 'service_interval_months' => 'integer', 'disposed_on' => 'date', 'cost' => 'decimal:2',
             'category' => AssetCategory::class, 'status' => AssetStatus::class, 'disposal_method' => DisposalMethod::class,
             'disposal_proposed_method' => DisposalMethod::class, 'disposal_requested_at' => 'datetime', 'disposal_approved_at' => 'datetime',
         ];

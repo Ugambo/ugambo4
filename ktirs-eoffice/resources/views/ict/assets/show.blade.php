@@ -55,6 +55,8 @@
                 </form>
             @endif
 
+            @include('assets.partials.maintenance', ['asset' => $asset])
+
             <section class="card">
                 <div class="card-header"><h2 class="font-semibold">History</h2></div>
                 <ol class="divide-y divide-gray-100 text-sm">

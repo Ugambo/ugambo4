@@ -197,6 +197,11 @@ class Document extends Model
         return $this->locked_at !== null;
     }
 
+    public function versions(): HasMany
+    {
+        return $this->hasMany(DocumentVersion::class)->orderBy('number');
+    }
+
     public function attachments(): MorphMany
     {
         return $this->morphMany(Attachment::class, 'attachable');

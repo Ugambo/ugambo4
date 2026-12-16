@@ -25,6 +25,7 @@
                 </dl>
             </section>
 
+            @include('assets.partials.maintenance', ['asset' => $asset])
             @include('procurement.partials.papers', ['attachments' => $asset->attachments, 'route' => 'procurement.assets.attachment', 'owner' => $asset])
             @include('procurement.partials.trail', ['events' => $asset->events])
 

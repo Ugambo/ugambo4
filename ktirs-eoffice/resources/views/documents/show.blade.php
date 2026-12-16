@@ -79,6 +79,22 @@
                     @include('correspondence.partials.panel')
                 @endif
 
+                @php
+                    $versionCount = $document->versions()->visibleTo(auth()->user(), $document)->count();
+                    $canRevise = auth()->user()->can('revise', $document);
+                @endphp
+                @if($canRevise || $versionCount > 1)
+                    <section class="card card-body space-y-2 text-sm">
+                        @if($canRevise)
+                            <p class="text-gray-700">It was returned to you. Correct it before passing it on: the earlier text is kept.</p>
+                            <a href="{{ route('documents.revise', $document) }}" class="btn-primary btn-sm"><x-icon name="pencil" class="h-4 w-4" /> Revise it</a>
+                        @endif
+                        @if($versionCount > 1)
+                            <a href="{{ route('documents.versions', $document) }}" class="block text-brand-700 hover:underline">{{ $versionCount }} versions · see what changed</a>
+                        @endif
+                    </section>
+                @endif
+
                 @include('documents.partials.timeline')
 
                 @if($canComment)

@@ -7,6 +7,8 @@ use App\Enums\Rank;
 use App\Models\DataRequest;
 use App\Models\Directorate;
 use App\Models\PlanActivity;
+use App\Models\PlanningKpi;
+use App\Models\ResearchProject;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -110,5 +112,80 @@ final class PlanningAccess
     {
         return self::seesAll($user) || $request->requested_by === $user->id || $request->approver_id === $user->id
             || (! $request->isExternal() && $request->directorate_id && in_array((int) $request->directorate_id, HrAccess::directorateIds($user), true));
+    }
+
+    // ---------------------------------------------------------------- KPIs, research, forecasts
+
+    public static function scopeKpis(Builder $query, User $user): Builder
+    {
+        if (self::seesAll($user)) {
+            return $query;
+        }
+
+        return $query->where(fn ($q) => $q->where('reporter_id', $user->id)->orWhereIn('directorate_id', HrAccess::directorateIds($user) ?: [0]));
+    }
+
+    public static function seesKpis(User $user): bool
+    {
+        return self::seesAll($user) || HrAccess::directorateIds($user) !== [] || PlanningKpi::where('reporter_id', $user->id)->exists();
+    }
+
+    public static function canSeeKpi(User $user, PlanningKpi $kpi): bool
+    {
+        return self::seesAll($user) || self::canRecordReading($user, $kpi);
+    }
+
+    /** PRS, the officer named on the indicator, or the head of its unit (or the ED over it). */
+    public static function canRecordReading(User $user, PlanningKpi $kpi): bool
+    {
+        return self::isOfficer($user) || $kpi->reporter_id === $user->id
+            || ($kpi->directorate_id && in_array((int) $kpi->directorate_id, HrAccess::directorateIds($user), true));
+    }
+
+    public static function scopeResearch(Builder $query, User $user): Builder
+    {
+        if (self::seesAll($user)) {
+            return $query;
+        }
+
+        return $query->where(fn ($q) => $q->where('lead_id', $user->id)->orWhereJsonContains('team_ids', $user->id)
+            ->orWhereIn('directorate_id', HrAccess::directorateIds($user) ?: [0]));
+    }
+
+    public static function canSeeResearch(User $user, ResearchProject $project): bool
+    {
+        return self::seesAll($user) || $project->isMember($user)
+            || ($project->directorate_id && in_array((int) $project->directorate_id, HrAccess::directorateIds($user), true));
+    }
+
+    public static function seesResearch(User $user): bool
+    {
+        return self::seesAll($user) || self::scopeResearch(ResearchProject::query(), $user)->exists();
+    }
+
+    /** Approves proposals and accepts reports: the Director, or the EC by setting or for the Director's own. */
+    public static function researchApprover(?User $proposer): ?User
+    {
+        $head = self::head();
+        if (Setting::get('planning_research_approver', 'head') === 'head' && $head && $head->id !== $proposer?->id) {
+            return $head;
+        }
+
+        return HrAccess::chairman();
+    }
+
+    public static function forecastApprover(?User $preparer): ?User
+    {
+        $head = self::head();
+        if (Setting::get('planning_forecast_approver', 'ec') === 'head' && $head && $head->id !== $preparer?->id) {
+            return $head;
+        }
+
+        return HrAccess::chairman();
+    }
+
+    public static function seesForecasts(User $user): bool
+    {
+        return self::seesAll($user);
     }
 }

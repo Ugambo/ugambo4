@@ -48,6 +48,7 @@ files and approvals moving online between directorates.
 | 25 | Directives and tasks: directives from the EC, EDs, Directors and heads of units (or their P.A.s) to officers under them, with urgency, a due date and papers; each officer's part acknowledged on opening, worked with progress, reported done with evidence and accepted or returned by the issuer, the directive completed when every part is accepted; officers added, the date changed, closed or withdrawn; a part passed on as a task; tasks kept for oneself or given to officers under one, on a board (to do, in progress, for review, done) or a list, with comments, evidence, review, reassigning and cancelling; a report by officer (completed, finished late, overdue now, on time; CSV); daily reminders | **Done** |
 | 26 | Intelligence & Investigation (IIU, a unit of the EC's office): information from any member of staff, with the name kept from investigators if asked, opened as a case or filed by the head; restricted, confidential or secret cases seen only by the EC, the lead, the people named and (by marking) the head and intelligence officers, never through a delegation or by the member of staff a case is about; investigation, review, close with an outcome, shelve, reopen; evidence with its chain of custody; field reports and findings reviewed by the head; escalations to staff (with read access) or bodies outside; notes, papers kept out of search, a history of every step and every opening; a case brief PDF; a report; daily reminders | **Done** |
 | 27 | Internal Audit risk register (likelihood × impact, a heat map, controls and their rating, mitigation with a target date, residual rating, reviews on a timetable set by the level, linked to audits and findings, a snapshot report); working papers in Internal Audit and Tax Audit (objective, work done, results, conclusion, papers; reviewed by the lead or a manager, who is never the preparer; by default every paper must be reviewed before the report or the findings go out); HR confirmation of appointment (the officers due, a report from the head with scores and a recommendation, HR's recommendation, approval by the EC or the Director, the letter, the record updated, extension of probation); reminders | **Done** |
+| 28 | Planning key performance indicators (target, unit and officer answerable, monthly, quarterly or yearly readings with achievement in green, amber or red, readings due and late) and research projects (proposal, approval, work, report and acceptance, findings sent to management); revenue forecasts by tax head (started from last year's collections with a growth rate, low, expected and high cases, approval, compared with collections through the year); asset maintenance log for fixed and ICT assets (services, repairs and inspections, cost, service interval and next service, a board of services due); document version history (each version kept, word-by-word comparison, put a draft back to an earlier version, the author revises a returned document); reminders | **Done** |
 
 **Installing on the live server:** see [`DEPLOY.md`](DEPLOY.md). **Using it:** see [`USER-GUIDE.md`](USER-GUIDE.md).
 
@@ -2190,6 +2191,53 @@ php artisan optimize
 Officers already confirmed before the e-Office should have their *date of confirmation* entered on the staff record;
 until then they appear on HR's *due* list.
 
+## What Phase 28 contains: indicators, research, forecasts, maintenance and versions
+
+- **Key performance indicators** (*Planning → KPIs*). Planning officers set up each indicator (`KPI-001`): what is
+  measured, the area, per cent, naira, number or days, baseline and target, whether higher or lower is better, how often
+  it is read (monthly, quarterly, yearly) and from when, the unit answerable and, if wished, the officer who records it
+  (else the head of the unit; Service-wide ones are read by Planning). After each period the reading is recorded
+  (within 10 days); the target of the period is kept with it. Achievement shows green at 100% and above, amber from
+  90%, red below (*Settings → Non-Tax Revenue and Planning*); Planning is told of a red reading. The page shows the
+  last twelve readings against target, and the readings still to record.
+- **Research** (*Planning → Research*). A planning officer proposes a project (`KTIRS/PRSD/RES/2026/0001`): kind,
+  the unit it is for, objectives, method, scope, lead and team, dates and budget. The Director of PRS approves it (the
+  EC for the Director's own, or for all by setting); the lead starts it and sends the findings, recommendations and the
+  report; the approver accepts it (the EC, the EDs and the unit it was for are told) or returns it. The Director or the
+  EC can cancel. Team members and the unit see the project; messages and papers stay on it.
+- **Revenue forecasts** (*Planning → Revenue forecasts*). Start a forecast for a year with a method, assumptions and a
+  growth rate: each active tax head starts from last year's collections in the accepted office returns (a year still
+  running is taken to twelve months), with low and high cases 10% either side, rounded to the thousand. Officers change
+  the figures while it is a draft or returned, then send it to the EC (or the Director, by setting). Approving it
+  replaces any forecast approved earlier for that year. Through the year the page compares each head with the
+  collections so far against the share of the year gone.
+- **Maintenance** on every fixed asset (*Procurement*) and ICT asset (*ICT*): record a service, repair, inspection or
+  other work with the date, who did it, the cost and papers; set how often it is serviced and the next service
+  (worked out from the last service where not given). *Maintenance* lists services due within 14 days and late, and the
+  recent work and its cost. Procurement officers record on fixed assets, ICT officers on ICT assets.
+- **Document versions.** Each time a document is saved as a draft or sent, its text is kept as a version (saves by the
+  same person within 15 minutes are one version). *See what changed* shows each version and compares any two word by
+  word. A draft can be put back to an earlier version. When a document is returned to its author, *Revise it* changes
+  the subject and text (and adds papers) with a note of what changed; the trail records it and the earlier text stays.
+  Only the author and the composer see the draft versions.
+- **Reminders** run inside the existing jobs: `planning:reminders` (readings on the day due and, on Mondays, while late;
+  on Mondays research past its end, proposals, reports and forecasts waiting) and `procurement:reminders` and
+  `ict:reminders` (on Mondays, services due and late).
+- **Demo data:** six indicators with readings since January (two not in), five research projects at each stage, this
+  year's forecast approved and next year's in draft, maintenance on two generators and the server-room UPS (one late,
+  one due), and a memo returned, revised and sent again.
+
+### Upgrading an existing install to Phase 28
+
+```bash
+php artisan migrate     # versions, maintenance, service schedule on assets, KPIs and readings, research, forecasts
+php artisan optimize
+```
+
+New settings, with their defaults: days to record a reading (10), amber from (90%), who approves research (the
+Director), who approves forecasts (the EC), forecast range (10%), and in Procurement the days' notice of a service (14).
+Documents sent before the upgrade have no versions; the first revision keeps the text as first sent.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):
@@ -2214,7 +2262,7 @@ replies due and overdue, replies awaited past their date) and `diary:programme` 
 for each office, engagements for those invited, appointment requests waiting) and `travel:reminders` (weekdays, 08:35: travel to recommend or approve, advances to pay,
 retirements to check, due and overdue) and `internal-audit:reminders` (weekdays, 08:40: audit query replies and finding
 responses due and overdue, actions to verify, vouchers waiting for the check, audits running late) and `procurement:reminders` (weekdays, 08:45: requests waiting for a
-decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC) and `pr:reminders` (weekdays, 09:02: requests not taken up, releases to approve, calendar items not recorded, coverage needing a response, campaign reports due) and `security:reminders` (weekdays, 08:17: property not back on gate passes, incidents not assigned; with `--keys` at 18:40, keys not returned) and `ntr:reminders` (weekdays, 09:06: follow-ups due, returns to check, MDAs behind) and `planning:reminders` (weekdays, 09:08: quarterly progress reports, requests for data due, data waiting for approval, a plan waiting for the EC) and `revenue:remittance-reminders` (weekdays, 07:54: months not fully paid into the State account or without a schedule sent) and `attendance:reminders` (weekdays, 09:10: explanations due, explanations to decide, outside duty to confirm) and `directives:reminders` (weekdays, 08:52: directive parts and tasks overdue or due, work reported done waiting for the issuer) and `intel:reminders` (weekdays, 08:47: information waiting, cases past their target date, escalations not acknowledged); `attendance:close-day` (weekdays, 17:35) closes each working day (absences, leave, outside duty, missing clock-outs). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
+decision or the needs check, orders late or to pay, disposals waiting) and `discipline:reminders` (weekdays, 08:50: replies due and overdue, hearings, cases waiting for the next step, unappealed decisions closed) and `training:reminders` (weekdays, 08:55: requests and nominations waiting, training starting, reports back due, attendance to record) and `hr:career-reminders` (weekdays, 08:58: appraisal forms due, waiting or to settle, unsigned forms completed as seen, a promotion list with the EC, ID cards to print, collect or renew). `records:reminders` (Mondays, 09:12: files due under the retention rules, approved disposal lists still to carry out, lists waiting for the EC) and `pr:reminders` (weekdays, 09:02: requests not taken up, releases to approve, calendar items not recorded, coverage needing a response, campaign reports due) and `security:reminders` (weekdays, 08:17: property not back on gate passes, incidents not assigned; with `--keys` at 18:40, keys not returned) and `ntr:reminders` (weekdays, 09:06: follow-ups due, returns to check, MDAs behind) and `planning:reminders` (weekdays, 09:08: quarterly progress reports, requests for data due, data waiting for approval, a plan waiting for the EC, indicator readings due and late, research and forecasts waiting) and `revenue:remittance-reminders` (weekdays, 07:54: months not fully paid into the State account or without a schedule sent) and `attendance:reminders` (weekdays, 09:10: explanations due, explanations to decide, outside duty to confirm) and `directives:reminders` (weekdays, 08:52: directive parts and tasks overdue or due, work reported done waiting for the issuer) and `intel:reminders` (weekdays, 08:47: information waiting, cases past their target date, escalations not acknowledged); `attendance:close-day` (weekdays, 17:35) closes each working day (absences, leave, outside duty, missing clock-outs). The text of attachments is read by a second queue worker of its own, so emails never wait behind a long scan. `eoffice:backup` runs nightly at 01:30 (and within a minute of
 *Back up now*), and a heartbeat every minute lets *Admin → System health* show whether the cron entry is running.
 
 ## Code map

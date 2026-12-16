@@ -49,6 +49,8 @@ use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Refund;
 use App\Models\RemittanceSchedule;
+use App\Models\ResearchProject;
+use App\Models\RevenueForecast;
 use App\Models\RoadListItem;
 use App\Models\RoadPaper;
 use App\Models\SecurityIncident;
@@ -334,6 +336,17 @@ final class ReferenceNumber
     public static function dataRequest(): string
     {
         return self::make((string) config('eoffice.planning_department', 'PRSD'), 'DR', fn (string $ref) => DataRequest::where('number', $ref)->exists());
+    }
+
+    /** Planning, Research & Statistics: a research project (RES) or a revenue forecast (FCT). */
+    public static function planning(string $type): string
+    {
+        $taken = match ($type) {
+            'RES' => fn (string $ref) => ResearchProject::where('number', $ref)->exists(),
+            'FCT' => fn (string $ref) => RevenueForecast::where('number', $ref)->exists(),
+        };
+
+        return self::make((string) config('eoffice.planning_department', 'PRSD'), $type, $taken);
     }
 
     /** Revenue Accounting: a payment into the State account, e.g. KTIRS/RAD/SAP/2027/0001. */

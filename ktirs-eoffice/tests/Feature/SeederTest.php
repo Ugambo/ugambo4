@@ -16,6 +16,7 @@ use App\Models\AppointmentRequest;
 use App\Models\Appraisal;
 use App\Models\AppraisalCycle;
 use App\Models\Assessment;
+use App\Models\AssetMaintenance;
 use App\Models\Attachment;
 use App\Models\AttendanceDay;
 use App\Models\AttendanceException;
@@ -81,6 +82,8 @@ use App\Models\OfficeFile;
 use App\Models\OutreachEvent;
 use App\Models\Payment;
 use App\Models\PlanActivity;
+use App\Models\PlanningKpi;
+use App\Models\PlanningKpiReading;
 use App\Models\Plate;
 use App\Models\Posting;
 use App\Models\PrCampaign;
@@ -92,7 +95,10 @@ use App\Models\PurchaseRequest;
 use App\Models\Refund;
 use App\Models\RemittanceSchedule;
 use App\Models\ReplyTracker;
+use App\Models\ResearchProject;
 use App\Models\RevenueCentre;
+use App\Models\RevenueForecast;
+use App\Models\RevenueForecastLine;
 use App\Models\RevenueReturn;
 use App\Models\RevenueTarget;
 use App\Models\RoadPaper;
@@ -511,6 +517,18 @@ class SeederTest extends TestCase
         $this->assertSame(['decided', 'decided', 'due', 'recommended', 'report_requested'], Confirmation::pluck('status')->map->value->sort()->values()->all());
         $this->assertTrue(IntelTip::where('status', 'received')->sole()->hide_name);
         $this->assertSame('DEMO-0078', IntelAccess::head()->staff_id);
+
+        // Phase 28: indicators with readings, research at each stage, forecasts, maintenance, a revised memo
+        $this->assertSame(6, PlanningKpi::count());
+        $this->assertGreaterThan(20, PlanningKpiReading::count());
+        $this->assertSame(['completed', 'in_progress', 'in_progress', 'proposed', 'report_submitted'], ResearchProject::pluck('status')->sort()->values()->all());
+        $this->assertSame(['approved', 'draft'], RevenueForecast::orderBy('year')->pluck('status')->all());
+        $this->assertGreaterThan(0, (float) RevenueForecastLine::sum('expected'));
+        $this->assertSame(6, AssetMaintenance::count());
+        $this->assertTrue(FixedAsset::where('serial_number', 'SP100-0001')->sole()->isServiceLate());
+        $revised = Document::where('subject', 'like', 'Request for funds to repair the Funtua%')->sole();
+        $this->assertSame(['sent', 'revised'], $revised->versions->pluck('stage')->all());
+        $this->assertSame('DEMO-0010', $revised->holder?->staff_id);
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void

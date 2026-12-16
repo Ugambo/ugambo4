@@ -8,6 +8,7 @@
         $pAll || $pHead || \App\Support\ProcurementAccess::receivesGoods($me) ? ['procurement.orders.index', 'Orders and contracts', 'procurement.orders.*'] : null,
         $pAll ? ['procurement.suppliers.index', 'Suppliers', 'procurement.suppliers.*'] : null,
         \App\Support\ProcurementAccess::seesAssets($me) ? ['procurement.assets.index', 'Fixed assets', 'procurement.assets.*'] : null,
+        \App\Support\ProcurementAccess::isOfficer($me) || $pAll ? ['procurement.maintenance', 'Maintenance', 'procurement.maintenance'] : null,
         $pAll || \App\Support\ProcurementAccess::directorateIds($me) !== [] ? ['procurement.reports', 'Reports', 'procurement.reports'] : null,
     ]) as [$route, $label, $also])
         @php $on = request()->routeIs($route) || request()->routeIs(...(array) $also); @endphp

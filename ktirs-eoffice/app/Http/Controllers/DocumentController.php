@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Policies\DocumentPolicy;
 use App\Services\Correspondence\CorrespondenceService;
 use App\Services\DocumentSigner;
+use App\Services\DocumentVersions;
 use App\Services\DocumentWorkflow;
 use App\Services\Files\FileService;
 use App\Services\Finance\BudgetService;
@@ -475,6 +476,8 @@ class DocumentController extends Controller
         });
 
         if (! $sending) {
+            app(DocumentVersions::class)->snapshot($doc->fresh(), $user, 'draft');
+
             return redirect()->route('documents.edit', $doc)->with('status', 'Draft saved.');
         }
 
@@ -488,6 +491,9 @@ class DocumentController extends Controller
             if ($verifiedBy) {
                 $this->workflow->signAsAuthor($doc->fresh(), $author, $sent, $verifiedBy);
             }
+            $versions = app(DocumentVersions::class);
+            $again = $doc->versions()->whereNotIn('stage', ['draft', 'restored'])->exists();
+            $versions->snapshot($doc->fresh(), $user, 'sent', $again ? 'Sent again after it was recalled.' : null);
         });
 
         return redirect()->route('documents.show', $doc)->with('status', $doc->type->label().' '.$doc->fresh()->reference.' sent.');

@@ -3,6 +3,9 @@
     @foreach(array_filter([
         \App\Support\PlanningAccess::seesPlan($me) ? ['planning.plans.index', 'Annual plan', 'planning.plans.*'] : null,
         ['planning.requests.index', 'Requests for data', 'planning.requests.*'],
+        \App\Support\PlanningAccess::seesKpis($me) ? ['planning.kpis.index', 'KPIs', 'planning.kpis.*'] : null,
+        \App\Support\PlanningAccess::isOfficer($me) || \App\Support\PlanningAccess::seesResearch($me) ? ['planning.research.index', 'Research', 'planning.research.*'] : null,
+        \App\Support\PlanningAccess::seesForecasts($me) || $me->isEc() ? ['planning.forecasts.index', 'Revenue forecasts', 'planning.forecasts.*'] : null,
         \App\Support\PlanningAccess::seesFigures($me) ? ['figures', 'Figures for the EC', 'figures'] : null,
         \App\Support\PlanningAccess::seesAll($me) ? ['planning.reports', 'Reports', 'planning.reports'] : null,
     ]) as [$route, $label, $also])
