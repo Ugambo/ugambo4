@@ -200,6 +200,7 @@ return [
     'attendance_explain_days' => 2,
     'attendance_exempt' => 'ec',
     'attendance_networks' => null,
+    'attendance_clock_method' => 'both',
     // Directives and tasks (Phase 25)
     'directive_days' => 10,
     'directive_urgent_days' => 3,

@@ -226,6 +226,10 @@ class Setting extends Model
             'attendance_networks' => ['Clock in only from these networks', 'textarea', ['nullable', 'string', 'max:1000', 'regex:/^[0-9A-Fa-f:.\\/\\s,]*$/'], 'Attendance',
                 'Addresses or ranges of the office networks (e.g. 102.89.4.20, 10.10.0.0/16), separated by commas. Leave blank to allow clocking in from anywhere.'],
 
+            'attendance_clock_method' => ['How staff clock in', 'select', ['required', 'in:device,both'], 'Attendance',
+                'With fingerprint clocks, staff clock in with their thumb at the gate. Where an office has a fingerprint clock in use, the Clock in button on the dashboard is switched off for its staff; offices without one keep the button (subject to the networks above).',
+                ['both' => 'Fingerprint clocks and the dashboard (while the clocks are being set up)', 'device' => 'Fingerprint clocks only, where the office has one']],
+
             'directive_days' => ['Working days usually given for a directive', 'int', ['required', 'integer', 'min:1', 'max:90'], 'Directives and tasks',
                 'Suggested as the due date of a directive or task of normal urgency; whoever gives it can change it.'],
             'directive_urgent_days' => ['Working days for an urgent directive', 'int', ['required', 'integer', 'min:1', 'max:30'], 'Directives and tasks',

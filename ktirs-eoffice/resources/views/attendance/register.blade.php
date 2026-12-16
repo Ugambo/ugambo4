@@ -34,7 +34,7 @@
                     <td>{{ $d?->clock_in_at?->format('H:i') ?? '—' }}</td>
                     <td>{{ $d?->clock_out_at?->format('H:i') ?? '—' }}</td>
                     <td>{{ $d?->workedLabel() ?? '—' }}</td>
-                    <td class="hidden text-xs text-gray-500 lg:table-cell">{{ $d?->remarks }}</td>
+                    <td class="hidden text-xs text-gray-500 lg:table-cell">{{ $d?->device ? 'Fingerprint: '.$d->device->name.($d->remarks ? '. ' : '') : '' }}{{ $d?->remarks }}</td>
                     @if($canRecord)<td class="text-right">@if($s->user_id !== auth()->id())<a href="{{ route('attendance.record', ['staff' => $s->id, 'date' => $date->toDateString()]) }}" class="text-xs text-brand-700 hover:underline">{{ $d?->clock_in_at ? 'Correct' : 'Record' }}</a>@endif</td>@endif
                 </tr>
             @empty

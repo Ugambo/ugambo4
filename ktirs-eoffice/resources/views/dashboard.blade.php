@@ -32,7 +32,9 @@
                     @elseif($cd) {{ $cd->status->label() }}
                     @else Not clocked in @endif
                 </span>
-                @if(! $cd?->clock_in_at)
+                @if($clock['device'])
+                    <span class="rounded-lg border border-white/30 px-3 py-1.5 text-brand-50"><x-icon name="clock" class="inline h-4 w-4" /> Use the fingerprint clock at the gate</span>
+                @elseif(! $cd?->clock_in_at)
                     <form method="POST" action="{{ route('attendance.clock-in') }}">@csrf<button class="inline-flex items-center gap-1.5 rounded-lg bg-gold-400 px-4 py-2 font-semibold text-brand-950 shadow hover:bg-gold-300"><x-icon name="clock" class="h-4 w-4" /> Clock in</button></form>
                 @elseif(! $cd->clock_out_at)
                     <form method="POST" action="{{ route('attendance.clock-out') }}">@csrf<button class="inline-flex items-center gap-1.5 rounded-lg border border-white/40 px-4 py-2 font-semibold text-white hover:bg-white/10"><x-icon name="logout" class="h-4 w-4" /> Clock out</button></form>

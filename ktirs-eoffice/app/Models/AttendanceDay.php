@@ -27,6 +27,11 @@ class AttendanceDay extends Model
         return $this->belongsTo(StaffRecord::class, 'staff_record_id')->withTrashed();
     }
 
+    public function device(): BelongsTo
+    {
+        return $this->belongsTo(AttendanceDevice::class, 'attendance_device_id');
+    }
+
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');

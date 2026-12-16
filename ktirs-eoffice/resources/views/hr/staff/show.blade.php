@@ -38,6 +38,7 @@
                     <div class="mt-2 flex flex-wrap items-center gap-2">
                         <span class="badge {{ $staff->status->badgeClasses() }}">{{ $staff->status->label() }}@if($staff->status_date && $staff->status->value !== 'active') · {{ $staff->status_date->format('j M Y') }}@endif</span>
                         <span class="badge bg-gray-100 font-mono text-gray-700">{{ $staff->file_number }}</span>
+                        @if($staff->attendance_pin)<span class="badge bg-gray-100 text-gray-700" title="User ID on the fingerprint clocks">Device ID <span class="font-mono">{{ $staff->attendance_pin }}</span></span>@endif
                         @if($staff->user)
                             <span class="badge {{ $staff->user->is_active ? 'bg-brand-50 text-brand-800' : 'bg-gray-100 text-gray-600' }}">Login: {{ $staff->user->is_active ? 'active' : 'closed' }}</span>
                         @elseif(! $staff->hasLeft())

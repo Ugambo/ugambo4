@@ -43,6 +43,7 @@ class AttendanceController extends Controller
         return view('attendance.index', [
             'staff' => $staff,
             'today' => $staff ? $this->attendance->today($staff) : null,
+            'device' => $staff ? $this->attendance->deviceFor($staff) : null,
             'mustClock' => $staff && AttendanceAccess::mustClockIn($staff),
             'workingToday' => WorkingDays::isWorkingDay(today()),
             'hours' => [Setting::get('attendance_work_start', '08:00'), Setting::get('attendance_work_end', '16:00'), (int) Setting::get('attendance_grace_minutes', 15)],
@@ -180,7 +181,7 @@ class AttendanceController extends Controller
         $filters = $request->validate(['date' => ['nullable', 'date'], 'directorate' => ['nullable', 'integer'], 'status' => ['nullable', 'in:'.implode(',', array_merge(array_keys(AttendanceStatus::options()), ['none']))]]);
         $date = isset($filters['date']) ? Carbon::parse($filters['date'])->startOfDay() : today();
         $staff = $this->registerStaff($request, $filters['directorate'] ?? null)->get();
-        $days = AttendanceDay::whereIn('staff_record_id', $staff->modelKeys())->whereDate('work_date', $date->toDateString())->with('recorder')->get()->keyBy('staff_record_id');
+        $days = AttendanceDay::whereIn('staff_record_id', $staff->modelKeys())->whereDate('work_date', $date->toDateString())->with(['recorder', 'device'])->get()->keyBy('staff_record_id');
         $rows = $staff->map(fn ($s) => ['staff' => $s, 'day' => $days->get($s->id)])
             ->when($filters['status'] ?? null, fn ($c, $st) => $c->filter(fn ($r) => $st === 'none' ? ! $r['day'] : $r['day']?->status?->value === $st))->values();
 

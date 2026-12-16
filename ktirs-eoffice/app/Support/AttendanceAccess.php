@@ -33,6 +33,20 @@ final class AttendanceAccess
         return User::active()->whereIn('id', $ids->unique()->all())->get();
     }
 
+    /** Sets up and approves fingerprint clocks, uploads their files and gives officers device IDs: HR managers and ICT. */
+    public static function managesDevices(User $user): bool
+    {
+        return self::isManager($user) || $user->hasAnyRole([Roles::SUPER_ADMIN, Roles::ICT_MANAGER, Roles::ICT_OFFICER]);
+    }
+
+    /** @return Collection<int, User> who is told of a new or silent fingerprint clock */
+    public static function deviceKeepers(): Collection
+    {
+        $ict = User::active()->role([Roles::ICT_MANAGER])->get();
+
+        return $ict->isNotEmpty() ? $ict->merge(self::managers())->unique('id')->values() : self::managers();
+    }
+
     public static function seesAll(User $user): bool
     {
         return self::isManager($user) || $user->can(Roles::VIEW_ATTENDANCE) || $user->isEc();

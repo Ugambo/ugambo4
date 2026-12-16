@@ -298,6 +298,55 @@ directives, tasks, memos and letters across with `php artisan legacy:import` onc
 README, *What Phase 29 contains*): restore the old backup into its own database, set `LEGACY_DB_*` in `.env`, do a
 trial run, fix the structure map, then run with `--commit`. Keep the old system read-only for what stays behind.
 
+### Fingerprint clocks (ZKTeco)
+
+Staff clock in at a ZKTeco fingerprint clock at the gate of headquarters and each area office (README, Phase 30).
+
+**Buying.** Ask the supplier for a model whose firmware has **ADMS / Cloud Server (push)**, and preferably **HTTPS
+(SSL) for the cloud server**. Clocks that only work with the supplier's desktop program over the local network can
+still be used, but only by uploading their USB file. Fingerprint (or fingerprint and face) is enough; card readers are
+not needed. One per gate; a second at a busy headquarters gate.
+
+**On each clock** (menus differ a little between models):
+
+1. Connect it to the office network (cable is best) with internet access; check *System → Date Time* and the time
+   zone (West Africa, UTC+1).
+2. *Comm. → Cloud Server Setting*: server address = the e-Office's domain name (e.g. `eoffice.irs.kt.gov.ng`, not
+   `https://…`), port **443** with *HTTPS* on (or port 80 with HTTPS off, see below), *Enable domain name* on, proxy
+   off.
+3. Within a minute the clock appears in *Attendance → Fingerprint clocks* as *Waiting for approval*. Compare the
+   serial number with *System → Device info* on the clock, name it (e.g. *Funtua gate*), choose its office and
+   approve it. Approve only a serial number you can see on the clock itself.
+4. Optional but recommended: in *Only from these addresses* put the office's public internet address (from the
+   office's internet provider, or the clock's *last heard from* address once it works). The clock is then refused from
+   anywhere else.
+5. Enrol staff (*User Mgt. → New User*): user ID = the officer's file number (or the device ID HR gives on that page
+   where the clock takes figures only), two fingers each. Names on the clock are optional.
+
+**HTTPS on the clock.** With cPanel's *Force HTTPS Redirect* on, a clock set to plain HTTP (port 80) is redirected and
+gets nothing. Use a clock with HTTPS. If a clock can only do HTTP, turn off *Force HTTPS Redirect* in cPanel and put
+the redirect in `public/.htaccess` instead, leaving `/iclock` out. Add these lines straight after `RewriteEngine On`:
+
+```apache
+    # Everything to HTTPS except the fingerprint clocks (old firmware without HTTPS)
+    RewriteCond %{HTTPS} off
+    RewriteCond %{REQUEST_URI} !^/iclock/
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+```
+
+Over HTTP the clock-ins (IDs and times) travel unencrypted, so then always fill in *Only from these addresses*.
+Re-apply the lines after an update that replaces `public/.htaccess`.
+
+**Firewall.** Nothing to open at the offices: the clock calls out to the e-Office. On the server, `/iclock` must be
+reachable from the internet (it is, on cPanel). Requests are limited to 240 a minute per address.
+
+**No internet at an office.** On the clock: *USB Manager → Download → Attendance data* (or *Data Mgt.*), then upload the
+file (e.g. `1_attlog.dat`) on that clock's row in *Attendance → Fingerprint clocks*, daily or at least weekly.
+Uploading the same file twice adds nothing.
+
+**Changeover.** Leave *Settings → Attendance → How staff clock in* on *Fingerprint clocks and the dashboard* until
+the clocks are in use and staff enrolled; then choose *Fingerprint clocks only, where the office has one*.
+
 ## 8. Two-step sign-in
 
 Two-step sign-in asks for a 6-digit code from an authenticator app (Google Authenticator, Microsoft
@@ -401,6 +450,8 @@ Test a restore once a year on a spare cPanel account or a local copy, so you kno
       sign-in.
 - [ ] If moving from KTIRS-DAS: `legacy:import --commit` done, its report checked by HR and ICT, temporary
       passwords handed out (and any `first-sign-in` CSV deleted), `LEGACY_DB_*` removed from `.env`.
+- [ ] Fingerprint clocks: each one approved with the right office and (if possible) its office address; a test
+      clock-in shows under *Latest clock-ins*; staff enrolled; *How staff clock in* set as intended.
 - [ ] Staff have the user guide (`USER-GUIDE.md`) and a short training session.
 
 ## 11. Updating to a new version

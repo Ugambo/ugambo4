@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AttendanceDevice;
 use App\Models\AttendanceException;
 use App\Models\AttendanceOutsideDuty;
 use App\Models\User;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Notification;
 /**
  * Working days: reminds officers once of explanations due today, tells HR of explanations waiting for a
  * decision and of explanations not given in time, and chases heads for outside duty waiting more than a day.
+ * Tells ICT and HR of fingerprint clocks waiting for approval or not heard from for over two hours.
  */
 class AttendanceReminders extends Command
 {
@@ -56,6 +58,20 @@ class AttendanceReminders extends Command
         foreach (User::active()->whereIn('id', $waiting->keys())->get() as $head) {
             Notification::send($head, new OfficeNotice('Official duty to confirm', $waiting[$head->id].' waiting for you to confirm.', 'attendance.outside', [], 'Attendance'));
             $sent++;
+        }
+        // ICT and HR: fingerprint clocks waiting for approval, or silent (once a day each)
+        $pending = AttendanceDevice::where('status', 'pending')->count();
+        $silent = AttendanceDevice::active()->get()->filter(fn ($d) => $d->isSilent() && (! $d->reminded_at || $d->reminded_at->lt(today())));
+        if ($pending || $silent->isNotEmpty()) {
+            $detail = collect([
+                $pending ? $pending.' new device(s) waiting for approval' : null,
+                $silent->isNotEmpty() ? 'not heard from: '.$silent->map(fn ($d) => $d->name.' (since '.($d->last_seen_at?->format('j M H:i') ?? 'never').')')->join(', ') : null,
+            ])->filter()->join('; ').'. Staff using a silent clock are still recorded on it; check its network, or upload its USB file.';
+            foreach (AttendanceAccess::deviceKeepers() as $keeper) {
+                Notification::send($keeper, new OfficeNotice('Fingerprint clocks', $detail, 'attendance.devices.index', [], 'Attendance'));
+                $sent++;
+            }
+            AttendanceDevice::whereKey($silent->modelKeys())->update(['reminded_at' => now()]);
         }
         $this->info("Sent {$sent} reminders.");
 

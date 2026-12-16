@@ -157,7 +157,7 @@ in *Admin → Settings → Organisation*.
 | Apply for leave | *New document → Leave application*. It goes to your Director, then HR grants it. |
 | Ask HR for something (letter, record change, …) | *New document → HR request*. |
 | See your HR record | *Staff → My HR record*. |
-| Clock in and out | *Clock in* on the dashboard banner when you arrive, *Clock out* when you leave (or *Staff → Attendance*). Hours are 08:00–16:00 with 15 minutes' grace. *My attendance* shows your days this month. |
+| Clock in and out | Where your office has a fingerprint clock: put your thumb (or the finger you enrolled) on the clock at the gate when you arrive and again when you leave. The first touch is your time in, the last your time out; it shows under *Staff → Attendance* within a minute. Where there is no clock yet (or until HR switch over): *Clock in* on the dashboard banner, *Clock out* when you leave. Hours are 08:00–16:00 with 15 minutes' grace. *My attendance* shows your days this month. |
 | Explain lateness or an absence | You are told when you were late, left early, were absent or did not clock out. Explain it under *Staff → Attendance → To explain* within two working days; HR decides and tells you. |
 | Say you were on official duty outside the office | *Staff → Attendance*, *Official duty outside the office*: the days, where and the work. Your head confirms it. Approved travel and granted leave count on their own. |
 | Act on a directive | *Directives* lists those given to you, with the due date. Open it (that tells the issuer you have seen it), record progress under *Your part*, then *Report it done* with what was done and any evidence. The issuer accepts it or returns it with what more is needed. |
@@ -424,6 +424,25 @@ You **cannot approve or sign** for them: approval needs the principal's own sign
   register shows who recorded it.
 - **Registers:** daily (CSV), monthly (CSV, or PDF to print and file) and the summary by officer (CSV). Internal
   audit and the EC can read them too.
+
+## Attendance: fingerprint clocks (HR and ICT)
+
+*Staff → Attendance → Fingerprint clocks* (HR attendance managers, ICT, Super Admins).
+
+- **A new clock** appears as *Waiting for approval* a minute after it is set up. Check its serial number on the clock
+  (*System → Device info*), give it a name, choose its office (blank = headquarters), and *Approve and use*. A clock
+  you do not recognise: leave it, or switch it off. *Only from these addresses* holds a clock to its office's
+  internet address.
+- **Enrol staff** on the clock under their file number. Where the clock takes figures only, give the officer a number
+  under *Device IDs* and enrol them under that.
+- **Clock-ins nobody owns**: someone enrolled under an ID no officer has. Choose whose it is; their earlier clock-ins
+  are brought onto their days.
+- **No internet at the office**: export the attendance from the clock to a USB stick and *Upload* the file on that
+  clock's row. Sending the same file again adds nothing.
+- You are told when a clock waits for approval or has not been heard from for two hours (power, network). Its
+  clock-ins are kept on the clock meanwhile; they arrive when it is back, or upload its USB file.
+- **Switching over:** ICT sets *Settings → Attendance → How staff clock in* to *Fingerprint clocks only* once every
+  office's clock works and staff are enrolled; the dashboard button then closes wherever a clock is in use.
 
 ## Public Relations
 

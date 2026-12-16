@@ -187,7 +187,7 @@ class DashboardController extends Controller
         ]));
 
         // Attendance: clocking in from the banner, and a panel for HR and heads
-        $clock = $user->staffRecord ? ['day' => app(AttendanceService::class)->today($user->staffRecord)] : null;
+        $clock = $user->staffRecord ? ['day' => app(AttendanceService::class)->today($user->staffRecord), 'device' => app(AttendanceService::class)->deviceFor($user->staffRecord)] : null;
         $attendancePanel = null;
         if (AttendanceAccess::seesRegister($user)) {
             $people = AttendanceAccess::scopeStaff(AttendanceAccess::clockingStaff(), $user)->select('id');

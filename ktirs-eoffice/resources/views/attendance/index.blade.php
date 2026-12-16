@@ -26,7 +26,9 @@
                         <p class="mt-1 text-xs text-gray-500">Hours {{ $hours[0] }} – {{ $hours[1] }}, with {{ $hours[2] }} minutes' grace.@unless($workingToday) Today is not a working day.@endunless @unless($mustClock) Your rank does not need to clock in, but you may.@endunless</p>
                     </div>
                     <div class="flex gap-2">
-                        @if(! $today?->clock_in_at)
+                        @if($device)
+                            <p class="max-w-xs rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-900"><x-icon name="clock" class="inline h-4 w-4" /> Clock in and out with your thumb on the fingerprint clock: {{ $device->placeLabel() }}.</p>
+                        @elseif(! $today?->clock_in_at)
                             <form method="POST" action="{{ route('attendance.clock-in') }}">@csrf<button class="btn-primary px-6 py-3 text-base"><x-icon name="clock" class="h-5 w-5" /> Clock in</button></form>
                         @elseif(! $today->clock_out_at)
                             <form method="POST" action="{{ route('attendance.clock-out') }}">@csrf<button class="btn-secondary px-6 py-3 text-base"><x-icon name="logout" class="h-5 w-5" /> Clock out</button></form>
@@ -89,7 +91,7 @@
                                 <td>{{ $d->clock_in_at?->format('H:i') ?? '—' }}</td>
                                 <td>{{ $d->clock_out_at?->format('H:i') ?? '—' }}</td>
                                 <td>{{ $d->workedLabel() }}</td>
-                                <td class="hidden text-xs text-gray-500 sm:table-cell">{{ $d->remarks }}</td>
+                                <td class="hidden text-xs text-gray-500 sm:table-cell">{{ $d->attendance_device_id ? 'Fingerprint clock'.($d->remarks ? '. ' : '') : '' }}{{ $d->remarks }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="6" class="py-6 text-center text-gray-500">Nothing recorded in {{ $month->format('F') }}.</td></tr>

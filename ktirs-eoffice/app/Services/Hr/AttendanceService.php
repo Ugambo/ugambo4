@@ -7,8 +7,10 @@ use App\Enums\AttendanceResolution as Resolution;
 use App\Enums\AttendanceStatus as Status;
 use App\Enums\TravelStatus;
 use App\Models\AttendanceDay;
+use App\Models\AttendanceDevice;
 use App\Models\AttendanceException;
 use App\Models\AttendanceOutsideDuty;
+use App\Models\AttendancePunch;
 use App\Models\LeaveRecord;
 use App\Models\LeaveType;
 use App\Models\Setting;
@@ -69,6 +71,9 @@ class AttendanceService
         if (! $staff) {
             throw ValidationException::withMessages(['clock' => 'You have no HR record, so you cannot clock in. Ask HR.']);
         }
+        if ($device = $this->deviceFor($staff)) {
+            throw ValidationException::withMessages(['clock' => 'Clock in with your thumb on the fingerprint clock ('.$device->placeLabel().').']);
+        }
         if (! AttendanceAccess::networkAllows($ip)) {
             throw ValidationException::withMessages(['clock' => 'Clock in from the office network. This connection ('.$ip.') is not one of the office networks.']);
         }
@@ -97,6 +102,9 @@ class AttendanceService
         }
         if ($day->clock_out_at) {
             throw ValidationException::withMessages(['clock' => 'You clocked out at '.$day->clock_out_at->format('H:i').' today.']);
+        }
+        if ($device = $this->deviceFor($staff)) {
+            throw ValidationException::withMessages(['clock' => 'Clock out with your thumb on the fingerprint clock ('.$device->placeLabel().').']);
         }
 
         return DB::transaction(function () use ($day, $staff, $ip) {
@@ -139,18 +147,7 @@ class AttendanceService
             $day->save();
 
             // Exceptions this record removes (absent, late or no clock-out that no longer stand)
-            foreach (AttendanceException::where('staff_record_id', $staff->id)->whereDate('work_date', $date->toDateString())->unresolved()->get() as $ex) {
-                $stands = match ($ex->kind) {
-                    Kind::Absent => false,
-                    Kind::Late => $day->late_minutes > 0,
-                    Kind::Early => $day->early_minutes > 0,
-                    Kind::NoClockOut => ! $day->clock_out_at,
-                };
-                if (! $stands) {
-                    $ex->forceFill(['status' => 'resolved', 'resolution' => Resolution::Excused, 'resolution_note' => 'Day recorded by '.$by->name.': '.$note,
-                        'resolved_by' => $by->id, 'resolved_at' => now(), 'attendance_day_id' => $day->id])->save();
-                }
-            }
+            $this->settleStale($day, $staff, 'Day recorded by '.$by->name.': '.$note, $by->id);
             if ($date->lt(today()) || $clockOut) {
                 $this->raiseFromDay($day, $staff, closing: $date->lt(today()));
             }
@@ -160,6 +157,78 @@ class AttendanceService
 
             return $day;
         });
+    }
+
+    /**
+     * The fingerprint clock an officer must use, if any: with "fingerprint clocks only", the clock in use at their area
+     * office (their department or the area office above it), or at headquarters for everyone else. Null means the
+     * dashboard button may be used.
+     */
+    public function deviceFor(StaffRecord $staff): ?AttendanceDevice
+    {
+        if (Setting::get('attendance_clock_method', 'both') !== 'device') {
+            return null;
+        }
+        $dept = $staff->department;
+        $office = $dept?->isAreaOffice() ? $dept : ($dept?->parent?->isAreaOffice() ? $dept->parent : null);
+
+        return AttendanceDevice::active()->where('department_id', $office?->id)->orderBy('id')->first();
+    }
+
+    /**
+     * Applies an officer's fingerprint punches on a day: the first punch is the time in and the last, if at least
+     * ten minutes later, the time out (a second touch straight after the first is not a clock-out). A day HR or a
+     * head recorded by hand is left as recorded. Exceptions that no longer stand are closed.
+     */
+    public function fromDevice(StaffRecord $staff, CarbonInterface $date): ?AttendanceDay
+    {
+        $date = Carbon::parse($date->toDateString());
+        $punches = AttendancePunch::where('staff_record_id', $staff->id)
+            ->whereBetween('punched_at', [$date->copy()->startOfDay(), $date->copy()->endOfDay()])->orderBy('punched_at')->get();
+        if ($punches->isEmpty()) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($staff, $date, $punches) {
+            $day = AttendanceDay::firstOrNew(['staff_record_id' => $staff->id, 'work_date' => $date->toDateString()]);
+            if ($day->exists && $day->recorded_by) {
+                return $day;
+            }
+            $first = $punches->first();
+            $last = $punches->last();
+            $out = $last->punched_at->gte($first->punched_at->copy()->addMinutes(10)) ? $last : null;
+            $day->fill([
+                'user_id' => $staff->user_id, 'clock_in_at' => $first->punched_at, 'clock_out_at' => $out?->punched_at,
+                'attendance_device_id' => $first->attendance_device_id, 'clock_in_ip' => null, 'clock_out_ip' => null,
+            ]);
+            $this->assess($day, $staff);
+            $day->save();
+            $this->settleStale($day, $staff, 'Fingerprint clock: in '.$first->punched_at->format('H:i').($out ? ', out '.$out->punched_at->format('H:i') : '').'.');
+            if ($date->lt(today()) || $out) {
+                $this->raiseFromDay($day, $staff, closing: $date->lt(today()));
+            }
+
+            return $day;
+        });
+    }
+
+    /** Closes the open exceptions of a day that its times no longer support (absent, late, early, no clock-out). */
+    private function settleStale(AttendanceDay $day, StaffRecord $staff, string $note, ?int $by = null): void
+    {
+        foreach (AttendanceException::where('staff_record_id', $staff->id)->whereDate('work_date', Carbon::parse($day->work_date)->toDateString())->unresolved()->get() as $ex) {
+            $stands = match ($ex->kind) {
+                Kind::Absent => ! $day->clock_in_at,
+                Kind::Late => $day->late_minutes > 0,
+                Kind::Early => $day->early_minutes > 0,
+                Kind::NoClockOut => ! $day->clock_out_at,
+            };
+            if (! $stands) {
+                $ex->forceFill(['status' => 'resolved', 'resolution' => Resolution::Excused, 'resolution_note' => $note,
+                    'resolved_by' => $by, 'resolved_at' => now(), 'attendance_day_id' => $day->id])->save();
+            } elseif ($ex->kind === Kind::Late || $ex->kind === Kind::Early) {
+                $ex->forceFill(['minutes' => $ex->kind === Kind::Late ? $day->late_minutes : $day->early_minutes, 'attendance_day_id' => $day->id])->save();
+            }
+        }
     }
 
     /** Works out the status, lateness, leaving early and time worked of a day that has a clock-in. */
