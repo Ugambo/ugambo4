@@ -83,7 +83,7 @@ class LandingPageTest extends TestCase
         Storage::disk('local')->assertExists($profile->photo_path);
 
         auth()->logout();
-        $this->get('/')->assertSee('Musa Garba Test')->assertSee('Our Executive Directors');
+        $this->get('/')->assertSee('Musa Garba Test')->assertSee('Executive Directors')->assertSee('Read full profile');
         $this->get(route('branding.leader', $slot))->assertOk();
 
         $profile->update(['is_published' => false]);

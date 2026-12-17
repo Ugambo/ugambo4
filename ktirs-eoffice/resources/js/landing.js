@@ -43,6 +43,28 @@ if (toTop) {
     toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 }
 
+/* ---------------------------------------------------------------- Read more */
+
+// Long profiles and messages are cut to a few lines (resources/views/components/read-more.blade.php);
+// the button shows only when the text is longer than that, and opens or closes it in full.
+document.querySelectorAll('[data-more]').forEach((button) => {
+    const text = document.getElementById(button.dataset.more);
+    if (!text) return;
+    const clamp = text.dataset.clamp;
+    const check = () => {
+        if (text.classList.contains(clamp)) button.classList.toggle('hidden', text.scrollHeight <= text.clientHeight + 2);
+    };
+    check();
+    window.addEventListener('resize', check);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(check);
+    button.addEventListener('click', () => {
+        const open = !text.classList.toggle(clamp);
+        button.setAttribute('aria-expanded', String(open));
+        button.textContent = open ? button.dataset.lessLabel : button.dataset.moreLabel;
+        if (!open) text.closest('article')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+});
+
 /* ---------------------------------------------------------------- Tax assistance */
 
 const box = document.querySelector('[data-tax-assistant]');
@@ -207,7 +229,7 @@ if (box) {
         const bubble = document.createElement('div');
         bubble.className = role === 'user'
             ? 'max-w-[85%] rounded-2xl rounded-br-sm bg-brand-700 px-4 py-2.5 text-sm text-white'
-            : 'max-w-[85%] rounded-2xl rounded-bl-sm bg-gray-100 px-4 py-2.5 text-sm leading-relaxed text-gray-800';
+            : 'max-w-[85%] rounded-2xl rounded-bl-sm bg-white px-4 py-2.5 text-sm leading-relaxed text-gray-800 shadow-sm ring-1 ring-gray-200';
         render(bubble, parts);
         row.appendChild(bubble);
         messages.appendChild(row);

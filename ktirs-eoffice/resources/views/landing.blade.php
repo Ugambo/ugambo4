@@ -174,81 +174,47 @@
         </div>
     </section>
 
-    {{-- Leadership --}}
+    {{-- Leadership: the Governor and the Executive Chairman side by side, then the Executive Directors; long profiles open on demand --}}
     @if($governor || $chairman || $directors->isNotEmpty())
         <section id="leadership" class="scroll-mt-20 bg-gray-50 py-20">
-            <div class="mx-auto max-w-7xl space-y-16 px-4 sm:px-6">
-                @if($governor)
-                    <div>
-                        <p class="text-center text-xs font-bold uppercase tracking-wider text-gold-600">{{ $state }}</p>
-                        <h2 class="mt-2 text-center text-3xl font-bold tracking-tight text-brand-900">Government of {{ $stateShort }}</h2>
-                        <div class="mx-auto mt-8 grid max-w-5xl items-center gap-8 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-200 md:grid-cols-3 md:p-8">
-                            <div class="mx-auto w-full max-w-[220px]">
-                                @if($governor->photo_path)
-                                    <img src="{{ route('branding.leader', $governor->slot) }}" alt="{{ $governor->full_name }}" class="aspect-[4/5] w-full rounded-xl object-cover shadow">
-                                @else
-                                    <div class="flex aspect-[4/5] w-full items-center justify-center rounded-xl bg-brand-100 text-4xl font-bold text-brand-700">{{ $initials($governor->full_name) }}</div>
-                                @endif
-                            </div>
-                            <div class="md:col-span-2">
-                                <p class="text-sm font-semibold uppercase tracking-wide text-brand-700">{{ $governor->displayTitle() }}</p>
-                                <h3 class="mt-1 text-2xl font-bold text-gray-900">{{ $governor->full_name }}</h3>
-                                @if($governor->short_profile)<p class="mt-4 leading-relaxed text-gray-600">{{ $governor->short_profile }}</p>@endif
-                                @if($governor->message)
-                                    <blockquote class="mt-5 border-l-4 border-gold-400 pl-4 italic leading-relaxed text-gray-700">{{ $governor->message }}</blockquote>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                @endif
+            <div class="mx-auto max-w-7xl px-4 sm:px-6">
+                <p class="text-center text-xs font-bold uppercase tracking-wider text-gold-600">Leadership</p>
+                <h2 class="mt-2 text-center text-3xl font-bold tracking-tight text-brand-900">Our leadership</h2>
+                <p class="mx-auto mt-3 max-w-2xl text-center text-gray-600">The Government of {{ $stateShort }} and the management of the {{ $orgName }}.</p>
 
-                @if($chairman)
-                    <div>
-                        <p class="text-center text-xs font-bold uppercase tracking-wider text-gold-600">Leadership</p>
-                        <h2 class="mt-2 text-center text-3xl font-bold tracking-tight text-brand-900">Office of the Executive Chairman</h2>
-                        <div class="mx-auto mt-8 grid max-w-5xl items-start gap-8 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-200 md:grid-cols-3 md:p-8">
-                            <div class="mx-auto w-full max-w-[220px]">
-                                @if($chairman->photo_path)
-                                    <img src="{{ route('branding.leader', $chairman->slot) }}" alt="{{ $chairman->full_name }}" class="aspect-[4/5] w-full rounded-xl object-cover shadow">
-                                @else
-                                    <div class="flex aspect-[4/5] w-full items-center justify-center rounded-xl bg-brand-100 text-4xl font-bold text-brand-700">{{ $initials($chairman->full_name) }}</div>
-                                @endif
-                            </div>
-                            <div class="md:col-span-2">
-                                <p class="text-sm font-semibold uppercase tracking-wide text-brand-700">{{ $chairman->displayTitle() }}</p>
-                                <h3 class="mt-1 text-2xl font-bold text-gray-900">{{ $chairman->full_name }}</h3>
-                                @if($chairman->short_profile)<p class="mt-4 leading-relaxed text-gray-600">{{ $chairman->short_profile }}</p>@endif
-                                @if($chairman->message)
-                                    <div class="mt-6 rounded-xl bg-brand-50 p-5">
-                                        <h4 class="flex items-center gap-2 font-semibold text-brand-900"><x-icon name="chat" class="h-5 w-5 text-brand-600" /> Chairman's message</h4>
-                                        <p class="mt-2 whitespace-pre-line leading-relaxed text-gray-700">{{ $chairman->message }}</p>
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
+                @if($governor || $chairman)
+                    <div class="mx-auto mt-10 grid items-start gap-6 {{ $governor && $chairman ? 'lg:grid-cols-2' : 'max-w-3xl' }}">
+                        @if($governor)
+                            @include('landing.leader-featured', ['leader' => $governor, 'eyebrow' => $state])
+                        @endif
+                        @if($chairman)
+                            @include('landing.leader-featured', ['leader' => $chairman, 'eyebrow' => 'Office of the Executive Chairman'])
+                        @endif
                     </div>
                 @endif
 
                 @if($directors->isNotEmpty())
-                    <div>
-                        <h2 class="text-center text-3xl font-bold tracking-tight text-brand-900">Our Executive Directors</h2>
-                        <div class="mx-auto mt-8 grid max-w-6xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                            @foreach($directors as $ed)
-                                <article class="overflow-hidden rounded-2xl bg-white text-center shadow-sm ring-1 ring-gray-200">
-                                    @if($ed->photo_path)
-                                        <img src="{{ route('branding.leader', $ed->slot) }}" alt="{{ $ed->full_name }}" class="aspect-[4/5] w-full object-cover">
-                                    @else
-                                        <div class="flex aspect-[4/5] w-full items-center justify-center bg-brand-100 text-4xl font-bold text-brand-700">{{ $initials($ed->full_name) }}</div>
+                    <h3 class="mt-16 text-center text-2xl font-bold tracking-tight text-brand-900">Executive Directors</h3>
+                    <div class="mt-8 grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                        @foreach($directors as $ed)
+                            <article class="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-200">
+                                @if($ed->photo_path)
+                                    <img src="{{ route('branding.leader', $ed->slot) }}" alt="{{ $ed->full_name }}" class="aspect-square max-h-64 w-full object-cover object-top sm:max-h-none">
+                                @else
+                                    <div class="flex aspect-square max-h-64 w-full items-center sm:max-h-none justify-center bg-brand-100 text-4xl font-bold text-brand-700">{{ $initials($ed->full_name) }}</div>
+                                @endif
+                                <div class="flex flex-1 flex-col p-5">
+                                    <h4 class="text-center font-bold leading-snug text-gray-900">{{ $ed->full_name }}</h4>
+                                    @if($ed->executiveDirectorate)
+                                        <p class="mt-2 text-center"><span class="inline-block rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-800 ring-1 ring-brand-100">{{ $ed->executiveDirectorate->name }}</span></p>
                                     @endif
-                                    <div class="p-5">
-                                        <h3 class="font-bold text-gray-900">{{ $ed->full_name }}</h3>
-                                        <p class="mt-1 text-sm text-brand-700">{{ $ed->displayTitle() }}</p>
-                                        @if($ed->executiveDirectorate)<p class="mt-2 text-xs text-gray-500">{{ $ed->executiveDirectorate->name }}</p>@endif
-                                        @if($ed->short_profile)<p class="mt-3 text-left text-sm leading-relaxed text-gray-600">{{ $ed->short_profile }}</p>@endif
-                                    </div>
-                                </article>
-                            @endforeach
-                        </div>
+                                    <p class="mt-2 line-clamp-2 text-center text-xs leading-snug text-gray-500" title="{{ $ed->displayTitle() }}">{{ $ed->displayTitle() }}</p>
+                                    @if($ed->short_profile)
+                                        <x-read-more id="leader-{{ $ed->slot }}-profile" lines="4" more="Read full profile" class="mt-4 whitespace-pre-line border-t border-gray-100 pt-4 text-sm leading-relaxed text-gray-600">{{ $ed->short_profile }}</x-read-more>
+                                    @endif
+                                </div>
+                            </article>
+                        @endforeach
                     </div>
                 @endif
             </div>
@@ -343,33 +309,46 @@
     {{-- Tax assistance: answers from a fixed list in the visitor's browser; nothing is sent or saved --}}
     @if($taxAssistance)
         <section id="assistance" class="scroll-mt-20 bg-brand-50 py-20">
-            <div class="mx-auto max-w-3xl px-4 sm:px-6">
+            <div class="mx-auto max-w-6xl px-4 sm:px-6">
                 <p class="text-center text-xs font-bold uppercase tracking-wider text-gold-600">Support</p>
                 <h2 class="mt-2 text-center text-3xl font-bold tracking-tight text-brand-900">Tax assistance</h2>
                 <p class="mt-3 text-center text-gray-600">Ask where to go for a {{ $orgShort }} service.</p>
-                <div data-tax-assistant data-portals='@json($portals)' data-org="{{ $orgShort }}" class="mt-8 overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-brand-100">
-                    <div class="flex items-center justify-between gap-3 bg-brand-800 px-5 py-3 text-white">
-                        <div class="flex items-center gap-3">
-                            <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15"><x-icon name="chat" class="h-5 w-5" /></span>
-                            <div>
-                                <p class="font-semibold">{{ $orgShort }} tax assistance</p>
-                                <p class="text-xs text-brand-200">Answers on this page only: nothing you type is sent or saved</p>
+                <div data-tax-assistant data-portals='@json($portals)' data-org="{{ $orgShort }}" class="mt-10 grid items-start gap-6 lg:grid-cols-5">
+                    <aside class="space-y-4 lg:col-span-2">
+                        <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-brand-100">
+                            <h3 class="font-semibold text-brand-900">Popular questions</h3>
+                            <p class="mt-1 text-xs text-gray-500">Tap one, or type your own question in the chat.</p>
+                            <div data-ta-suggested class="mt-4 grid gap-2">
+                                @foreach(['How can I get my TIN?' => 'How do I get a TIN?', 'How do I file my annual return?' => 'How do I file my annual return?', 'How can I pay tax?' => 'How can I pay tax?', 'How do I get a tax clearance certificate?' => 'How do I get tax clearance?', 'How do I verify a tax document?' => 'How do I verify a document?', 'Where can I access vehicle services?' => 'Where are vehicle services?', 'What online services are available?' => 'What services are online?'] as $q => $label)
+                                    <button type="button" data-q="{{ $q }}" class="flex w-full items-center justify-between gap-3 rounded-lg border border-brand-100 bg-brand-50/60 px-3 py-2 text-left text-sm font-medium text-brand-800 hover:border-brand-200 hover:bg-brand-100">
+                                        <span>{{ $label }}</span> <x-icon name="send" class="h-4 w-4 shrink-0 text-brand-500" />
+                                    </button>
+                                @endforeach
                             </div>
                         </div>
-                        <button type="button" data-ta-clear class="rounded-md border border-white/30 px-2.5 py-1 text-xs font-medium hover:bg-white/10">Clear chat</button>
+                        <p class="flex gap-3 rounded-2xl border border-gold-200 bg-gold-50 p-4 text-xs leading-relaxed text-gold-900">
+                            <x-icon name="lock" class="h-5 w-5 shrink-0 text-gold-600" />
+                            <span>General guidance only. Do not type your TIN, payment references or other personal details here. For a decision on your own case, contact {{ $orgShort }} through the official portal.</span>
+                        </p>
+                    </aside>
+                    <div class="overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-brand-100 lg:col-span-3">
+                        <div class="flex items-center justify-between gap-3 bg-brand-800 px-5 py-3 text-white">
+                            <div class="flex items-center gap-3">
+                                <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15"><x-icon name="chat" class="h-5 w-5" /></span>
+                                <div>
+                                    <p class="font-semibold">{{ $orgShort }} tax assistance</p>
+                                    <p class="text-xs text-brand-200">Answers on this page only: nothing you type is sent or saved</p>
+                                </div>
+                            </div>
+                            <button type="button" data-ta-clear class="rounded-md border border-white/30 px-2.5 py-1 text-xs font-medium hover:bg-white/10">Clear chat</button>
+                        </div>
+                        <div data-ta-messages role="log" aria-live="polite" class="h-80 lg:h-[24rem] space-y-3 overflow-y-auto bg-gray-50/60 px-5 py-4"></div>
+                        <form data-ta-form class="flex gap-2 border-t border-gray-100 p-3" autocomplete="off">
+                            <label for="ta-input" class="sr-only">Your question</label>
+                            <input id="ta-input" data-ta-input type="text" maxlength="300" placeholder="Type your question…" class="form-input flex-1">
+                            <button type="submit" class="btn-primary"><x-icon name="send" class="h-4 w-4" /> Send</button>
+                        </form>
                     </div>
-                    <p class="border-b border-gold-200 bg-gold-50 px-5 py-2.5 text-xs text-gold-900">General guidance only. Do not type your TIN, payment references or other personal details here. For a decision on your own case, contact {{ $orgShort }} through the official portal.</p>
-                    <div data-ta-messages role="log" aria-live="polite" class="h-80 space-y-3 overflow-y-auto px-5 py-4"></div>
-                    <div data-ta-suggested class="flex flex-wrap gap-2 border-t border-gray-100 px-5 py-3">
-                        @foreach(['How can I get my TIN?' => 'Get a TIN', 'How do I file my annual return?' => 'File annual return', 'How can I pay tax?' => 'Pay tax', 'How do I get a tax clearance certificate?' => 'Tax clearance', 'How do I verify a tax document?' => 'Verify a document', 'Where can I access vehicle services?' => 'Vehicle services', 'What online services are available?' => 'Online services'] as $q => $label)
-                            <button type="button" data-q="{{ $q }}" class="rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-800 hover:bg-brand-100">{{ $label }}</button>
-                        @endforeach
-                    </div>
-                    <form data-ta-form class="flex gap-2 border-t border-gray-100 p-3" autocomplete="off">
-                        <label for="ta-input" class="sr-only">Your question</label>
-                        <input id="ta-input" data-ta-input type="text" maxlength="300" placeholder="Type your question…" class="form-input flex-1">
-                        <button type="submit" class="btn-primary"><x-icon name="send" class="h-4 w-4" /> Send</button>
-                    </form>
                 </div>
             </div>
         </section>
