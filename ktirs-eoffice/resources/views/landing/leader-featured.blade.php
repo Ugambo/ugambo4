@@ -1,14 +1,16 @@
 {{-- The Governor or the Executive Chairman on the landing page: photo, name and title, the profile and the message, each cut to a few lines --}}
 @php
     $isChairman = $leader->slot === 'chairman';
+    // The Governor's photo is a little bigger than the Chairman's
+    $photoSize = $isChairman ? 'w-28 sm:w-32' : 'w-36 sm:w-44';
 @endphp
 <article class="flex flex-col rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-200 sm:p-7">
     <p class="text-xs font-bold uppercase tracking-wider text-gold-600">{{ $eyebrow }}</p>
     <div class="mt-4 flex items-start gap-5">
         @if($leader->photo_path)
-            <img src="{{ route('branding.leader', $leader->slot) }}" alt="{{ $leader->full_name }}" class="aspect-[4/5] w-28 shrink-0 rounded-xl object-cover object-top shadow sm:w-32">
+            <img src="{{ route('branding.leader', $leader->slot) }}" alt="{{ $leader->full_name }}" class="aspect-[4/5] shrink-0 rounded-xl object-cover object-top shadow {{ $photoSize }}">
         @else
-            <div class="flex aspect-[4/5] w-28 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-3xl font-bold text-brand-700 sm:w-32">{{ $initials($leader->full_name) }}</div>
+            <div class="flex aspect-[4/5] shrink-0 items-center justify-center rounded-xl bg-brand-100 text-3xl font-bold text-brand-700 {{ $photoSize }}">{{ $initials($leader->full_name) }}</div>
         @endif
         <div class="min-w-0">
             <h3 class="text-xl font-bold leading-snug text-gray-900">{{ $leader->full_name }}</h3>
