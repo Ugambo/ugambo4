@@ -306,54 +306,6 @@
         </div>
     </section>
 
-    {{-- Tax assistance: answers from a fixed list in the visitor's browser; nothing is sent or saved --}}
-    @if($taxAssistance)
-        <section id="assistance" class="scroll-mt-20 bg-brand-50 py-20">
-            <div class="mx-auto max-w-6xl px-4 sm:px-6">
-                <p class="text-center text-xs font-bold uppercase tracking-wider text-gold-600">Support</p>
-                <h2 class="mt-2 text-center text-3xl font-bold tracking-tight text-brand-900">Tax assistance</h2>
-                <p class="mt-3 text-center text-gray-600">Ask where to go for a {{ $orgShort }} service.</p>
-                <div data-tax-assistant data-portals='@json($portals)' data-org="{{ $orgShort }}" class="mt-10 grid items-start gap-6 lg:grid-cols-5">
-                    <aside class="space-y-4 lg:col-span-2">
-                        <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-brand-100">
-                            <h3 class="font-semibold text-brand-900">Popular questions</h3>
-                            <p class="mt-1 text-xs text-gray-500">Tap one, or type your own question in the chat.</p>
-                            <div data-ta-suggested class="mt-4 grid gap-2">
-                                @foreach(['How can I get my TIN?' => 'How do I get a TIN?', 'How do I file my annual return?' => 'How do I file my annual return?', 'How can I pay tax?' => 'How can I pay tax?', 'How do I get a tax clearance certificate?' => 'How do I get tax clearance?', 'How do I verify a tax document?' => 'How do I verify a document?', 'Where can I access vehicle services?' => 'Where are vehicle services?', 'What online services are available?' => 'What services are online?'] as $q => $label)
-                                    <button type="button" data-q="{{ $q }}" class="flex w-full items-center justify-between gap-3 rounded-lg border border-brand-100 bg-brand-50/60 px-3 py-2 text-left text-sm font-medium text-brand-800 hover:border-brand-200 hover:bg-brand-100">
-                                        <span>{{ $label }}</span> <x-icon name="send" class="h-4 w-4 shrink-0 text-brand-500" />
-                                    </button>
-                                @endforeach
-                            </div>
-                        </div>
-                        <p class="flex gap-3 rounded-2xl border border-gold-200 bg-gold-50 p-4 text-xs leading-relaxed text-gold-900">
-                            <x-icon name="lock" class="h-5 w-5 shrink-0 text-gold-600" />
-                            <span>General guidance only. Do not type your TIN, payment references or other personal details here. For a decision on your own case, contact {{ $orgShort }} through the official portal.</span>
-                        </p>
-                    </aside>
-                    <div class="overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-brand-100 lg:col-span-3">
-                        <div class="flex items-center justify-between gap-3 bg-brand-800 px-5 py-3 text-white">
-                            <div class="flex items-center gap-3">
-                                <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15"><x-icon name="chat" class="h-5 w-5" /></span>
-                                <div>
-                                    <p class="font-semibold">{{ $orgShort }} tax assistance</p>
-                                    <p class="text-xs text-brand-200">Answers on this page only: nothing you type is sent or saved</p>
-                                </div>
-                            </div>
-                            <button type="button" data-ta-clear class="rounded-md border border-white/30 px-2.5 py-1 text-xs font-medium hover:bg-white/10">Clear chat</button>
-                        </div>
-                        <div data-ta-messages role="log" aria-live="polite" class="h-80 lg:h-[24rem] space-y-3 overflow-y-auto bg-gray-50/60 px-5 py-4"></div>
-                        <form data-ta-form class="flex gap-2 border-t border-gray-100 p-3" autocomplete="off">
-                            <label for="ta-input" class="sr-only">Your question</label>
-                            <input id="ta-input" data-ta-input type="text" maxlength="300" placeholder="Type your question…" class="form-input flex-1">
-                            <button type="submit" class="btn-primary"><x-icon name="send" class="h-4 w-4" /> Send</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </section>
-    @endif
-
     {{-- Security --}}
     <section class="bg-brand-900 py-20 text-white">
         <div class="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2">
@@ -461,7 +413,50 @@
     </div>
 </footer>
 
-<button type="button" data-to-top aria-label="Back to top" class="invisible fixed bottom-6 right-6 z-40 rounded-full bg-brand-700 p-3 text-white opacity-0 shadow-lg transition hover:bg-brand-800">
+@if($taxAssistance)
+    {{-- Tax assistance: a chat button in the bottom-right corner. Answers come from a fixed list in the visitor's browser; nothing is sent or saved --}}
+    <div id="assistance" data-tax-assistant data-portals='@json($portals)' data-org="{{ $orgShort }}" class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+        <section id="ta-panel" data-ta-panel role="dialog" aria-modal="false" aria-labelledby="ta-title"
+                 class="hidden h-[min(36rem,calc(100dvh-7rem))] w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/10 sm:w-96">
+            <div class="flex items-center justify-between gap-3 bg-brand-800 px-4 py-3 text-white">
+                <div class="flex min-w-0 items-center gap-3">
+                    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15"><x-icon name="chat" class="h-5 w-5" /></span>
+                    <div class="min-w-0">
+                        <h2 id="ta-title" class="truncate text-sm font-semibold">{{ $orgShort }} tax assistance</h2>
+                        <p class="truncate text-xs text-brand-200">Nothing you type is sent or saved</p>
+                    </div>
+                </div>
+                <div class="flex shrink-0 items-center gap-1">
+                    <button type="button" data-ta-clear class="rounded-md px-2 py-1 text-xs font-medium text-brand-100 hover:bg-white/10 hover:text-white">Clear</button>
+                    <button type="button" data-ta-close aria-label="Close tax assistance" class="rounded-md p-1.5 text-brand-100 hover:bg-white/10 hover:text-white"><x-icon name="x" class="h-5 w-5" /></button>
+                </div>
+            </div>
+            <p class="border-b border-gold-200 bg-gold-50 px-4 py-2 text-[11px] leading-snug text-gold-900">General guidance only. Do not type your TIN, payment references or other personal details. For your own case, contact {{ $orgShort }} through the official portal.</p>
+            <div data-ta-messages role="log" aria-live="polite" class="flex-1 space-y-3 overflow-y-auto bg-gray-50 px-4 py-4"></div>
+            <div data-ta-suggested class="flex gap-2 overflow-x-auto border-t border-gray-100 bg-white px-3 py-2.5">
+                @foreach(['How can I get my TIN?' => 'Get a TIN', 'How do I file my annual return?' => 'Annual return', 'How can I pay tax?' => 'Pay tax', 'How do I get a tax clearance certificate?' => 'Tax clearance', 'How do I verify a tax document?' => 'Verify a document', 'Where can I access vehicle services?' => 'Vehicle services', 'What online services are available?' => 'Online services'] as $q => $label)
+                    <button type="button" data-q="{{ $q }}" class="shrink-0 whitespace-nowrap rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-800 hover:bg-brand-100">{{ $label }}</button>
+                @endforeach
+            </div>
+            <form data-ta-form class="flex gap-2 border-t border-gray-100 bg-white p-3" autocomplete="off">
+                <label for="ta-input" class="sr-only">Your question</label>
+                <input id="ta-input" data-ta-input type="text" maxlength="300" placeholder="Type your question…" class="form-input min-w-0 flex-1 text-sm">
+                <button type="submit" class="btn-primary px-3" aria-label="Send"><x-icon name="send" class="h-4 w-4" /></button>
+            </form>
+        </section>
+
+        <div class="flex items-center gap-3">
+            <span data-ta-hint class="hidden rounded-full bg-white px-3.5 py-2 text-sm font-medium text-brand-900 shadow-lg ring-1 ring-black/5 sm:inline-block">Need help? Ask us</span>
+            <button type="button" data-ta-toggle aria-controls="ta-panel" aria-expanded="false" aria-label="Open tax assistance"
+                    class="inline-flex h-14 w-14 items-center justify-center rounded-full bg-brand-700 text-white shadow-xl ring-4 ring-white transition hover:scale-105 hover:bg-brand-800 focus:outline-none focus:ring-gold-300">
+                <span data-ta-icon-open><x-icon name="chat" class="h-6 w-6" /></span>
+                <span data-ta-icon-close class="hidden"><x-icon name="x" class="h-6 w-6" /></span>
+            </button>
+        </div>
+    </div>
+@endif
+
+<button type="button" data-to-top aria-label="Back to top" class="invisible fixed {{ $taxAssistance ? 'bottom-24 right-[1.625rem]' : 'bottom-6 right-6' }} z-40 rounded-full bg-brand-700 p-3 text-white opacity-0 shadow-lg transition hover:bg-brand-800">
     <x-icon name="arrow-up" class="h-5 w-5" />
 </button>
 </body>

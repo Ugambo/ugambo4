@@ -261,5 +261,42 @@ if (box) {
     }
     if (clear) clear.addEventListener('click', reset);
 
+    // The chat window opens from the round button in the bottom-right corner (and from "Tax Assistance" links)
+    const panel = box.querySelector('[data-ta-panel]');
+    const toggle = box.querySelector('[data-ta-toggle]');
+    const closeBtn = box.querySelector('[data-ta-close]');
+    const hint = box.querySelector('[data-ta-hint]');
+    const iconOpen = box.querySelector('[data-ta-icon-open]');
+    const iconClose = box.querySelector('[data-ta-icon-close]');
+    const isOpen = () => panel && !panel.classList.contains('hidden');
+
+    function setOpen(open) {
+        if (!panel || !toggle) return;
+        panel.classList.toggle('hidden', !open);
+        panel.classList.toggle('flex', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Close tax assistance' : 'Open tax assistance');
+        if (iconOpen) iconOpen.classList.toggle('hidden', open);
+        if (iconClose) iconClose.classList.toggle('hidden', !open);
+        if (hint) hint.classList.add('sm:hidden');
+        if (open) {
+            messages.scrollTop = messages.scrollHeight;
+            if (window.matchMedia('(min-width: 640px)').matches) input.focus();
+        } else {
+            toggle.focus();
+        }
+    }
+
+    if (toggle) toggle.addEventListener('click', () => setOpen(!isOpen()));
+    if (closeBtn) closeBtn.addEventListener('click', () => setOpen(false));
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isOpen()) setOpen(false);
+    });
+    document.querySelectorAll('a[href="#assistance"]').forEach((a) => a.addEventListener('click', (e) => {
+        e.preventDefault();
+        setOpen(true);
+    }));
+    if (hint) window.setTimeout(() => hint.classList.add('sm:hidden'), 12000);
+
     reset();
 }

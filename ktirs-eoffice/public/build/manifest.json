@@ -36,7 +36,7 @@
     "src": "node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-DLArPPZx.css",
+    "file": "assets/app-C5Hvds_I.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -59,7 +59,7 @@
     ]
   },
   "resources/js/landing.js": {
-    "file": "assets/landing-P-SGyqAQ.js",
+    "file": "assets/landing-C19aHM04.js",
     "name": "landing",
     "src": "resources/js/landing.js",
     "isEntry": true,
