@@ -1,12 +1,14 @@
 // The CSP build: the page's Content-Security-Policy allows no eval, so markup
 // expressions stay simple and the logic lives in ./components.js.
 import Alpine from '@alpinejs/csp';
+import { setupInstallApp } from './install-app';
 import { registerComponents, registerMagics, registerPageBehaviour, registerPicker } from './components';
 
 registerMagics(Alpine);
 registerPicker(Alpine);
 registerComponents(Alpine);
 registerPageBehaviour();
+setupInstallApp();
 
 
 window.Alpine = Alpine;

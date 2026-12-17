@@ -14,6 +14,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $orgShort }} e-Office</title>
     <link rel="icon" type="image/png" href="{{ route('branding.logo') }}">
+    @include('partials.app-install-head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="font-sans text-gray-900 antialiased">
@@ -49,7 +50,9 @@
 
             {{ $slot }}
 
-            <p class="mt-6 rounded-lg bg-gray-50 px-4 py-3 text-xs text-gray-600">For authorised {{ $orgShort }} staff only. Protected by session security, sign-in limits and a full audit log.</p>
+            <div class="mt-4 flex flex-col items-center text-center"><x-install-app class="inline-flex justify-center" /></div>
+
+            <p class="mt-4 rounded-lg bg-gray-50 px-4 py-3 text-xs text-gray-600">For authorised {{ $orgShort }} staff only. Protected by session security, sign-in limits and a full audit log.</p>
         </div>
         @if($landing)
             <a href="{{ route('home') }}" class="mt-6 text-sm font-medium text-brand-700 hover:underline">← Back to the {{ $orgShort }} home page</a>

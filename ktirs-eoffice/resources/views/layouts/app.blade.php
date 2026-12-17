@@ -19,6 +19,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ isset($title) ? $title.' · ' : '' }}{{ $orgShort }} e-Office</title>
     <link rel="icon" type="image/png" href="{{ route('branding.logo') }}">
+    @include('partials.app-install-head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('head')
 </head>
@@ -568,6 +569,7 @@
     </nav>
 
     <div class="border-t border-white/10 px-3 py-2">
+        <x-install-app tone="dark" class="flex w-full gap-3" />
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="flex w-full items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium text-brand-100 hover:bg-white/10 hover:text-white">
@@ -642,6 +644,7 @@
                     @if($user->directorate)<br>{{ $user->directorate->name }}@endif
                 </div>
                 <a href="{{ route('profile.edit') }}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><x-icon name="user" class="h-4 w-4" /> My profile</a>
+                <div class="px-1"><x-install-app class="flex w-full" /></div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"><x-icon name="logout" class="h-4 w-4" /> Sign out</button>

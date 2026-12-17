@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StructureImportController;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AppManifestController;
 use App\Http\Controllers\Assets\MaintenanceController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\Audit\WorkingPaperController;
@@ -183,10 +184,18 @@ use App\Services\TaxpayerServices\TaxpayerServiceReportService;
 use App\Services\Transport\TransportReportService;
 use App\Services\Travel\TravelReportService;
 use App\Support\Roles;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 // The public landing page (Admin → Settings → Landing page), or straight to sign-in when it is turned off
 Route::get('/', LandingController::class)->name('home');
+
+// The web app manifest, so the e-Office can be installed as an app (public/sw.js, public/icons)
+Route::get('/manifest.webmanifest', AppManifestController::class)->name('app.manifest')
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class, AddQueuedCookiesToResponse::class]);
 
 // Organisation logo (uploaded under Admin → Settings, or the bundled placeholder). Not sensitive.
 Route::get('/branding/logo', [BrandingController::class, 'logo'])->name('branding.logo');

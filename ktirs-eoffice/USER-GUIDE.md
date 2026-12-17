@@ -29,6 +29,19 @@ Good to know:
 - Never share your password or let someone else work under your name: every action is recorded against it.
 - Sign out (top-right menu → *Sign out*) when you leave a shared computer.
 
+## Installing the e-Office app
+
+You can put the e-Office on your phone or computer as an app, with its own icon:
+
+- **Android phone, or a Windows or Mac computer (Chrome or Edge):** open the e-Office and tap *Install the
+  e-Office app* (on the sign-in page, in the menu under your name, or at the bottom of the left-hand menu). You can
+  also use the browser's menu → *Install app*.
+- **iPhone or iPad (Safari):** tap *Share*, then *Add to Home Screen*.
+
+The app is the same e-Office: you sign in as usual, and you need the internet. Nothing is saved on the phone.
+Without a connection you see *You are offline*; tap *Try again* when you are back online. Press and hold the icon for
+quick links to your *Inbox*, a *New document* and *My attendance*. If you lose the phone, tell ICT straight away.
+
 ## Two-step sign-in
 
 **Everyone** must use **two-step sign-in**: it is required for every account.

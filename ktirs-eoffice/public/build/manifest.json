@@ -1,4 +1,8 @@
 {
+  "_install-app-OAQy00dz.js": {
+    "file": "assets/install-app-OAQy00dz.js",
+    "name": "install-app"
+  },
   "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff": {
     "file": "assets/inter-latin-400-normal-CyCys3Eg.woff",
     "src": "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff"
@@ -32,15 +36,18 @@
     "src": "node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-DJIoVU_3.css",
+    "file": "assets/app-Bkieonsz.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-WS0r6QXQ.js",
+    "file": "assets/app-DIJezzyn.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_install-app-OAQy00dz.js"
+    ]
   },
   "resources/js/editor.js": {
     "file": "assets/editor-Dr35oE8C.js",
@@ -52,9 +59,12 @@
     ]
   },
   "resources/js/landing.js": {
-    "file": "assets/landing-CXXUiEUz.js",
+    "file": "assets/landing-CUXSZfu8.js",
     "name": "landing",
     "src": "resources/js/landing.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_install-app-OAQy00dz.js"
+    ]
   }
 }

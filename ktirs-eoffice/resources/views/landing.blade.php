@@ -34,6 +34,7 @@
     <title>{{ $orgName }} — {{ $orgShort }} e-Office</title>
     <meta name="description" content="{{ $heroSubtitle ?: $orgName }}">
     <link rel="icon" type="image/png" href="{{ route('branding.logo') }}">
+    @include('partials.app-install-head')
     @vite(['resources/css/app.css', 'resources/js/landing.js'])
 </head>
 <body class="bg-white font-sans text-gray-800 antialiased">
@@ -462,6 +463,7 @@
                     <li><a href="{{ $href }}" class="text-brand-200 hover:text-white">{{ $label }}</a></li>
                 @endforeach
                 <li><a href="{{ route('login') }}" class="text-brand-200 hover:text-white">Staff login</a></li>
+                <li class="-mx-3"><x-install-app tone="dark" class="flex w-full" /></li>
             </ul>
         </div>
         <div>

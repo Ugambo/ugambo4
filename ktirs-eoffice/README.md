@@ -2378,6 +2378,37 @@ php artisan optimize
 Then enter the leadership under *Admin → Landing page: leadership*, check the portals under *Admin → Landing page:
 online services*, and upload the pictures under *Settings*.
 
+## What Phase 32 contains: install the e-Office as an app
+
+Staff can install the e-Office on a phone, tablet or computer. It then opens from its own icon (the KTIRS logo,
+named *e-Office*) in its own window, without the browser's address bar, like any other app. It is still the same
+website: it signs in, needs the server, and every action is recorded as before.
+
+| Device | How to install |
+|---|---|
+| Android phone (Chrome) | Open the e-Office, then *Install the e-Office app* (sign-in page, the menu under your name, or the bottom of the sidebar), or Chrome's menu → *Install app*. |
+| Windows or Mac computer (Chrome or Edge) | *Install the e-Office app* as above, or the install icon at the right of the address bar. |
+| iPhone or iPad (Safari) | *Share* → *Add to Home Screen*. The sign-in page says so on these devices. |
+
+Long-pressing (or right-clicking) the icon offers *Inbox*, *New document* and *My attendance*.
+
+How it is made:
+
+| Part | What it does |
+|---|---|
+| `/manifest.webmanifest` (`AppManifestController`) | The app's name (*Settings → Organisation → Short name* + "e-Office"), icons, colours, start page (the dashboard) and shortcuts. Served without a session cookie. |
+| `public/icons/` | The app icons, made from `public/images/ktirs-logo.png`: 192 and 512 pixels, "maskable" versions for Android's round and square shapes, and the 180-pixel iPhone icon. Replace these files (same names and sizes) to change the icon. |
+| `public/sw.js` | The service worker. **It never stores pages**: every page comes fresh from the server, so no memo, letter or record is kept on the device and signing out leaves nothing behind. It keeps only the built styles and scripts, the icons and the offline page. Change `VERSION` in it when it or the offline page changes. |
+| `public/offline.html` | Shown, instead of the browser's error, when the server cannot be reached. |
+| `resources/js/install-app.js` | Registers the service worker and shows the *Install the e-Office app* buttons only when the browser offers installation (hidden once installed); on an iPhone or iPad it shows the *Add to Home Screen* note instead. |
+
+**It needs `https://`.** Browsers offer installation only on a secure address (or `localhost` on the PC). On the
+server, the e-Office must open on `https://` with a valid certificate (DEPLOY.md, section 6).
+
+### Upgrading an existing install to Phase 32
+
+Nothing to migrate: copy the files and run `php artisan optimize`. Make sure the site opens on `https://`.
+
 ## Scheduler (cron)
 
 The queue and the daily reminders run from one cron entry (no long-running worker needed):

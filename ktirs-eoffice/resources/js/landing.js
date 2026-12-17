@@ -1,3 +1,7 @@
+import { setupInstallApp } from './install-app';
+
+setupInstallApp();
+
 /*
  * The public landing page: the menu on small screens, the back-to-top button and the tax assistance.
  * The assistance answers from a fixed list here in the browser: nothing typed is sent or saved.

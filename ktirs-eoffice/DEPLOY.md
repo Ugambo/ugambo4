@@ -354,6 +354,13 @@ leadership (*Landing page: leadership*), check the portal addresses (*Landing pa
 State Government logo and a banner photo (*Settings*), and fill in *Settings → Landing page*. To open the sign-in page
 directly instead, set *Public landing page* to *Go straight to the sign-in page*.
 
+### Installing the e-Office as an app
+
+Staff can install the e-Office on their phones and computers (README, Phase 32). Browsers offer this only on
+`https://` with a valid certificate: with SSL on, open the e-Office in Chrome or Edge and check that *Install the
+e-Office app* appears under your name (top right). If it does not, check that the address shows the padlock and that
+`https://<address>/manifest.webmanifest` and `https://<address>/sw.js` open.
+
 ## 8. Two-step sign-in
 
 Two-step sign-in asks for a 6-digit code from an authenticator app (Google Authenticator, Microsoft
@@ -459,6 +466,8 @@ Test a restore once a year on a spare cPanel account or a local copy, so you kno
       passwords handed out (and any `first-sign-in` CSV deleted), `LEGACY_DB_*` removed from `.env`.
 - [ ] Fingerprint clocks: each one approved with the right office and (if possible) its office address; a test
       clock-in shows under *Latest clock-ins*; staff enrolled; *How staff clock in* set as intended.
+- [ ] On a phone, *Install the e-Office app* (or, on an iPhone, *Share → Add to Home Screen*) works and the app opens
+      on the sign-in page.
 - [ ] Staff have the user guide (`USER-GUIDE.md`) and a short training session.
 
 ## 11. Updating to a new version
